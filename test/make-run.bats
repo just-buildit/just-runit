@@ -1,7 +1,7 @@
 # shellcheck disable=SC2154  # BATS_TEST_TMPDIR, HELP_REGEX set by bats/common-setup
 # shellcheck disable=SC2016  # makefile fixtures hold literal $(VAR); expanding them is make's job, and is what is under test
 load 'test_helper/common-setup'
-source 'src/just_bashit/make-run.sh'
+source 'src/just_runit/make-run.sh'
 _common_setup
 
 # A fixture repo shaped like a real one: a standard.mk-style file supplying
@@ -142,6 +142,6 @@ setup() {
 # everywhere else — cheaper to catch here than in a macOS-only CI failure.
 @test 'the library avoids --eval, which GNU make 3.81 lacks' {
 	run grep -nE '^[^#]*--eval' \
-		"${BATS_TEST_DIRNAME}/../src/just_bashit/make-run.sh"
+		"${BATS_TEST_DIRNAME}/../src/just_runit/make-run.sh"
 	assert_failure
 }

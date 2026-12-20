@@ -12,12 +12,12 @@ ______________________________________________________________________
 
 ## 1. Files and version
 
-- [ ] Every new `src/just_bashit/` script has the standard package header,
+- [ ] Every new `src/just_runit/` script has the standard package header,
     with **no version** — a stamp there would make every release rewrite the
     file and break every repo that vendors it (`make version-files-check`
     fails on one):
     ```bash
-    # PACKAGE: just-bashit                                                       #
+    # PACKAGE: just-runit                                                       #
     ```
 - [ ] A new line the code reads the version from at runtime is listed in
     `[[tool.bumpversion.files]]` in `pyproject.toml`, so the next bump
@@ -117,10 +117,10 @@ ______________________________________________________________________
 ## 6. Confirm
 
 - [ ] The release appears at
-    `https://github.com/just-buildit/just-bashit/releases`.
-- [ ] The package appears at `https://pypi.org/project/just-bashit/`.
+    `https://github.com/just-buildit/just-runit/releases`.
+- [ ] The package appears at `https://pypi.org/project/just-runit/`.
 - [ ] The docs site updated at
-    `https://just-buildit.github.io/just-bashit/`.
-- [ ] The Pages CDN mirror serves any new `src/just_bashit/*.sh` at
-    `https://just-buildit.github.io/jbs/<name>.sh` — `jbx` fetches from there,
+    `https://just-buildit.github.io/just-runit/`.
+- [ ] The Pages CDN mirror serves any new `src/just_runit/*.sh` at
+    `https://just-buildit.github.io/jbs/<name>.sh` — `jrx` fetches from there,
     not from the repo.

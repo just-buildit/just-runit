@@ -1,4 +1,4 @@
-# just-bashit — configuration for standard.mk.
+# just-runit — configuration for standard.mk.
 #
 # Shared targets live in standard.mk, vendored verbatim from
 # https://just-buildit.github.io/standard.mk and never edited here — `make
@@ -27,7 +27,7 @@ BATS            ?= $(_BATS_PINNED)
 MDFORMAT         = $(DEV_RUN) mdformat
 BUMP_MY_VERSION  = $(DEV_RUN) bump-my-version
 REPORT_PATH      = test-results
-ARTIFACT         = just-bashit.tar.gz
+ARTIFACT         = just-runit.tar.gz
 
 # ── test ──────────────────────────────────────────────────────────────────────
 # The tarball is the release artifact CI uploads, so it is built by the same
@@ -192,8 +192,8 @@ workflow-check: ## Verify workflow artifact hand-offs and pre-merge coverage
 # a fix to one lands here by re-vendoring. Dispatched from
 # .pre-commit-config.yaml like the gates above, so `make lint` runs it.
 PIPEFAIL_READERS_FILES = $(filter-out $(VENDORED_FILES),$(shell git ls-files \
-    'src/just_bashit/*.sh' src/just_bashit/just-runit \
-    src/just_bashit/script-template 'scripts/*.sh' '.github/workflows/*.yml'))
+    'src/just_runit/*.sh' src/just_runit/just-runit \
+    src/just_runit/script-template 'scripts/*.sh' '.github/workflows/*.yml'))
 
 LOCAL_TARGETS += pipefail-readers-check
 
@@ -296,7 +296,7 @@ BUMP_VERSION_CMD = $(BUMP_MY_VERSION) bump --new-version $(VERSION) \
 define VERSION_PROBES
 pyproject.toml|sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1
 bootstrap.toml|sed -n 's/^version *= *"\(.*\)"/\1/p' bootstrap.toml | head -1
-just-runit|sed -n 's/^_VERSION="\(.*\)"/\1/p' src/just_bashit/just-runit
+just-runit|sed -n 's/^_VERSION="\(.*\)"/\1/p' src/just_runit/just-runit
 endef
 
 # The release watcher is VENDORED from canonical and gated by standard-check;
@@ -315,7 +315,7 @@ endef
 # one. just-makeit hit exactly that on v0.74.0 (2026-09-01) and canonical now
 # matches on the tag's COMMIT as well as its name
 # (just-buildit.github.io#36).
-RELEASE_WATCH_CMD = REPO=just-buildit/just-bashit RW_PKG=just-bashit \
+RELEASE_WATCH_CMD = REPO=just-buildit/just-runit RW_PKG=just-runit \
                         scripts/release-watch.sh "$(VERSION)"
 
 # ── Vendored from canonical ──────────────────────────────────────────────────
@@ -338,7 +338,7 @@ VENDORED_FILES = scripts/release-watch.sh \
 # ── install-deps ──────────────────────────────────────────────────────────────
 # This repo OWNS install-deps.sh, so it must run the source, not the copy the
 # CDN happens to be serving. Without this the target fetched the PUBLISHED
-# script via jbx while CI ran src/just_bashit/install-deps.sh -- one step with
+# script via jbx while CI ran src/just_runit/install-deps.sh -- one step with
 # two execution homes, where the version under development was never the one
 # exercised locally, and a change could not be tried without releasing it.
 #
@@ -349,7 +349,7 @@ VENDORED_FILES = scripts/release-watch.sh \
 # container jobs install `make` FROM bootstrap.toml, so it does not exist yet
 # at that point. Both callers now run the same command, which is the property
 # that matters.
-INSTALL_DEPS_CMD = bash src/just_bashit/install-deps.sh
+INSTALL_DEPS_CMD = bash src/just_runit/install-deps.sh
 
 include standard.mk
 

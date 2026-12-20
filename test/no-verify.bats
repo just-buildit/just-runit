@@ -100,7 +100,7 @@ _fetch_calls() {
 @test '--no-verify reaches the alias lookup and the jbs bundle' {
 	_logging_curl
 	local fx="${BATS_TEST_TMPDIR}/fixtures"
-	cp "${PROJECT_ROOT}"/src/just_bashit/*.sh "${fx}/"
+	cp "${PROJECT_ROOT}"/src/just_runit/*.sh "${fx}/"
 	echo 'echo probe ran' >"${fx}/probe.sh"
 	printf '[aliases]\nprobe-alias = "https://just-buildit.github.io/jbs/probe.sh"\n' \
 		>"${fx}/aliases.toml"

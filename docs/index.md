@@ -14,13 +14,13 @@ secrets securely — done reliably and repeatably, on any platform.</p>
 === "Windows (native)"
 
     ```powershell
-    irm https://just-buildit.github.io/get-jb.ps1 | iex   # jbx, as a PowerShell function
+    irm https://just-buildit.github.io/get-jb.ps1 | iex   # jrx, as a PowerShell function
     ```
 
 === "Linux, macOS, WSL"
 
     ```bash
-    . <(curl -sSL https://just-buildit.github.io/get-jb.sh)   # jbx, in this shell
+    . <(curl -sSL https://just-buildit.github.io/get-jb.sh)   # jrx, in this shell
     ```
 
 <div class="jb-cards">
@@ -47,15 +47,15 @@ secrets securely — done reliably and repeatably, on any platform.</p>
   </div>
 </div>
 
-[![CI](https://github.com/just-buildit/just-bashit/actions/workflows/ci.yml/badge.svg)](https://github.com/just-buildit/just-bashit/actions/workflows/ci.yml)
-[![Coverage](https://img.shields.io/endpoint?url=https://just-buildit.github.io/just-bashit/coverage-badge.json)](https://just-buildit.github.io/just-bashit/coverage/)
+[![CI](https://github.com/just-buildit/just-runit/actions/workflows/ci.yml/badge.svg)](https://github.com/just-buildit/just-runit/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/endpoint?url=https://just-buildit.github.io/just-runit/coverage-badge.json)](https://just-buildit.github.io/just-runit/coverage/)
 [![shellcheck](https://img.shields.io/badge/shellcheck-enabled-brightgreen)](https://www.shellcheck.net/)
 [![shfmt](https://img.shields.io/badge/shfmt-conformant-blue)](https://github.com/mvdan/sh#shfmt)
 [![bats](https://img.shields.io/badge/tested%20with-bats-brightgreen)](https://github.com/bats-core/bats-core)
 [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](https://github.com/pre-commit/pre-commit)
-[![GitHub release](https://img.shields.io/github/v/release/just-buildit/just-bashit)](https://github.com/just-buildit/just-bashit/releases)
+[![GitHub release](https://img.shields.io/github/v/release/just-buildit/just-runit)](https://github.com/just-buildit/just-runit/releases)
 
-[Coverage Report](https://just-buildit.github.io/just-bashit/coverage/) · [Test Report](https://just-buildit.github.io/just-bashit/test-report/)
+[Coverage Report](https://just-buildit.github.io/just-runit/coverage/) · [Test Report](https://just-buildit.github.io/just-runit/test-report/)
 
 ## Set up a machine
 
@@ -65,18 +65,18 @@ you name:
 === "Windows (native)"
 
     ```powershell
-    jbx setup-system -DryRun          # the plan, no changes
-    jbx setup-system                  # all of it
-    jbx setup-system -Steps ssh,git   # only these
+    jrx setup-system -DryRun          # the plan, no changes
+    jrx setup-system                  # all of it
+    jrx setup-system -Steps ssh,git   # only these
     ```
 
 === "Linux, macOS, WSL"
 
     ```bash
-    jbx setup-system --dry-run         # the plan, no changes
-    jbx setup-system                   # all of it
-    jbx setup-system -s shell,ssh,git  # only these
-    jbx setup-system -x claude,pwsh    # all but these
+    jrx setup-system --dry-run         # the plan, no changes
+    jrx setup-system                   # all of it
+    jrx setup-system -s shell,ssh,git  # only these
+    jrx setup-system -x claude,pwsh    # all but these
     ```
 
 | Step     | What you get                                                                |
@@ -102,24 +102,24 @@ and fetched tools it needs before its own tooling can run.
 brew or winget, whichever the machine has:
 
 ```bash
-jbx install-deps -n   # what it would install
-jbx install-deps      # install it
+jrx install-deps -n   # what it would install
+jrx install-deps      # install it
 ```
 
 Then ask the repo how to run its own commands, so nothing downstream keeps a
 copy that drifts ([make-run](libraries/make-run.md); Linux, macOS, WSL):
 
 ```bash
-jbx make-run mk-var -C ~/doppler DOCS_BUILD_CMD
-jbx make-run mk-run -C ~/doppler docs
+jrx make-run mk-var -C ~/doppler DOCS_BUILD_CMD
+jrx make-run mk-run -C ~/doppler docs
 ```
 
 ## Manage secrets securely
 
 ```bash
-jbx secret set GH_TOKEN                                # typed at a no-echo prompt
-jbx secret run GH_TOKEN=GITHUB_TOKEN -- gh auth status # in that command only
-jbx secret list                                        # names, never values
+jrx secret set GH_TOKEN                                # typed at a no-echo prompt
+jrx secret run GH_TOKEN=GITHUB_TOKEN -- gh auth status # in that command only
+jrx secret list                                        # names, never values
 ```
 
 Backends, the store and its config: [`secret`](just-runit.md#just-runit-secret).
@@ -136,7 +136,7 @@ Backends, the store and its config: [`secret`](just-runit.md#just-runit-secret).
 
 ## Under the hood: every command is a script
 
-[`jbx`](just-runit.md) fetches a script by name or URL, runs it or one
+[`jrx`](just-runit.md) fetches a script by name or URL, runs it or one
 function in it, and keeps nothing on `PATH`: `uvx`, for scripts. Your own
 scripts and namespaces work exactly like the built-in ones.
 
@@ -175,8 +175,8 @@ and source what you need; they depend on each other, so keep the package
 whole:
 
 ```bash
-tar xf just-bashit.tar.gz
-. just-bashit/src/just_bashit/datetime.sh
+tar xf just-runit.tar.gz
+. just-runit/src/just_runit/datetime.sh
 iso-8601-basic
 # 20260522T143200Z
 ```

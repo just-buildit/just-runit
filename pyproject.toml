@@ -6,7 +6,7 @@ build-backend = "just_buildit"
 pure = true
 
 [project]
-name = "just-bashit"
+name = "just-runit"
 version = "0.17.2"
 description = "One curl. Any machine. Your shell. A bare box becomes a working dev machine in one command; every script runs straight from a URL."
 readme = "README.md"
@@ -27,18 +27,19 @@ classifiers = [
 ]
 
 [project.scripts]
-jb     = "just_bashit._launcher:jb"
-jbx    = "just_bashit._launcher:jbx"
-jb-inspect = "just_bashit._launcher:jb_inspect"
-jb-setup-system = "just_bashit._launcher:jb_setup_system"
-jb-ssh-to-windows = "just_bashit._launcher:jb_ssh_to_windows"
-jb-runner-host = "just_bashit._launcher:jb_runner_host"
+jb     = "just_runit._launcher:jb"
+jrx    = "just_runit._launcher:jrx"
+jbx    = "just_runit._launcher:jbx"
+jb-inspect = "just_runit._launcher:jb_inspect"
+jb-setup-system = "just_runit._launcher:jb_setup_system"
+jb-ssh-to-windows = "just_runit._launcher:jb_ssh_to_windows"
+jb-runner-host = "just_runit._launcher:jb_runner_host"
 
 [project.urls]
-Homepage      = "https://just-buildit.github.io/just-bashit/"
-Repository    = "https://github.com/just-buildit/just-bashit"
-Documentation = "https://just-buildit.github.io/just-bashit/"
-Changelog     = "https://github.com/just-buildit/just-bashit/blob/main/CHANGELOG.md"
+Homepage      = "https://just-buildit.github.io/just-runit/"
+Repository    = "https://github.com/just-buildit/just-runit"
+Documentation = "https://just-buildit.github.io/just-runit/"
+Changelog     = "https://github.com/just-buildit/just-runit/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 # WHICH tools, at WHAT versions; uv.lock pins them. The Makefile owns HOW they
@@ -66,13 +67,13 @@ message = "chore: release v{new_version}"
 # The version `jb version` prints. Missing from this list until 0.2.0, which is
 # how it sat at 0.1.4 through two releases; `make version-check` gates it now.
 [[tool.bumpversion.files]]
-filename = "src/just_bashit/just-runit"
+filename = "src/just_runit/just-runit"
 search = "_VERSION=\"{current_version}\""
 replace = "_VERSION=\"{new_version}\""
 
 # The native-Windows runner prints its own version; same rule as above.
 [[tool.bumpversion.files]]
-filename = "src/just_bashit/just-runit.ps1"
+filename = "src/just_runit/just-runit.ps1"
 search = "$script:RunitVersion = '{current_version}'"
 replace = "$script:RunitVersion = '{new_version}'"
 

@@ -17,7 +17,7 @@ name    = "my-project"
 version = "0.1.0"
 
 [tools.install-deps]
-source = "just-bashit:install-deps"
+source = "just-runit:install-deps"
 groups = ["runtime", "dev"]
 
 [runtime.apt]
@@ -46,7 +46,7 @@ mistake even without the collision:
     `[tools.*]`; the package groups are read by `install-deps`, which is a
     separate script fetched over HTTPS. A file named for one consumer is
     already wrong when there are two.
-- **The tool names were unsettled.** Pinning the file to `jbx` would have bet
+- **The tool names were unsettled.** Pinning the file to `jrx` would have bet
     on a name that was itself under review.
 
 `bootstrap.toml` names what the file *declares*, which does not move when the

@@ -14,7 +14,7 @@ setup() {
 	export HOME="${BATS_TEST_TMPDIR}/home"
 	export XDG_STATE_HOME="${HOME}/.local/state"
 	mkdir -p "${HOME}" "${BATS_TEST_TMPDIR}/bin"
-	LIB="${PROJECT_ROOT}/src/just_bashit/jbx-shell.sh"
+	LIB="${PROJECT_ROOT}/src/just_runit/jbx-shell.sh"
 	STUBDIR="${BATS_TEST_TMPDIR}/bin"
 	PROFILE="${BATS_TEST_TMPDIR}/profile.sh"
 	BASHRC="${BATS_TEST_TMPDIR}/bashrc.sh"
@@ -42,7 +42,7 @@ _scenario() {
 	cat <<-'EOF'
 		PATH="${STUBDIR}:${PATH}"
 		. "${LIB}"
-		jbx setup-system
+		"${CALL:-jbx}" setup-system
 		rc=$?
 		echo "rc=${rc}"
 		echo "profile=${JB_TEST_PROFILE:-unset}"
@@ -136,8 +136,8 @@ _run_in() {
 # both; this holds the two spellings equal.
 @test 'get-jb.sh and setup-system agree on the config directory' {
 	local a b
-	a="$(sed -n 's/^PREFIX="\(.*\)"$/\1/p' "${PROJECT_ROOT}/src/just_bashit/setup-system.sh")"
-	b="$(sed -n 's/^[[:space:]]*local jb_conf="\(.*\)"$/\1/p' "${PROJECT_ROOT}/src/just_bashit/get-jb.sh")"
+	a="$(sed -n 's/^PREFIX="\(.*\)"$/\1/p' "${PROJECT_ROOT}/src/just_runit/setup-system.sh")"
+	b="$(sed -n 's/^[[:space:]]*local jb_conf="\(.*\)"$/\1/p' "${PROJECT_ROOT}/src/just_runit/get-jb.sh")"
 	[[ -n ${a} ]]
 	assert_equal "${b}" "${a}"
 }
@@ -179,4 +179,36 @@ _run_in() {
 		assert_output --partial "path=no"
 		refute_output --partial "applied to this shell"
 	done
+}
+
+# jrx is the name and jbx its alias (just-bashit#308): the jrx function does
+# everything jbx's does, under its own name.
+@test 'jrx applies the run to the calling shell, under its own name' {
+	cp "${STUBDIR}/jbx" "${STUBDIR}/jrx"
+	local s n=0
+	for s in $(_shells); do
+		CALL=jrx _run_in "${s}"
+		assert_success
+		assert_output --partial "rc=0"
+		assert_output --partial "profile=applied"
+		assert_output --partial "path=yes"
+		assert_output --partial "marker=gone"
+		assert_output --partial "jrx: applied to this shell:"
+		n=$((n + 1))
+	done
+	[[ ${n} -ge 1 ]]
+}
+
+# An install from before jrx existed has only the jbx command: the jrx
+# function runs that one rather than failing with "not found".
+@test 'jrx runs jbx where no jrx is installed' {
+	local s n=0
+	for s in $(_shells); do
+		CALL=jrx _run_in "${s}"
+		assert_success
+		assert_output --partial "rc=0"
+		assert_output --partial "path=yes"
+		n=$((n + 1))
+	done
+	[[ ${n} -ge 1 ]]
 }

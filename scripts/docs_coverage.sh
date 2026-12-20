@@ -6,7 +6,7 @@
 # said so: it was documented nowhere, and a page written for it would still   #
 # have been invisible without a nav entry.                                   #
 #                                                                            #
-#   1. Every file shipped in src/just_bashit/ is named somewhere in the      #
+#   1. Every file shipped in src/just_runit/ is named somewhere in the      #
 #      user-facing docs.                                                     #
 #   2. Every page under docs/ is reachable from zensical.toml's nav.         #
 #                                                                            #
@@ -47,7 +47,7 @@ while IFS= read -r path; do
 		--exclude=changelog.md 2>/dev/null; then
 		undocumented+=("${name}")
 	fi
-done < <(find src/just_bashit -type f)
+done < <(find src/just_runit -type f)
 
 if ((${#undocumented[@]} > 0)); then
 	echo "ERROR: shipped scripts documented nowhere under docs/:"

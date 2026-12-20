@@ -1,6 +1,6 @@
 # shellcheck disable=SC2154  # bats and test/setup_suite.bash export the harness vars
 load 'test_helper/common-setup'
-source 'src/just_bashit/network.sh'
+source 'src/just_runit/network.sh'
 _common_setup
 
 # test-internet-access is a network probe, but its tests must not be: they

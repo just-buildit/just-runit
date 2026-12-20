@@ -62,7 +62,7 @@ setup() {
 	PATH="${STUBS}:${PATH}"
 	export PATH
 
-	SCRIPT="${PROJECT_ROOT}/src/just_bashit/ssh-to-windows.sh"
+	SCRIPT="${PROJECT_ROOT}/src/just_runit/ssh-to-windows.sh"
 }
 
 @test "ssh-to-windows: --help exits 0 and prints usage" {

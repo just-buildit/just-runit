@@ -9,7 +9,7 @@ _common_setup
 # stops at the script's own guard, before anything touches the system.
 setup() {
 	command -v pwsh >/dev/null 2>&1 || skip "pwsh not installed (setup-system -s pwsh)"
-	PS1_FILE="${PROJECT_ROOT}/src/just_bashit/windows-sshd.ps1"
+	PS1_FILE="${PROJECT_ROOT}/src/just_runit/windows-sshd.ps1"
 	# Under MSYS (the windows runner) pwsh is a Windows program and cannot
 	# open /d/a/... paths; hand it the Windows spelling.
 	if command -v cygpath >/dev/null 2>&1; then
@@ -42,7 +42,7 @@ _ps() {
 @test 'windows-sshd: the managed block replaces itself and keeps hand-added keys' {
 	run _ps '$a = Merge-ManagedBlock -Existing @("ssh-rsa MINE","") -Body @("k1"); (Merge-ManagedBlock -Existing $a -Body @("k2")) -join "|"'
 	assert_success
-	assert_output "ssh-rsa MINE||# >>> managed by just-bashit windows-sshd.ps1 >>>|k2|# <<< just-bashit <<<"
+	assert_output "ssh-rsa MINE||# >>> managed by just-runit windows-sshd.ps1 >>>|k2|# <<< just-bashit <<<"
 }
 
 @test 'windows-sshd: refreshing the block is idempotent' {
@@ -350,9 +350,9 @@ _arch_stub() {
 }
 
 @test 'windows-sshd: the MSI pick goes through Get-MachineArch' {
-	run grep -c 'arch = Get-MachineArch' "${PROJECT_ROOT}/src/just_bashit/windows-sshd.ps1"
+	run grep -c 'arch = Get-MachineArch' "${PROJECT_ROOT}/src/just_runit/windows-sshd.ps1"
 	assert_output "1"
-	run grep -n 'env:PROCESSOR_ARCHITE' "${PROJECT_ROOT}/src/just_bashit/windows-sshd.ps1"
+	run grep -n 'env:PROCESSOR_ARCHITE' "${PROJECT_ROOT}/src/just_runit/windows-sshd.ps1"
 	assert_output --regexp '^[0-9]+:    if \(-not \$machine\) \{ \$machine = \$env:PROCESSOR_ARCHITEW6432 \}
 [0-9]+:    if \(-not \$machine\) \{ \$machine = \$env:PROCESSOR_ARCHITECTURE \}$'
 }

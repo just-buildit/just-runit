@@ -2,7 +2,7 @@
 #
 # Git for Windows ships core.autocrlf=true, so a clone made there rewrites
 # every text file to CRLF on checkout. What this repo ships IS shell: the
-# scripts under src/just_bashit/ are fetched and run by other machines, and
+# scripts under src/just_runit/ are fetched and run by other machines, and
 # bash does not tolerate CRLF. It fails with `set: pipefail: invalid option
 # name` and `$'\r': command not found`, naming neither the file nor the cause.
 #

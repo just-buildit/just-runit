@@ -4,7 +4,7 @@
 packages, ssh, git defaults, and dev tooling, plus an opinionated shell
 configuration on Linux and macOS. It supports **three operating systems**:
 Linux (including WSL), macOS, and **native Windows**. It runs ephemerally via
-[`jbx`](just-runit.md) — no local installation required.
+[`jrx`](just-runit.md) — no local installation required.
 
 === "Windows (native)"
 
@@ -12,10 +12,10 @@ Linux (including WSL), macOS, and **native Windows**. It runs ephemerally via
     Linux layer.
 
     ```powershell
-    irm https://just-buildit.github.io/get-jb.ps1 | iex   # jbx, as a PowerShell function
-    jbx setup-system -DryRun                              # see the whole plan, change nothing
-    jbx setup-system                                      # do it
-    jbx setup-system -Steps ssh,git                       # just these steps
+    irm https://just-buildit.github.io/get-jb.ps1 | iex   # jrx, as a PowerShell function
+    jrx setup-system -DryRun                              # see the whole plan, change nothing
+    jrx setup-system                                      # do it
+    jrx setup-system -Steps ssh,git                       # just these steps
     ```
 
     Packages come from winget (`deps`: the compiler, `cmake`, `git`, the
@@ -27,10 +27,10 @@ Linux (including WSL), macOS, and **native Windows**. It runs ephemerally via
 === "Linux and WSL"
 
     ```bash
-    . <(curl -sSL https://just-buildit.github.io/get-jb.sh)   # jbx, in this shell
-    jbx setup-system --dry-run     # see the whole plan, change nothing
-    jbx setup-system               # do it
-    jbx setup-system -s shell      # just the bash configuration
+    . <(curl -sSL https://just-buildit.github.io/get-jb.sh)   # jrx, in this shell
+    jrx setup-system --dry-run     # see the whole plan, change nothing
+    jrx setup-system               # do it
+    jrx setup-system -s shell      # just the bash configuration
     ```
 
 === "macOS"
@@ -47,12 +47,12 @@ Linux (including WSL), macOS, and **native Windows**. It runs ephemerally via
     `windows.sh`, [`ssh-to-windows`](ssh-to-windows.md) -- are for **Linux,
     macOS and WSL**. **Native Windows** has its own PowerShell entry points,
     and needs no bash anywhere: `setup-system.ps1`,
-    `install-deps.ps1`, `get-jb.ps1`, `update-path.ps1` and the native `jbx`
+    `install-deps.ps1`, `get-jb.ps1`, `update-path.ps1` and the native `jrx`
     ([just-runit.ps1](just-runit.md#from-powershell-windows)). From
-    PowerShell, `jbx setup-system` runs the PowerShell one. The bash
+    PowerShell, `jrx setup-system` runs the PowerShell one. The bash
     `-s sshd` and `-s certs` steps and ssh-to-windows are for Linux, macOS
     and WSL (from a WSL distro they reach the Windows side). Native Windows
-    has its own PowerShell `sshd` step: `jbx setup-system -Steps sshd`
+    has its own PowerShell `sshd` step: `jrx setup-system -Steps sshd`
     (windows-sshd.ps1).
 
 Every step is idempotent. Re-running `setup-system` is how you pick up a newer
@@ -70,7 +70,7 @@ ______________________________________________________________________
 | `folders` | **Native Windows**. Moves Documents, Desktop, Pictures, Music and Videos back from OneDrive's folder redirection to the local profile, and points Windows there — as the user, no UAC. Online-only files stay on OneDrive. Elsewhere it reports skipped. See [below](#the-folders-step-native-windows).                                                                                                                                                                                                                                                                                                                                                    |
 | `shell`   | Installs the bash configuration to `~/.config/just-bashit/` and adds one source line to `~/.bashrc` and `~/.profile` (and `~/.zprofile` on macOS, whose login shell is zsh).                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `ssh`     | Tightens permissions across `~/.ssh` — repairing a directory copied from Windows, FAT, a zip or git — then creates an ed25519 key named after this host if there is no key at all. Prints the public key.                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `sshd`    | **macOS**, opt-in: turns on Remote Login, adds `github.com/<user>.keys` to `~/.ssh/authorized_keys` and turns password login off ([below](#on-macos)). **Windows**: a default step on native Windows (`jbx setup-system` in PowerShell), opt-in from a WSL distro (`-s sshd`). Runs Windows' own OpenSSH server as a boot-time service — key-only, keys from `github.com/<user>.keys` and kept in sync with it, `pwsh.exe` as the login shell — so the machine answers ssh even when WSL is down, and keeps the user's WSL distro running from boot. On native Windows it also starts the ssh-agent service at boot and adds the box key to it. See below. |
+| `sshd`    | **macOS**, opt-in: turns on Remote Login, adds `github.com/<user>.keys` to `~/.ssh/authorized_keys` and turns password login off ([below](#on-macos)). **Windows**: a default step on native Windows (`jrx setup-system` in PowerShell), opt-in from a WSL distro (`-s sshd`). Runs Windows' own OpenSSH server as a boot-time service — key-only, keys from `github.com/<user>.keys` and kept in sync with it, `pwsh.exe` as the login shell — so the machine answers ssh even when WSL is down, and keeps the user's WSL distro running from boot. On native Windows it also starts the ssh-agent service at boot and adds the box key to it. See below. |
 | `git`     | Sets global git defaults that are not already set, and an unset `user.name` / `user.email` from the environment or a prompt.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `tools`   | Installs `uv` if missing, through [`install-uv`](libraries/pkg.md#install-uv): winget on Windows, which installs the native build on ARM64 (#171). Installs pre-commit hooks when the current directory is a repo with `.pre-commit-config.yaml`.                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `pwsh`    | Installs PowerShell 7 and the PSScriptAnalyzer module, so `.ps1` files can be linted on this machine. **Linux and macOS**: PowerShell 7 itself, then the module (see below). **Native Windows**: the module only, into the PowerShell 7 that `get-jb.ps1` or winget already put there.                                                                                                                                                                                                                                                                                                                                                                     |
@@ -103,15 +103,15 @@ the port is key-only and scoped by `-SshdAllow` (`--sshd-allow` in bash). Linux,
 keep it opt-in.
 
 ```bash
-jbx setup-system -s shell,ssh      # only these
-jbx setup-system -x claude,deps    # everything except these
+jrx setup-system -s shell,ssh      # only these
+jrx setup-system -x claude,deps    # everything except these
 ```
 
 To change the default set for a project, declare it in `bootstrap.toml`:
 
 ```toml
 [tools.setup-system]
-source = "just-bashit:setup-system"
+source = "just-runit:setup-system"
 steps  = ["deps", "shell", "git"]
 ```
 
@@ -148,9 +148,9 @@ packages = ["BurntSushi.ripgrep.MSVC"]
 ```
 
 ```bash
-jbx setup-system --init ~/.config/just-runit/setup.toml   # today's defaults, to edit
-jbx setup-system                  # reads ~/.config/just-runit/setup.toml if it exists
-jbx setup-system machine.toml     # or a file you name (a URL works from bash)
+jrx setup-system --init ~/.config/just-runit/setup.toml   # today's defaults, to edit
+jrx setup-system                  # reads ~/.config/just-runit/setup.toml if it exists
+jrx setup-system machine.toml     # or a file you name (a URL works from bash)
 ```
 
 | Rule                    | What it means                                                                                                                         |
@@ -178,7 +178,7 @@ verification errors.
 The `certs` step runs only when asked for:
 
 ```bash
-jbx setup-system -s certs
+jrx setup-system -s certs
 ```
 
 It asks Windows for its trusted roots through `powershell.exe`:
@@ -229,8 +229,8 @@ can end up with a profile that is an online-only placeholder nothing can read
 (#202). The `folders` step undoes the redirect, and is on by default:
 
 ```bash
-jbx setup-system -s folders -n   # which folders are on OneDrive, and what would move
-jbx setup-system -x folders      # everything else, folders left alone
+jrx setup-system -s folders -n   # which folders are on OneDrive, and what would move
+jrx setup-system -x folders      # everything else, folders left alone
 ```
 
 The work is `windows-folders.ps1`, run as you in the same PowerShell that runs the script. It
@@ -250,8 +250,8 @@ whose path is inside a OneDrive folder, it:
     as `REG_EXPAND_SZ`;
 1. reports per folder how many files moved, how many online-only files stayed
     on OneDrive (download them from onedrive.com), and how many could not move;
-1. when Documents moved and [`get-jb.ps1`](getting-started.md) installed jbx
-    for PowerShell, writes the jbx block into the restored Documents' profiles
+1. when Documents moved and [`get-jb.ps1`](getting-started.md) installed jrx
+    for PowerShell, writes the jrx block into the restored Documents' profiles
     with get-jb.ps1's own writer.
 
 Sign out and back in afterwards so every app sees the new paths; restarting
@@ -262,17 +262,17 @@ Explorer is enough for Explorer. A folder that is already local is reported
 is not uninstalled; that is your call. This is the case when OneDrive is
 running, or a Known Folder Move policy (`KFMSilentOptIn` or `KFMBlockOptOut`
 under `HKLM:\SOFTWARE\Policies\Microsoft\OneDrive`) is set. The step says so
-and fixes PowerShell anyway. The jbx block goes in the **local** Documents'
+and fixes PowerShell anyway. The jrx block goes in the **local** Documents'
 profiles, and each `$PROFILE` Windows still reads from OneDrive gets a stub in
 the block's place that dot-sources its local twin. Your own lines in that
 profile are kept. A profile that cannot be read, such as an online-only
 placeholder, is never written: it is named in the summary instead. Quit
 OneDrive (or stop its folder backup) and clear the policy, then
-`jbx setup-system -s folders` moves the folders.
+`jrx setup-system -s folders` moves the folders.
 
 With `JB_PS_PROFILE` set (you named your own profile), the step moves the
 folders but leaves every profile alone. From WSL the step reports skipped:
-run it from Windows, through `jbx` in PowerShell.
+run it from Windows, through `jrx` in PowerShell.
 
 ______________________________________________________________________
 
@@ -303,7 +303,7 @@ which zsh sources as it is; `bashrc.sh` is bash's own and is not offered to
 zsh. `profile.sh` also puts Homebrew on PATH — `/opt/homebrew` on Apple
 silicon, `/usr/local` on Intel — behind your own `~/bin` and `~/.local/bin`.
 
-Uninstalling is deleting those lines. Re-running with a newer just-bashit
+Uninstalling is deleting those lines. Re-running with a newer just-runit
 replaces `bashrc.sh` and `profile.sh` in place, keeping the copy it replaced
 as `bashrc.sh.bak`.
 
@@ -393,7 +393,7 @@ The key is ed25519, named after the host, and the public half is printed
 with the `gh` command to register it:
 
 ```bash
-jbx setup-system -s ssh
+jrx setup-system -s ssh
 # generating ed25519 key /home/you/.ssh/workstation
 # ...
 # gh ssh-key add /home/you/.ssh/workstation.pub --title 'workstation'
@@ -432,7 +432,7 @@ directory that arrived from somewhere unable to carry POSIX modes. Run it on
 its own:
 
 ```bash
-jbx setup-system -s ssh
+jrx setup-system -s ssh
 ```
 
 **First, check whether you need it at all.** A Linux-to-Linux copy loses
@@ -530,7 +530,7 @@ A per-repo `git config user.email ...` still overrides the global value
 wherever one is set.
 
 ```bash
-GIT_AUTHOR_NAME="Ada" GIT_AUTHOR_EMAIL="ada@example.com" jbx setup-system -s git
+GIT_AUTHOR_NAME="Ada" GIT_AUTHOR_EMAIL="ada@example.com" jrx setup-system -s git
 ```
 
 ______________________________________________________________________
@@ -589,12 +589,12 @@ machine is unreachable at exactly the moments you most need to reach it.
 Windows' own `sshd` is a service: it starts at boot, before anyone logs in,
 whether or not WSL ever does. From there `wsl` is one command away.
 
-On native Windows a plain `jbx setup-system` includes it; from WSL it runs
+On native Windows a plain `jrx setup-system` includes it; from WSL it runs
 only when asked for:
 
 ```bash
-jbx setup-system -s sshd --github-user octocat
-jbx setup-system -s sshd --github-user octocat \
+jrx setup-system -s sshd --github-user octocat
+jrx setup-system -s sshd --github-user octocat \
     --sshd-allow 100.64.0.0/10,fd7a:115c:a1e0::/48   # a Tailscale tailnet only
 ```
 
@@ -646,7 +646,7 @@ What it does, in order:
 WSL built this boot, and that ssh to the Windows sshd connects:
 
 ```bash
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'C:\ProgramData\just-bashit\windows-sshd.ps1' -CheckWslRule; jbx just-bashit:windows win-admin-channel && echo 'ssh: connects' || echo 'ssh: FAILED'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'C:\ProgramData\just-bashit\windows-sshd.ps1' -CheckWslRule; jrx just-runit:windows win-admin-channel && echo 'ssh: connects' || echo 'ssh: FAILED'
 ```
 
 The first half prints `jb-sshd-wsl scope: current ({guid})` when the rule
@@ -678,14 +678,14 @@ things, each left alone when it is already so:
     reads the state back afterwards; if it is still off it says so, and the
     switch is System Settings > General > Sharing > Remote Login.
 1. Turns password and keyboard-interactive login off, with
-    `/etc/ssh/sshd_config.d/050-just-bashit.conf` — named to sort before
+    `/etc/ssh/sshd_config.d/050-just-runit.conf` — named to sort before
     macOS's own `100-macos.conf`, since `sshd` keeps the first value it reads.
     Only when `authorized_keys` has a key, so it cannot lock you out; the
     file is checked with `sshd -t` and removed again if `sshd` rejects it.
     Deleting it turns passwords back on.
 
 ```bash
-jbx setup-system -s sshd --github-user octocat
+jrx setup-system -s sshd --github-user octocat
 ```
 
 `--sshd-allow` has no macOS meaning — its firewall filters by application,
@@ -763,7 +763,7 @@ grants that one command and no other:
 | `/etc/sudoers.d/jb-os-upgrade`  | root, 0440  | `<you> ALL=(root) NOPASSWD: /usr/local/sbin/jb-os-upgrade ""`, where `""` means no arguments are allowed.                                                                             |
 
 ```sh
-jbx setup-system -s deps --os-upgrade-no-pass   # asks for your password once
+jrx setup-system -s deps --os-upgrade-no-pass   # asks for your password once
 sudo -n jb-os-upgrade                          # from then on, never
 ```
 
@@ -788,27 +788,27 @@ ______________________________________________________________________
 
 ```bash
 curl -fsSL https://just-buildit.github.io/get-jb.sh | bash
-jbx setup-system
+jrx setup-system
 exec bash -l
 ```
 
 ### Read the templates without installing anything
 
 ```bash
-jbx setup-system --template          # the interactive half
-jbx setup-system --template-profile  # the environment half
+jrx setup-system --template          # the interactive half
+jrx setup-system --template-profile  # the environment half
 ```
 
 ### Take the shell config and nothing else
 
 ```bash
-jbx setup-system -s shell
+jrx setup-system -s shell
 ```
 
 ### Provision a CI runner or container
 
 ```bash
-jbx setup-system -y -x claude,tools
+jrx setup-system -y -x claude,tools
 ```
 
 ### Use it as your project's onboarding command
@@ -816,7 +816,7 @@ jbx setup-system -y -x claude,tools
 ```toml
 # bootstrap.toml
 [tools.setup-system]
-source = "just-bashit:setup-system"
+source = "just-runit:setup-system"
 steps  = ["deps", "tools"]
 
 [dev.apt]
@@ -827,7 +827,7 @@ packages = ["base-devel", "cmake"]
 ```
 
 ```bash
-jbx setup-system     # installs the project's packages, then uv + hooks
+jrx setup-system     # installs the project's packages, then uv + hooks
 ```
 
 ______________________________________________________________________
@@ -838,11 +838,11 @@ ______________________________________________________________________
 no files, no config, no packages:
 
 ```bash
-jbx setup-system -n -s shell,git
+jrx setup-system -n -s shell,git
 ```
 
 ```
-just-bashit setup-system
+just-runit setup-system
 dry run — nothing will be changed
 
 ==> shell — bash configuration
@@ -902,7 +902,7 @@ uses one of the Windows installers Anthropic's
     registry check `windows-sshd.ps1` makes for the PowerShell MSI
     (`Get-MachineArch`).
 
-`jbx setup-system -DryRun -Steps claude` prints the command it would run.
+`jrx setup-system -DryRun -Steps claude` prints the command it would run.
 
 ### The closing advice
 
@@ -910,22 +910,22 @@ When the shell that ran it is now out of date, the run ends by saying why:
 
 ```
 open a new shell, or run: exec bash -l
-    (.bashrc now sources just-bashit)
+    (.bashrc now sources just-runit)
     (/home/you/.local/bin is not on this shell's PATH)
 ```
 
-Run through the [`jbx` shell function](libraries/jbx-shell.md), it applies
+Run through the [`jrx` shell function](libraries/jbx-shell.md), it applies
 those changes to your shell instead.
 
 On native Windows (`setup-system.ps1`) there is no bash to reload. A tool
 that an install put on the Windows `Path` (git, gh, cmake and age through
 winget, `uv`, `claude` in winget's Links directory) is put on the PATH of
 the running script, and a `path DIR` line for it is appended to the reload
-marker. The native `jbx` function reads the marker when the script ends and
+marker. The native `jrx` function reads the marker when the script ends and
 puts each directory on `$env:PATH` of your PowerShell session, saying
-`jbx: applied to this session: PATH+=DIR` for each. So the tools work in the
+`just-runit: applied to this session: PATH+=DIR` for each. So the tools work in the
 window you ran it from, and the run prints no "open a new window" advice.
-Run the script directly rather than through `jbx` and nothing sets the
+Run the script directly rather than through `jrx` and nothing sets the
 marker: open a new PowerShell window to see the new `Path`.
 
 ______________________________________________________________________

@@ -3,12 +3,12 @@
 `install-deps` installs system packages from a declarative TOML file.
 It detects the running OS and package manager automatically, installs all
 dependency groups by default, and runs ephemerally via
-[`jbx`](just-runit.md) — no local installation required.
+[`jrx`](just-runit.md) — no local installation required.
 
 ```bash
-jbx install-deps                  # install all groups (default)
-jbx install-deps -g runtime       # runtime packages only
-jbx install-deps -n               # dry run — print commands, don't run
+jrx install-deps                  # install all groups (default)
+jrx install-deps -g runtime       # runtime packages only
+jrx install-deps -n               # dry run — print commands, don't run
 ```
 
 See [`inspect`](inspect.md) to query what versions are currently installed.
@@ -22,7 +22,7 @@ directory for a deps file in this order:
 
 | Priority | Source            | When to use                    |
 | -------- | ----------------- | ------------------------------ |
-| 1        | explicit path arg | `jbx install-deps myfile.toml` |
+| 1        | explicit path arg | `jrx install-deps myfile.toml` |
 | 2        | `bootstrap.toml`  | combined tool + deps manifest  |
 | 3        | stdin             | piped input, remote URLs       |
 
@@ -39,11 +39,11 @@ name    = "my_project"
 version = "0.1.0"
 
 [tools.install-deps]
-source = "just-bashit:install-deps"
+source = "just-runit:install-deps"
 groups = ["runtime", "dev"]       # opt-out of docs group
 
 [tools.inspect]
-source = "just-bashit:inspect"
+source = "just-runit:inspect"
 groups = ["runtime", "dev"]
 
 [runtime.apt]
@@ -66,7 +66,7 @@ packages = ["doxygen", "graphviz"]
 ```
 
 To keep deps in a separate file, name it on the command line:
-`jbx install-deps deps.toml`.
+`jrx install-deps deps.toml`.
 
 ______________________________________________________________________
 
@@ -178,7 +178,7 @@ group — e.g. `[runtime.pacman]` uses `cmd` while `[runtime.apt]` uses
 
 !!! tip
 
-    `jbx inspect` notes `cmd` sections in `jb.versions` but cannot query
+    `jrx inspect` notes `cmd` sections in `jb.versions` but cannot query
     their installed versions. Use the output to confirm the command ran.
 
 ______________________________________________________________________
@@ -193,7 +193,7 @@ To restrict which groups are installed when no `-g` flag is given, declare
 
 ```toml
 [tools.install-deps]
-source = "just-bashit:install-deps"
+source = "just-runit:install-deps"
 groups = ["runtime", "dev"]   # docs and test groups excluded by default
 ```
 
@@ -206,7 +206,7 @@ ______________________________________________________________________
 ### All groups (default)
 
 ```bash
-jbx install-deps
+jrx install-deps
 ```
 
 Installs every group in the file (or the groups listed in
@@ -215,15 +215,15 @@ Installs every group in the file (or the groups listed in
 ### Specific groups
 
 ```bash
-jbx install-deps -g runtime
-jbx install-deps -g dev
-jbx install-deps -g runtime,dev,docs
+jrx install-deps -g runtime
+jrx install-deps -g dev
+jrx install-deps -g runtime,dev,docs
 ```
 
 ### From stdin
 
 ```bash
-curl -fsSL https://example.com/bootstrap.toml | jbx install-deps
+curl -fsSL https://example.com/bootstrap.toml | jrx install-deps
 ```
 
 ______________________________________________________________________
@@ -266,7 +266,7 @@ all, so the same invocation works in both places with no flag:
 - uses: actions/checkout@v7
 
 - name: Install dependencies (bootstrap.toml)
-  run: bash src/just_bashit/install-deps.sh
+  run: bash src/just_runit/install-deps.sh
 ```
 
 Only `git` (and a TLS trust store, on images that ship none) is installed
@@ -278,8 +278,8 @@ picture — an unprivileged user whose `sudo` lives outside `PATH`, or a
 rootless container that must not escalate:
 
 ```bash
-jbx install-deps --no-sudo   # never escalate
-jbx install-deps --sudo      # always escalate
+jrx install-deps --no-sudo   # never escalate
+jrx install-deps --sudo      # always escalate
 ```
 
 If you are not root and `sudo` is not found, the command runs unprivileged
@@ -335,7 +335,7 @@ binary rather than before it, so they survive `env_reset` without depending
 on the sudoers `env_keep` list:
 
 ```bash
-jbx install-deps --dry-run --proxy http://proxy.internal:3128 -s apt
+jrx install-deps --dry-run --proxy http://proxy.internal:3128 -s apt
 # sudo env http_proxy=http://proxy.internal:3128 https_proxy=… apt-get update
 # sudo env http_proxy=http://proxy.internal:3128 https_proxy=… apt-get install …
 ```
@@ -348,7 +348,7 @@ In a root container there is no `sudo` to escape, and the same command is
 correct there too:
 
 ```bash
-jbx install-deps --dry-run --no-sudo --proxy http://proxy.internal:3128 -s apt
+jrx install-deps --dry-run --no-sudo --proxy http://proxy.internal:3128 -s apt
 # env http_proxy=http://proxy.internal:3128 https_proxy=… apt-get update
 ```
 
@@ -360,7 +360,7 @@ With no `--proxy`, whatever is already exported is used as-is — the same
 ```bash
 export http_proxy=http://proxy.internal:3128
 export no_proxy=localhost,.internal
-jbx install-deps
+jrx install-deps
 ```
 
 A `no_proxy` with no proxy alongside it is left alone: it describes
@@ -386,21 +386,21 @@ ______________________________________________________________________
 `sudo` below is the derived one, and is absent when run as root:
 
 ```bash
-jbx install-deps --dry-run
+jrx install-deps --dry-run
 # sudo pacman -Syu --needed --noconfirm zeromq fftw
 # sudo pacman -Syu --needed --noconfirm base-devel cmake python
 
-jbx install-deps --dry-run -g runtime
+jrx install-deps --dry-run -g runtime
 # sudo pacman -Syu --needed --noconfirm zeromq fftw
 
-jbx install-deps --dry-run --no-sudo -g runtime
+jrx install-deps --dry-run --no-sudo -g runtime
 # pacman -Syu --needed --noconfirm zeromq fftw
 ```
 
 ### Verbose output
 
 ```bash
-jbx install-deps --dry-run --verbose
+jrx install-deps --dry-run --verbose
 # section:  pacman
 # groups:   runtime,dev
 # packages: zeromq fftw
@@ -414,21 +414,21 @@ jbx install-deps --dry-run --verbose
 Useful in containers or CI where auto-detection picks the wrong manager:
 
 ```bash
-jbx install-deps --section apt
-jbx install-deps -s dnf -g runtime
+jrx install-deps --section apt
+jrx install-deps -s dnf -g runtime
 ```
 
 ### Scaffold a new deps.toml
 
 ```bash
-jbx install-deps --template            # print to stdout
-jbx install-deps --template deps.toml  # write to file
+jrx install-deps --template            # print to stdout
+jrx install-deps --template deps.toml  # write to file
 ```
 
 ### Pin to a specific script commit for reproducible CI
 
 ```bash
-jbx gh:just-buildit/just-bashit/src/just_bashit/install-deps.sh@abc1234
+jrx gh:just-buildit/just-runit/src/just_runit/install-deps.sh@abc1234
 ```
 
 ______________________________________________________________________
@@ -439,8 +439,8 @@ Generate a fully-populated template with all groups and package manager
 sections pre-filled with placeholder comments:
 
 ```bash
-jbx install-deps --template            # stdout
-jbx install-deps --template deps.toml  # write to file
+jrx install-deps --template            # stdout
+jrx install-deps --template deps.toml  # write to file
 ```
 
 The generated file includes usage instructions and example values for every
@@ -601,9 +601,9 @@ is `install-deps.ps1`, a PowerShell 7 script that reads the same file and
 installs only the `[GROUP.winget]` packages:
 
 ```powershell
-jbx install-deps -DryRun               # the plan, from ./bootstrap.toml
-jbx install-deps -Group dev -Yes       # one group, no prompts
-jbx install-deps -File path\to\deps.toml
+jrx install-deps -DryRun               # the plan, from ./bootstrap.toml
+jrx install-deps -Group dev -Yes       # one group, no prompts
+jrx install-deps -File path\to\deps.toml
 ```
 
 | Option    | Meaning                                                               |
@@ -686,8 +686,8 @@ invoke the script directly:
 bash install-deps.sh -g runtime,dev
 ```
 
-or via `jbx`, which always runs scripts under `bash`:
+or via `jrx`, which always runs scripts under `bash`:
 
 ```bash
-jbx install-deps
+jrx install-deps
 ```

@@ -19,20 +19,20 @@ ______________________________________________________________________
 === "Windows (native)"
 
     ```powershell
-    irm https://just-buildit.github.io/get-jb.ps1 | iex   # get jbx
-    jbx setup-system -DryRun                              # read the plan
-    jbx setup-system                                      # run it
+    irm https://just-buildit.github.io/get-jb.ps1 | iex   # get jrx
+    jrx setup-system -DryRun                              # read the plan
+    jrx setup-system                                      # run it
     ```
 
-    Three commands, and no fourth: `jbx` applies the new `PATH` to the
+    Three commands, and no fourth: `jrx` applies the new `PATH` to the
     window you ran it in.
 
 === "Linux, macOS and WSL"
 
     ```bash
-    . <(curl -sSL https://just-buildit.github.io/get-jb.sh)   # get jb + jbx
-    jbx setup-system --dry-run                                # read the plan
-    jbx setup-system                                          # run it
+    . <(curl -sSL https://just-buildit.github.io/get-jb.sh)   # get jb + jrx
+    jrx setup-system --dry-run                                # read the plan
+    jrx setup-system                                          # run it
     exec bash -l                                              # apply it
     ```
 
@@ -56,7 +56,7 @@ ______________________________________________________________________
 
     It will:
 
-    - add a marked `jbx` block to your PowerShell profiles (both editions)
+    - add a marked `jrx` block to your PowerShell profiles (both editions)
     - install the toolchain with winget: CMake, Git, the GitHub CLI, `age`,
         PowerShell 7 and the MSVC Build Tools with clang-cl
     - move Documents, Desktop and the rest back from OneDrive's folder
@@ -99,7 +99,7 @@ ______________________________________________________________________
 
 ______________________________________________________________________
 
-## Step 1 — get `jb` and `jbx`
+## Step 1 — get `jb` and `jrx`
 
 === "Windows (native)"
 
@@ -107,7 +107,7 @@ ______________________________________________________________________
     irm https://just-buildit.github.io/get-jb.ps1 | iex
     ```
 
-    `iex` runs it in your own session, so `jbx` works in this window at once;
+    `iex` runs it in your own session, so `jrx` works in this window at once;
     new windows get it from the profile block. If PowerShell refuses to run
     the profile (an execution policy of `Restricted` or `AllSigned`),
     `get-jb.ps1` ends with the one-line fix.
@@ -122,7 +122,7 @@ ______________________________________________________________________
     shell you are sitting in. If you pipe it instead, open a new shell
     afterwards.
 
-`jbx` fetches a script, runs it, and discards it — nothing is installed for
+`jrx` fetches a script, runs it, and discards it — nothing is installed for
 `setup-system` itself. See [just-runit](../just-runit.md).
 
 On native Windows `setup-system` is `setup-system.ps1`, one step at a time
@@ -143,20 +143,20 @@ ______________________________________________________________________
 === "Windows (native)"
 
     ```powershell
-    jbx setup-system -DryRun
+    jrx setup-system -DryRun
     ```
 
 === "Linux, macOS and WSL"
 
     ```bash
-    jbx setup-system --dry-run
+    jrx setup-system --dry-run
     ```
 
 The Linux and macOS plan reads like this; the Windows one lists the same
 steps with winget in place of the system package manager.
 
 ```
-just-bashit setup-system
+just-runit setup-system
 dry run — nothing will be changed
 
 ==> deps — system packages
@@ -180,9 +180,9 @@ ______________________________________________________________________
 === "Windows (native)"
 
     ```powershell
-    jbx setup-system                          # everything
-    jbx setup-system -Steps ssh,git           # only these
-    jbx setup-system -Skip claude,tools       # everything except these
+    jrx setup-system                          # everything
+    jrx setup-system -Steps ssh,git           # only these
+    jrx setup-system -Skip claude,tools       # everything except these
     ```
 
     `sshd` raises one UAC prompt the first time (`-Yes` suppresses prompts;
@@ -191,9 +191,9 @@ ______________________________________________________________________
 === "Linux, macOS and WSL"
 
     ```bash
-    jbx setup-system
-    jbx setup-system -s shell,ssh     # only these
-    jbx setup-system -x claude,tools  # everything except these
+    jrx setup-system
+    jrx setup-system -s shell,ssh     # only these
+    jrx setup-system -x claude,tools  # everything except these
     ```
 
 The steps are independent and always run in dependency order, whatever order
@@ -208,8 +208,8 @@ ______________________________________________________________________
 
     Nothing to do in the window you ran it from: a tool an install put on the
     Windows `Path` is added to your session's `PATH` when the script ends, and
-    `jbx` says so for each one (`jbx: applied to this session: PATH+=DIR`).
-    Run `setup-system.ps1` directly instead of through `jbx` and nothing sets
+    `jrx` says so for each one (`just-runit: applied to this session: PATH+=DIR`).
+    Run `setup-system.ps1` directly instead of through `jrx` and nothing sets
     that up: open a new PowerShell window.
 
 === "Linux, macOS and WSL"
@@ -230,7 +230,7 @@ Outside the packages winget installed, the footprint is small:
 
 - **Your PowerShell profiles** (`profile.ps1` of Windows PowerShell and of
     PowerShell 7) hold one block between `# >>> just-bashit get-jb.ps1 >>>` and
-    `# <<< just-bashit get-jb.ps1 <<<`: the `jbx` and `just-runit` functions.
+    `# <<< just-bashit get-jb.ps1 <<<`: the `jrx` and `just-runit` functions.
     Re-running `get-jb.ps1` rewrites the block in place. Your own lines are
     never touched. Interactive key bindings are separate and opt-in: see
     [`profile-template.ps1`](../templates.md#profile-templateps1).
@@ -244,13 +244,13 @@ Outside the packages winget installed, the footprint is small:
 Check it worked:
 
 ```powershell
-jbx --version
+jrx --version
 Get-Command git, cmake, gh                 # found
 ssh-add -l                                 # your box key, in Windows' agent
 Get-Service sshd                           # Running
 ```
 
-To remove `jbx`, delete the marked block from both profiles and
+To remove `jrx`, delete the marked block from both profiles and
 `%LOCALAPPDATA%\just-bashit`. Nothing else here needs undoing by hand; the
 packages are ordinary winget installs.
 
@@ -381,7 +381,7 @@ ______________________________________________________________________
     Covered by the Windows tabs above. The one thing to know about the
     machine: with OneDrive's Known Folder Move on, `Documents` (and so
     `$PROFILE`) lives in OneDrive. The `folders` step moves it back to the
-    local profile, and `get-jb.ps1` writes `jbx` into the local profiles.
+    local profile, and `get-jb.ps1` writes `jrx` into the local profiles.
 
 === "WSL2"
 
@@ -404,7 +404,7 @@ ______________________________________________________________________
     Skip what a container has no use for, and never wait on a prompt:
 
     ```bash
-    jbx setup-system -y -x claude,tools
+    jrx setup-system -y -x claude,tools
     ```
 
     `--yes` means no prompts — which for the ssh step means a key with an
@@ -416,7 +416,7 @@ ______________________________________________________________________
     only step that uses `sudo`, so drop it:
 
     ```bash
-    jbx setup-system -x deps
+    jrx setup-system -x deps
     ```
 
 ______________________________________________________________________
@@ -428,7 +428,7 @@ runs one command:
 
 ```toml
 [tools.setup-system]
-source = "just-bashit:setup-system"
+source = "just-runit:setup-system"
 steps  = ["deps", "tools"]
 
 [dev.apt]
@@ -439,7 +439,7 @@ packages = ["base-devel", "cmake"]
 ```
 
 ```bash
-jbx setup-system
+jrx setup-system
 ```
 
 They get the project's system packages and `uv` + pre-commit hooks, and not
@@ -451,7 +451,7 @@ ______________________________________________________________________
 ## Troubleshooting
 
 The table is for the bash configuration. On native Windows, run
-`jbx setup-system -DryRun -Steps <step>` to see what one step would do; each
+`jrx setup-system -DryRun -Steps <step>` to see what one step would do; each
 step's summary line says what happened or why it did not.
 
 | Symptom                                | Cause                                                 | Fix                                                                                                                  |
@@ -470,7 +470,7 @@ ______________________________________________________________________
 
 ```bash
 # 1. remove the two source lines
-jbx just-bashit:file remove-line \
+jrx just-runit:file remove-line \
   'if [ -r "$HOME/.config/just-bashit/bashrc.sh" ]; then . "$HOME/.config/just-bashit/bashrc.sh"; fi' \
   ~/.bashrc
 
@@ -490,4 +490,4 @@ ______________________________________________________________________
 - [Templates](../templates.md) — reading the two shell templates on their own
 - [`install-deps`](../install-deps.md) — the `deps` step, and the `bootstrap.toml`
     package format
-- [`just-runit`](../just-runit.md) — how `jbx` fetches and runs a script
+- [`just-runit`](../just-runit.md) — how `jrx` fetches and runs a script

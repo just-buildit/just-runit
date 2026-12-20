@@ -1,6 +1,6 @@
 # make-run
 
-Source: `src/just_bashit/make-run.sh`
+Source: `src/just_runit/make-run.sh`
 
 Ask a repository what its commands actually are, instead of transcribing
 them. A repo bases its `Makefile` on
@@ -16,7 +16,7 @@ overrides `ZENSICAL` — actually ran `uv run --group docs ...`. Three answers,
 two wrong, and nothing to make them disagree out loud.
 
 ```bash
-jbx make-run mk-var -C ~/doppler DOCS_BUILD_CMD
+jrx make-run mk-var -C ~/doppler DOCS_BUILD_CMD
 # uv run --group docs zensical build --clean --strict
 ```
 
@@ -41,20 +41,20 @@ ______________________________________________________________________
 ## Usage
 
 `make-run.sh` is a library: it must be sourced, and it calls no other
-just-bashit library. Either run it ephemerally through
-[`jbx`](../just-runit.md), which sources the script and invokes the named
+just-runit library. Either run it ephemerally through
+[`jrx`](../just-runit.md), which sources the script and invokes the named
 function:
 
 ```bash
-jbx make-run mk-var -C ~/doppler DOCS_BUILD_CMD
-jbx make-run mk-has -C ~/doppler docs && echo "doppler builds docs"
-jbx just-bashit:make-run -l          # list the functions it defines
+jrx make-run mk-var -C ~/doppler DOCS_BUILD_CMD
+jrx make-run mk-has -C ~/doppler docs && echo "doppler builds docs"
+jrx just-runit:make-run -l          # list the functions it defines
 ```
 
 or source it into a shell that needs several of the functions:
 
 ```bash
-. just-bashit/src/just_bashit/make-run.sh
+. just-runit/src/just_runit/make-run.sh
 
 mk-run -C ~/doppler docs
 ```

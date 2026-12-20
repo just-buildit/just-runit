@@ -149,9 +149,9 @@ _stale_cache() {
 # hardcoded, or probed because aliases.toml stopped listing it -- it is run
 # through the co-fetch from jbs/, so its libraries sit beside it. The
 # fixtures are the real libraries and the real install-deps.sh.
-@test 'a just-bashit script at the org root runs beside its libraries' {
+@test 'a just-runit script at the org root runs beside its libraries' {
 	_case root-copy
-	cp "${PROJECT_ROOT}"/src/just_bashit/*.sh "${CASE_FX}/"
+	cp "${PROJECT_ROOT}"/src/just_runit/*.sh "${CASE_FX}/"
 	XDG_CACHE_HOME="${CASE_CACHE}" \
 		run just-runit https://just-buildit.github.io/install-deps.sh --help
 	assert_success
@@ -180,7 +180,7 @@ _stale_cache() {
 	mkdir -p "${home}"
 	# It is sourced, so its exit is the trailing unset's; the outcome is
 	# what it printed and what it left in ~/.local/bin.
-	HOME="${home}" run bash "${PROJECT_ROOT}/src/just_bashit/get-jb.sh"
+	HOME="${home}" run bash "${PROJECT_ROOT}/src/just_runit/get-jb.sh"
 	assert_output --partial 'failed to download jb'
 	refute [ -e "${home}/.local/bin/just-runit" ]
 }
@@ -193,9 +193,9 @@ _stale_cache() {
 	_case get-jb-tmpdir
 	local home="${BATS_TEST_TMPDIR}/home" missing="${BATS_TEST_TMPDIR}/no-such-dir"
 	mkdir -p "${home}"
-	cp "${PROJECT_ROOT}/src/just_bashit/just-runit" "${CASE_FX}/"
+	cp "${PROJECT_ROOT}/src/just_runit/just-runit" "${CASE_FX}/"
 	HOME="${home}" TMPDIR="${missing}" \
-		run bash -c '. "$1"' _ "${PROJECT_ROOT}/src/just_bashit/get-jb.sh"
+		run bash -c '. "$1"' _ "${PROJECT_ROOT}/src/just_runit/get-jb.sh"
 	assert_output --partial "cannot create a temp file in ${missing} (TMPDIR)"
 	refute_output --partial 'failed to download jb'
 	refute_output --partial 'fetching jb from'
@@ -211,15 +211,15 @@ _stale_cache() {
 	mkdir -p "${home}" "${uvbin}"
 	printf '#!/bin/sh\necho "uv 0.13.6"\n' >"${uvbin}/uv"
 	chmod +x "${uvbin}/uv"
-	cp "${PROJECT_ROOT}"/src/just_bashit/*.sh "${PROJECT_ROOT}/src/just_bashit/just-runit" \
+	cp "${PROJECT_ROOT}"/src/just_runit/*.sh "${PROJECT_ROOT}/src/just_runit/just-runit" \
 		"${CASE_FX}/"
 	for _ in 1 2; do
 		HOME="${home}" JB_UNAME_S=Linux XDG_CACHE_HOME="${CASE_CACHE}" \
 			PATH="${BATS_TEST_TMPDIR}/fixture-curl:${uvbin}:$(_bin_without zsh)" \
-			run bash -c '. "$1"' _ "${PROJECT_ROOT}/src/just_bashit/get-jb.sh"
+			run bash -c '. "$1"' _ "${PROJECT_ROOT}/src/just_runit/get-jb.sh"
 		assert_success
 	done
-	assert_output --partial 'update-path: ~/.bashrc: already has the just-bashit block -- unchanged'
+	assert_output --partial 'update-path: ~/.bashrc: already has the just-runit block -- unchanged'
 	run grep -cxF '# >>> just-bashit update-path >>>' "${home}/.bashrc"
 	assert_output 1
 	refute [ -e "${home}/.zshrc" ]

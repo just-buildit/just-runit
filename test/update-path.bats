@@ -12,7 +12,7 @@ setup() {
 	_common_setup
 	export HOME="${BATS_TEST_TMPDIR}/home"
 	mkdir -p "${HOME}"
-	UP="${PROJECT_ROOT}/src/just_bashit/update-path.sh"
+	UP="${PROJECT_ROOT}/src/just_runit/update-path.sh"
 	BEGIN='# >>> just-bashit update-path >>>'
 	export JB_UNAME_S=Linux
 	unset JB_RELOAD_MARKER
@@ -27,7 +27,7 @@ setup() {
 	before="$(cksum <"${HOME}/.bashrc")"
 	run bash "${UP}"
 	assert_success
-	assert_line 'update-path: ~/.bashrc: already has the just-bashit block -- unchanged'
+	assert_line 'update-path: ~/.bashrc: already has the just-runit block -- unchanged'
 	assert_equal "$(cksum <"${HOME}/.bashrc")" "${before}"
 	run grep -cxF "${BEGIN}" "${HOME}/.bashrc"
 	assert_output 1
@@ -49,7 +49,7 @@ setup() {
 	run grep -cxF "${BEGIN}" "${HOME}/.zshrc"
 	assert_output 1
 	JB_UNAME_S=Darwin run bash "${UP}"
-	assert_line 'update-path: ~/.zshrc: already has the just-bashit block -- unchanged'
+	assert_line 'update-path: ~/.zshrc: already has the just-runit block -- unchanged'
 	run grep -cxF "${BEGIN}" "${HOME}/.zshrc"
 	assert_output 1
 }

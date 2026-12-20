@@ -53,8 +53,8 @@ _common_setup
 	run make -s -C "${PROJECT_ROOT}" --no-print-directory \
 		--eval 'print-pf: ; @printf "%s\n" $(PIPEFAIL_READERS_FILES)' print-pf
 	assert_success
-	assert_line src/just_bashit/just-runit
-	assert_line src/just_bashit/setup-system.sh
+	assert_line src/just_runit/just-runit
+	assert_line src/just_runit/setup-system.sh
 	assert_line .github/workflows/ci.yml
 	refute_line scripts/release-watch.sh
 	refute_line .github/workflows/changes.yml
