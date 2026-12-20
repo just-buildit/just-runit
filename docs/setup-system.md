@@ -119,6 +119,54 @@ steps  = ["deps", "shell", "git"]
 
 ______________________________________________________________________
 
+## The machine file
+
+What a machine gets can live in a file you keep and re-apply, instead of a
+line of flags. It is a `bootstrap.toml`: setup-system's settings go under
+the same `[tools.setup-system]` table a project uses, and extra packages are
+ordinary `[GROUP.PM]` groups, which the deps step hands to
+[`install-deps`](install-deps.md) after the baseline.
+
+```toml
+# ~/.config/just-runit/setup.toml
+[tools.setup-system]
+steps       = ["deps", "shell", "ssh", "git", "tools", "claude"]
+skip        = ["pwsh"]
+key_name    = "yoga-mini"      # ssh key; default: this hostname
+github_user = "you"            # sshd authorizes github.com/you.keys
+sshd_allow  = "100.64.0.0/10"  # addresses the firewall admits to port 22
+
+[tools.setup-system.git]       # each set only where you have no value yet
+"init.defaultBranch" = "main"
+"merge.ff"           = "only"
+
+[machine.apt]
+packages = ["ripgrep", "fzf"]
+
+[machine.winget]
+packages = ["BurntSushi.ripgrep.MSVC"]
+```
+
+```bash
+jbx setup-system --init ~/.config/just-runit/setup.toml   # today's defaults, to edit
+jbx setup-system                  # reads ~/.config/just-runit/setup.toml if it exists
+jbx setup-system machine.toml     # or a file you name (a URL works from bash)
+```
+
+| Rule                    | What it means                                                                                                                         |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Precedence              | A flag beats the file; the file beats a project's `[tools.setup-system]` and the built-in defaults.                                   |
+| Nothing implied         | A key left out keeps today's behavior, so an empty file changes nothing. `--init` writes exactly the defaults.                        |
+| Refused, never ignored  | An unknown table, setting, package-group key or step is named and nothing runs, so a typo never quietly means "the default".          |
+| One file, every OS      | Bash and native Windows read the same file. A step that means nothing on Windows (`shell`, `certs`, `gh`) is noted there and skipped. |
+| Shown before it is used | `--dry-run` / `-DryRun` names the file and every value it set.                                                                        |
+
+On native Windows the file is `$HOME\.config\just-runit\setup.toml`, written
+with `-Init PATH`. A machine file by URL is read only from bash so far; on
+Windows, download it and name the file.
+
+______________________________________________________________________
+
 ## The certs step (WSL)
 
 On Windows Subsystem for Linux (WSL), enterprise root certificates and corporate
