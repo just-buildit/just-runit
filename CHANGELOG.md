@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+### Added
+
+- **setup-system reads a machine file** (just-runit#2): a `bootstrap.toml`
+    whose `[tools.setup-system]` holds the steps, skip, ssh key name and sshd
+    settings, with git defaults under `[tools.setup-system.git]` and extra
+    packages as ordinary `[GROUP.PM]` groups the deps step installs. It's
+    read from a named file, else `~/.config/just-runit/setup.toml`. `--init`
+    / `-Init` writes one holding exactly today's defaults. A flag beats it,
+    and it beats the defaults. An unknown table, key, package-group key or
+    step is refused by name before anything runs. Bash and native Windows
+    read the same file, and their declarations are held equal by a test.
+- **`toml_records`**, toml.sh's general reader (the bash twin of
+    `Read-JbToml`), and **`Read-JbToml -Strict`**, which refuses what
+    `toml_records` refuses.
+
 ## [0.17.2] - 2026-12-12
 
 ### Fixed

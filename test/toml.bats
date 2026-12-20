@@ -367,3 +367,50 @@ _crlf() { sed 's/$/\r/'; }
 	# $'curl\r' would install nothing and report no error.
 	assert_output "curl"
 }
+
+# ---------------------------------------------------------------------------
+# toml_records -- the general reader setup-system validates a machine file
+# with (just-runit#2).
+# ---------------------------------------------------------------------------
+
+@test 'toml_records: one record per key, kinds s, a, e and r' {
+	run toml_records <<<$'top = 1\n[setup]\nname = "x"\nskip = ["a", "b"]\nnone = []'
+	assert_success
+	assert_output $'\ttop\tr\t1\nsetup\tname\ts\tx\nsetup\tskip\ta\ta\nsetup\tskip\ta\tb\nsetup\tnone\te\t'
+}
+
+@test 'toml_records: a # inside a string is not a comment' {
+	run toml_records <<<$'[git]\n"core.editor" = "vi # still the value"  # this is'
+	assert_success
+	assert_output $'git\tcore.editor\ts\tvi # still the value'
+}
+
+@test 'toml_records: quoted keys and header segments are unquoted, dots kept' {
+	run toml_records <<<$'[tools.setup-system.git]\n"init.defaultBranch" = "main"\n[base.apt."build-essential"]\nprovides = ["cc"]'
+	assert_success
+	assert_output $'tools.setup-system.git\tinit.defaultBranch\ts\tmain\nbase.apt.build-essential\tprovides\ta\tcc'
+}
+
+@test 'toml_records: a multi-line array, with comments and CRLF' {
+	run toml_records < <(printf '[m.apt]\npackages = [\n  "rg", # one\n  "fzf",\n]\n' | _crlf)
+	assert_success
+	assert_output $'m.apt\tpackages\ta\trg\nm.apt\tpackages\ta\tfzf'
+}
+
+@test 'toml_records: a line that is not TOML is refused with its number' {
+	run toml_records <<<$'[a]\nk = "v"\nnot toml'
+	assert_failure
+	assert_output --partial 'line 3: not a table header or KEY = VALUE: not toml'
+}
+
+@test 'toml_records: an array that never closes is refused' {
+	run toml_records <<<$'[a]\nk = [\n"x",'
+	assert_failure
+	assert_output --partial 'line 2: the array k never closes'
+}
+
+@test 'toml_records: an array of tables is refused, not misread' {
+	run toml_records <<<$'[[a]]\nk = "v"'
+	assert_failure
+	assert_output --partial 'an array of tables ([[a]]) is not supported'
+}

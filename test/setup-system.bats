@@ -3151,13 +3151,21 @@ _mac_stubs() {
 	[[ ! -e "${HOME}/.ssh/config" ]]
 }
 
-@test 'gh-248: -- ends options, and nothing may follow it' {
+# Since the machine file (just-runit#2), one argument may follow: the file.
+@test 'gh-248: -- ends options, and only a machine file may follow it' {
 	run setup-system.sh -n -s bogus --
 	assert_failure
 	assert_output --partial "unknown step 'bogus'"
 	run setup-system.sh -n -- extra
 	assert_failure
-	assert_output --partial 'Unexpected argument: extra'
+	assert_output --partial 'no machine file extra'
+	: >a.toml
+	run setup-system.sh -n -s git -- a.toml b.toml
+	assert_failure
+	assert_output --partial 'Unexpected argument: b.toml'
+	run setup-system.sh -n -s git -- a.toml
+	assert_success
+	assert_output --partial 'machine file: a.toml'
 }
 
 # ---------------------------------------------------------------------------
@@ -3295,4 +3303,201 @@ _osup_run() { run env JB_UNAME_S="${OSUP_UNAME:-Linux}" setup-system.sh -s certs
 	assert_output --regexp "would run: (sudo )?install -m 0440 <osup-tester NOPASSWD: /usr/local/sbin/jb-os-upgrade> ${OSUP_RULE}"
 	assert [ ! -e "${OSUP_RULE}" ]
 	assert [ ! -e "${OSUP_BIN}" ]
+}
+
+# ---------------------------------------------------------------------------
+# The machine file (just-runit#2): a bootstrap.toml whose [tools.setup-system]
+# says what this machine gets. A flag beats it, it beats the defaults, an
+# empty one changes nothing, and anything it cannot place is refused.
+# ---------------------------------------------------------------------------
+
+# _plan [ARGS...] -- the dry-run plan, minus the lines that name the
+# machine file, so two runs can be compared for what they would DO.
+_plan() {
+	setup-system.sh -n "$@" 2>&1 | grep -v -e '^machine file: ' \
+		-e '^    \(steps\|skip\): ' -e '^    ssh key name: ' -e '^    sshd [a-z ]*: ' \
+		-e '^    git [^ ]* = ' -e '^    package groups: '
+}
+
+@test 'machine file: --init holds exactly the defaults' {
+	run setup-system.sh --init "${BATS_TEST_TMPDIR}/m.toml"
+	assert_success
+	local with without
+	with="$(_plan -x deps,gh,tools,pwsh,claude "${BATS_TEST_TMPDIR}/m.toml")"
+	without="$(_plan -x deps,gh,tools,pwsh,claude)"
+	assert_equal "${with}" "${without}"
+}
+
+@test 'machine file: an empty file changes nothing' {
+	: >"${BATS_TEST_TMPDIR}/empty.toml"
+	assert_equal "$(_plan -s git,shell "${BATS_TEST_TMPDIR}/empty.toml")" \
+		"$(_plan -s git,shell)"
+}
+
+@test 'machine file: its steps and skip choose what runs' {
+	printf '[tools.setup-system]\nsteps = ["git", "shell"]\nskip = ["shell"]\n' >m.toml
+	run setup-system.sh -n m.toml
+	assert_success
+	assert_output --partial '==> git'
+	refute_output --partial '==> shell'
+	refute_output --partial '==> ssh'
+}
+
+@test 'machine file: -s and -x beat its steps and skip' {
+	printf '[tools.setup-system]\nsteps = ["git"]\nskip = ["shell"]\n' >m.toml
+	run setup-system.sh -n -s shell -x git m.toml
+	assert_success
+	assert_output --partial '==> shell'
+	refute_output --partial '==> git'
+}
+
+@test 'machine file: its steps beat a repo bootstrap.toml' {
+	printf '[tools.setup-system]\nsteps = ["shell"]\n' >bootstrap.toml
+	printf '[tools.setup-system]\nsteps = ["git"]\n' >m.toml
+	run setup-system.sh -n m.toml
+	assert_success
+	assert_output --partial '==> git'
+	refute_output --partial '==> shell'
+}
+
+@test 'machine file: [tools.setup-system.git] replaces a default and adds a key' {
+	printf '[tools.setup-system]\nsteps = ["git"]\n[tools.setup-system.git]\n"pull.rebase" = "false"\n"merge.ff" = "only"\n' >m.toml
+	run setup-system.sh -n m.toml
+	assert_success
+	assert_output --partial 'would run: git config --global pull.rebase false'
+	assert_output --partial 'would run: git config --global merge.ff only'
+	refute_output --partial 'git config --global pull.rebase true'
+}
+
+@test 'machine file: key_name is used, and --key-name beats it' {
+	printf '[tools.setup-system]\nsteps = ["ssh"]\nkey_name = "from-file"\n' >m.toml
+	run setup-system.sh -n -y m.toml
+	assert_success
+	assert_output --partial 'from-file'
+	run setup-system.sh -n -y --key-name from-flag m.toml
+	assert_success
+	assert_output --partial 'from-flag'
+	refute_output --partial 'from-file'
+}
+
+@test 'machine file: package groups go to install-deps with the baseline' {
+	printf '[machine.apt]\npackages = ["ripgrep"]\n[machine.pacman]\npackages = ["ripgrep"]\n[machine.brew]\npackages = ["ripgrep"]\n[machine.dnf]\npackages = ["ripgrep"]\n[machine.apk]\npackages = ["ripgrep"]\n[machine.winget]\npackages = ["BurntSushi.ripgrep.MSVC"]\n' >m.toml
+	run setup-system.sh -n -s deps m.toml
+	assert_success
+	assert_output --partial 'installing packages from the baseline toolchain'
+	assert_output --partial 'installing packages from m.toml'
+	assert_output --partial 'ripgrep'
+	assert_output --partial 'deps:    ok (baseline toolchain + m.toml)'
+}
+
+@test 'machine file: the per-user one is read when none is named' {
+	mkdir -p "${XDG_CONFIG_HOME}/just-runit"
+	printf '[tools.setup-system]\nsteps = ["git"]\n' >"${XDG_CONFIG_HOME}/just-runit/setup.toml"
+	run setup-system.sh -n
+	assert_success
+	assert_output --partial "machine file: ${XDG_CONFIG_HOME}/just-runit/setup.toml"
+	refute_output --partial '==> shell'
+	# And a named one wins over it.
+	printf '[tools.setup-system]\nsteps = ["shell"]\n' >m.toml
+	run setup-system.sh -n m.toml
+	assert_output --partial 'machine file: m.toml'
+	assert_output --partial '==> shell'
+	refute_output --partial '==> git'
+}
+
+@test 'machine file: a URL is fetched through just-runit' {
+	printf '[tools.setup-system]\nsteps = ["git"]\n' >fetched.toml
+	mkdir -p bin
+	printf '#!/bin/sh\n[ "$1" = -f ] && [ "$2" = https://example.com/m.toml ] && echo %s/fetched.toml\n' \
+		"${BATS_TEST_TMPDIR}" >bin/just-runit
+	chmod +x bin/just-runit
+	PATH="${BATS_TEST_TMPDIR}/bin:${PATH}" run setup-system.sh -n https://example.com/m.toml
+	assert_success
+	assert_output --partial "machine file: ${BATS_TEST_TMPDIR}/fetched.toml"
+	assert_output --partial '==> git'
+}
+
+@test 'machine file: a missing named file is refused' {
+	run setup-system.sh -n no-such.toml
+	assert_failure
+	assert_output --partial 'no machine file no-such.toml'
+}
+
+@test 'machine file: an unknown setting is refused by name, before any step' {
+	printf '[tools.setup-system]\nstpes = ["git"]\n' >m.toml
+	run setup-system.sh -n m.toml
+	assert_failure
+	assert_output --partial '[tools.setup-system] stpes is not a setup-system setting'
+	refute_output --partial '==>'
+}
+
+@test 'machine file: a table bootstrap.toml has no place for is refused' {
+	printf '[tool.setup-system]\nsteps = ["git"]\n' >m.toml
+	run setup-system.sh -n m.toml
+	assert_failure
+	assert_output --partial '[tool.setup-system] is not a bootstrap.toml table'
+	printf '[machine.aptt]\npackages = ["rg"]\n' >m.toml
+	run setup-system.sh -n m.toml
+	assert_failure
+	assert_output --partial '[machine.aptt] is not a bootstrap.toml table'
+}
+
+@test 'machine file: a package group holds packages and cmd only' {
+	printf '[machine.apt]\npackage = ["rg"]\n' >m.toml
+	run setup-system.sh -n m.toml
+	assert_failure
+	assert_output --partial '[machine.apt] package is not a package-group key'
+}
+
+@test 'machine file: a setting of the wrong kind is refused' {
+	printf '[tools.setup-system]\nsteps = "git"\n' >m.toml
+	run setup-system.sh -n m.toml
+	assert_failure
+	assert_output --partial '[tools.setup-system] steps must be an array'
+	printf '[tools.setup-system]\nkey_name = ["a"]\n' >m.toml
+	run setup-system.sh -n m.toml
+	assert_failure
+	assert_output --partial '[tools.setup-system] key_name must be a string'
+}
+
+@test 'machine file: an unknown step in it is refused like -s refuses one' {
+	printf '[tools.setup-system]\nsteps = ["gti"]\n' >m.toml
+	run setup-system.sh -n m.toml
+	assert_failure
+	assert_output --partial "unknown step 'gti'"
+}
+
+@test 'machine file: another tool and [project] are left to their readers' {
+	printf '[project]\nname = "box"\n[tools.install-deps]\ngroups = ["machine"]\n[tools.setup-system]\nsteps = ["git"]\n' >m.toml
+	run setup-system.sh -n m.toml
+	assert_success
+	assert_output --partial '==> git'
+}
+
+@test 'machine file: only one may be named' {
+	: >a.toml
+	: >b.toml
+	run setup-system.sh -n a.toml b.toml
+	assert_failure
+	assert_output --partial 'one machine file only'
+}
+
+# The two implementations must agree on what a machine file may hold. Each
+# side's declaration is read straight out of its source.
+@test 'machine file: setup-system.sh and setup-system.ps1 declare the same keys' {
+	local sh ps
+	sh="$(sed -n '/^_MACHINE_KEYS=(/,/^)/p' "${PROJECT_ROOT}/src/just_bashit/setup-system.sh" |
+		sed -n 's/^[[:space:]]*"\(.*\)"$/\1/p')"
+	ps="$(sed -n '/^\$MachineKeys = @(/,/^)/p' "${PROJECT_ROOT}/src/just_bashit/setup-system.ps1" |
+		sed -n "s/^[[:space:]]*'\(.*\)'\$/\1/p")"
+	assert [ -n "${sh}" ]
+	assert_equal "${ps}" "${sh}"
+}
+
+@test 'toml.sh and toml.ps1 know the same package managers' {
+	local sh ps
+	sh="$(sed -n 's/^TOML_KNOWN_PMS=(\(.*\))$/\1/p' "${PROJECT_ROOT}/src/just_bashit/toml.sh")"
+	ps="$(sed -n "s/^\$script:JbTomlKnownPms = @(\(.*\))\$/\1/p" "${PROJECT_ROOT}/src/just_bashit/toml.ps1" | tr -d "',")"
+	assert [ -n "${sh}" ]
+	assert_equal "${ps}" "${sh}"
 }

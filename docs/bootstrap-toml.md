@@ -4,6 +4,9 @@
 ecosystem can run: system packages, and the external tools fetched from the
 just-buildit namespace.
 
+A machine's own setup can be one too: see
+[the machine file](setup-system.md#the-machine-file).
+
 It sits at the repository root and is read by
 [`install-deps`](install-deps.md), [`setup-system`](setup-system.md),
 [`inspect`](inspect.md), and `just-runit install`.
