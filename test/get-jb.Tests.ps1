@@ -26,7 +26,7 @@ param()
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 
-$Src = Join-Path (Split-Path -Parent $PSScriptRoot) 'src\just_bashit'
+$Src = Join-Path (Split-Path -Parent $PSScriptRoot) 'src\just_runit'
 $GetJb = Join-Path $Src 'get-jb.ps1'
 $pass = 0; $fail = 0
 function Check($name, $cond) {
@@ -117,11 +117,11 @@ $parseErrors = $null
 [void][Management.Automation.Language.Parser]::ParseInput(($block -join "`n"), [ref]$null, [ref]$parseErrors)
 Check 'the block parses, with a quote in the runner path' ($parseErrors.Count -eq 0)
 $runnerQ = "'C:\it''s here\just-runit.ps1'"
-$want = foreach ($n in 'jbx', 'just-runit') {
+$want = foreach ($n in 'jrx', 'jbx', 'just-runit') {
     'function global:' + $n + ' { if ($MyInvocation.ExpectingInput) { $input | & ' + $runnerQ + ' @args } else { & ' + $runnerQ + ' @args } }'
 }
-Check 'the block defines jbx and just-runit as one-line calls to the runner, forwarding pipeline input' (
-    @($block | Where-Object { $_ -in $want }).Count -eq 2)
+Check 'the block defines jrx, jbx and just-runit as one-line calls to the runner, forwarding pipeline input' (
+    @($block | Where-Object { $_ -in $want }).Count -eq 3)
 
 # --- the whole install, through iex ------------------------------------------
 "install"
@@ -143,6 +143,7 @@ $err = ''
 try { $out = Get-Content -Raw -LiteralPath $GetJb | Invoke-Expression *>&1 | Out-String } catch { $err = $_.Exception.Message }
 Check 'iex installs without error' ($err -eq '')
 Check 'iex defined the jbx function' ([bool](Get-Command jbx -CommandType Function -ErrorAction SilentlyContinue))
+Check 'iex defined the jrx function' ([bool](Get-Command jrx -CommandType Function -ErrorAction SilentlyContinue))
 Check 'iex defined the just-runit function' ([bool](Get-Command just-runit -CommandType Function -ErrorAction SilentlyContinue))
 Check 'iex left no helper behind' (-not (Get-Command Install-JustBashit, Merge-JbProfileBlock -ErrorAction SilentlyContinue))
 Check 'just-runit.ps1 is installed where JB_RUNNER_DIR says' (Test-Path (Join-Path $env:JB_RUNNER_DIR 'just-runit.ps1'))
@@ -155,6 +156,8 @@ $o = jbx hello 'two words' 'a*b' -Flag value *>&1 | Out-String
 Check 'jbx runs a script through the profile function, exit 0' ($global:LASTEXITCODE -eq 0)
 Check 'arguments arrive as typed (spaces, star, a flag-looking word)' (
     $o -match '<two words>' -and $o -match '<a\*b>' -and $o -match '<-Flag>' -and $o -match '<value>')
+$o = jrx hello 'two words' *>&1 | Out-String
+Check 'jrx runs a script through its profile function too' ($global:LASTEXITCODE -eq 0 -and $o -match '<two words>')
 $o = jbx hello -Steps ssh, git *>&1 | Out-String
 Check 'an unquoted a,b arrives as one argument a,b' ($o -match '<ssh,git>')
 jbx exits *>&1 | Out-Null
@@ -225,7 +228,7 @@ Check 'a runner that cannot be fetched: one error naming where' ($failure -match
 Check '... and the installed runner is untouched' ((Get-Sha $runnerFile) -eq $before)
 Check '... and no half-written file is left beside it' (-not (Test-Path ($runnerFile + '.new')))
 
-foreach ($f in 'jbx', 'just-runit') { Remove-Item "Function:\$f" -ErrorAction SilentlyContinue }
+foreach ($f in 'jrx', 'jbx', 'just-runit') { Remove-Item "Function:\$f" -ErrorAction SilentlyContinue }
 foreach ($e in 'JB_JBS_BASE', 'JB_RUNNER_DIR', 'JB_CACHE_DIR', 'JB_PS_PROFILE', 'JB_WINGET') {
     Remove-Item "Env:$e" -ErrorAction SilentlyContinue
 }

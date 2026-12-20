@@ -1,8 +1,8 @@
 # toml
 
-Source: `src/just_bashit/toml.sh`
+Source: `src/just_runit/toml.sh`
 
-Pure-bash parser for the TOML subset used by just-bashit dependency files:
+Pure-bash parser for the TOML subset used by just-runit dependency files:
 `[group.pm]` sections with `packages = [...]` and `cmd = [...]` arrays.
 All parse functions read from stdin.
 
@@ -14,7 +14,7 @@ Extract each double-quoted string value from a TOML fragment, one per line.
 Skips empty quoted strings.
 
 ```bash
-. just-bashit/src/just_bashit/toml.sh
+. just-runit/src/just_runit/toml.sh
 
 toml_strings '"curl", "wget"'       # prints: curl\nwget
 toml_strings '"a", "", "b"'         # prints: a\nb  (empty string skipped)

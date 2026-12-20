@@ -563,7 +563,7 @@ _roundtrip() {
 # not only on the macOS leg.
 #
 # Needs bash 4 or later, where a `read -t` timeout returns >128: bash 3.2
-# (stock macOS /bin/bash, which just-bashit still supports for the scripts
+# (stock macOS /bin/bash, which just-runit still supports for the scripts
 # that run there, docs/getting-started.md) returns 1 for a timeout, the same
 # as EOF, so the two cannot be told apart. That is a failure naming the
 # reason, never a skip.
@@ -621,7 +621,7 @@ _roundtrip() {
 
 @test 'a missing tool is one error line naming what to install' {
 	# The running bash by path: the farm's own bash is macOS's 3.2.
-	local runit="${PROJECT_ROOT}/src/just_bashit/just-runit"
+	local runit="${PROJECT_ROOT}/src/just_runit/just-runit"
 	# shellcheck disable=SC2030  # this test's own PATH, deliberately; later tests set theirs
 	PATH="$(_bin_without age gpg)"
 	run "${BASH}" "${runit}" secret set A --backend age <<<"${VALUE}"

@@ -18,11 +18,11 @@ setup() { _common_setup; }
 
 PATTERN='mingw|msys|cygwin|cygpath|ucrt64|git[ -]?bash'
 
-# _shipped_bash -- the bash files in src/just_bashit: *.sh, and anything else
+# _shipped_bash -- the bash files in src/just_runit: *.sh, and anything else
 # whose first line is a bash/sh shebang (jbx's just-runit has no extension).
 _shipped_bash() {
 	local f
-	for f in "${PROJECT_ROOT}"/src/just_bashit/*; do
+	for f in "${PROJECT_ROOT}"/src/just_runit/*; do
 		[[ -f ${f} ]] || continue
 		if [[ ${f} == *.sh ]] || head -n1 "${f}" | grep -qE '^#!.*(ba)?sh'; then
 			printf '%s\n' "${f##*/}"
@@ -37,7 +37,7 @@ _shipped_bash() {
 @test 'msys2 ratchet: no shipped bash file names MSYS2, MinGW, Cygwin, cygpath, ucrt64 or Git Bash' {
 	local f hits bad=""
 	while IFS= read -r f; do
-		hits="$(grep -niE "${PATTERN}" "${PROJECT_ROOT}/src/just_bashit/${f}" || true)"
+		hits="$(grep -niE "${PATTERN}" "${PROJECT_ROOT}/src/just_runit/${f}" || true)"
 		[[ -z ${hits} ]] || bad+="${f}:"$'\n'"${hits}"$'\n'
 	done < <(_shipped_bash)
 	[[ -z ${bad} ]] || fail "native Windows is PowerShell; these bash files still name a retired platform:"$'\n'"${bad}"

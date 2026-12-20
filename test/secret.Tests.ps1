@@ -12,7 +12,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 
-$Src = Join-Path (Split-Path -Parent $PSScriptRoot) 'src/just_bashit'
+$Src = Join-Path (Split-Path -Parent $PSScriptRoot) 'src/just_runit'
 $Script = Join-Path $Src 'secret.ps1'
 $pass = 0; $fail = 0
 function Check($name, $cond) {

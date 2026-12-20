@@ -38,7 +38,7 @@ _BOOTSTRAP=(just-runit get-jb.sh install-deps.sh toml.sh)
 		# Comments may name awk (they say why it is absent), and
 		# `command -v awk` may probe for it; nothing may run it.
 		hits+="$(grep -nE '(^|[^[:alnum:]_-])[gm]?awk([[:space:]]|$)' \
-			"${PROJECT_ROOT}/src/just_bashit/${f}" |
+			"${PROJECT_ROOT}/src/just_runit/${f}" |
 			grep -vE '^[0-9]+:[[:space:]]*#|command -v [gm]?awk' |
 			sed "s|^|${f}:|")"
 	done
@@ -73,7 +73,7 @@ _BOOTSTRAP=(just-runit get-jb.sh install-deps.sh toml.sh)
 
 	bin="$(_bin_without awk gawk mawk nawk original-awk busybox)"
 	run env -i HOME="${HOME}" XDG_CACHE_HOME="${BATS_TEST_TMPDIR}/cache" \
-		PATH="${bin}" bash "${PROJECT_ROOT}/src/just_bashit/just-runit" probe
+		PATH="${bin}" bash "${PROJECT_ROOT}/src/just_runit/just-runit" probe
 	refute_output --partial "awk: command not found"
 	assert_success
 	assert_output --partial "PROBE-RAN"

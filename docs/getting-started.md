@@ -2,31 +2,31 @@
 
 ## Installation
 
-### jbx
+### jrx
 
-Most people want `jbx` (`just-runit`), which fetches a script by name or URL
+Most people want `jrx` (`just-runit`), which fetches a script by name or URL
 and runs it, leaving nothing behind. One line installs it, on each of the
 three supported operating systems:
 
 === "Windows (native)"
 
     From PowerShell 5.1 or 7, with nothing else installed: no bash, no Git
-    for Windows. `get-jb.ps1` installs a native `jbx` as a PowerShell
+    for Windows. `get-jb.ps1` installs a native `jrx` as a PowerShell
     function (adding PowerShell 7 with winget when the machine only has 5.1)
     that runs PowerShell scripts. See
     [From PowerShell](just-runit.md#from-powershell-windows).
 
     ```powershell
     irm https://just-buildit.github.io/get-jb.ps1 | iex
-    jbx setup-system -DryRun     # the plan for this machine, no changes
-    jbx setup-system             # set up this machine
+    jrx setup-system -DryRun     # the plan for this machine, no changes
+    jrx setup-system             # set up this machine
     ```
 
 === "Linux and WSL"
 
     ```bash
     . <(curl -sSL https://just-buildit.github.io/get-jb.sh)
-    jbx setup-system --dry-run
+    jrx setup-system --dry-run
     ```
 
     What that installs, why it is sourced, and how to reinstall are in
@@ -39,23 +39,23 @@ three supported operating systems:
 
     ```bash
     . <(curl -sSL https://just-buildit.github.io/get-jb.sh)
-    jbx setup-system --dry-run
+    jrx setup-system --dry-run
     ```
 
-From there, `jbx setup-system` sets up the rest of the machine; see
+From there, `jrx setup-system` sets up the rest of the machine; see
 [setup-system](setup-system.md).
 
 ### The libraries
 
-To source the libraries from your own scripts, download `just-bashit.tar.gz`
-from [GitHub Releases](https://github.com/just-buildit/just-bashit/releases)
-and extract it into a `just-bashit/` directory, which is the path every example
+To source the libraries from your own scripts, download `just-runit.tar.gz`
+from [GitHub Releases](https://github.com/just-buildit/just-runit/releases)
+and extract it into a `just-runit/` directory, which is the path every example
 in these docs sources from:
 
 ```bash
-mkdir -p just-bashit
-tar xzf just-bashit.tar.gz -C just-bashit
-ls just-bashit/src/just_bashit/   # logging.sh, path.sh, match.sh, ...
+mkdir -p just-runit
+tar xzf just-runit.tar.gz -C just-runit
+ls just-runit/src/just_runit/   # logging.sh, path.sh, match.sh, ...
 ```
 
 ## Sourcing Libraries
@@ -64,8 +64,8 @@ All libraries **must be sourced**, not executed. Each file enforces this at
 load time and will exit with an error if you try to run it directly.
 
 ```bash
-. just-bashit/src/just_bashit/logging.sh   # correct
-bash just-bashit/src/just_bashit/logging.sh # error: "This file must be sourced."
+. just-runit/src/just_runit/logging.sh   # correct
+bash just-runit/src/just_runit/logging.sh # error: "This file must be sourced."
 ```
 
 Some libraries depend on others (`logging.sh` sources `format.sh`,
@@ -78,7 +78,7 @@ chain resolves automatically from relative paths.
 Every function accepts `-h`:
 
 ```bash
-. just-bashit/src/just_bashit/datetime.sh
+. just-runit/src/just_runit/datetime.sh
 iso-8601-basic -h
 ```
 

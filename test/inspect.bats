@@ -131,7 +131,7 @@ EOF
 	local f="${BATS_TEST_TMPDIR}/with_tool_groups.toml"
 	cat >"${f}" <<'EOF'
 [tools.inspect]
-source = "just-bashit:inspect"
+source = "just-runit:inspect"
 groups = ["runtime"]
 
 [runtime.apt]

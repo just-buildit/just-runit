@@ -1,18 +1,18 @@
 # just-runit
 
-`just-runit` (alias: `jbx`) is an ephemeral bash tool runner. Fetch a script from a
+`just-runit` (alias: `jrx`; `jbx`, its old name, still works) is an ephemeral bash tool runner. Fetch a script from a
 URL or namespace, call a function it defines, then discard — no installation, no leftover
 environment pollution. The bash equivalent of `uvx`, for anything reachable over HTTPS.
 
 !!! danger "You are responsible for what you run"
 
-    `jbx` fetches and executes arbitrary code from any URL you provide.
+    `jrx` fetches and executes arbitrary code from any URL you provide.
     It performs no review, scanning, or sandboxing of remote scripts.
     There is no safety guarantee of any kind — that responsibility
     belongs entirely to you. Always inspect a script before running it.
 
 ```bash
-jbx just-bashit:datetime iso-8601-basic -m
+jrx just-runit:datetime iso-8601-basic -m
 # 20260522T174523.841Z
 ```
 
@@ -20,7 +20,7 @@ ______________________________________________________________________
 
 ## Getting just-runit
 
-Source the install script — it downloads `just-runit`, creates `jb`, `jbx`, and
+Source the install script — it downloads `just-runit`, creates `jb`, `jrx`, and
 `just-buildit` symlinks in `~/.local/bin`, and exports the updated `PATH` into your
 current shell immediately (no new terminal needed):
 
@@ -28,12 +28,12 @@ current shell immediately (no new terminal needed):
 . <(curl -sSL https://just-buildit.github.io/get-jb.sh)
 ```
 
-That's it. `jb` and `jbx` are live in the shell you ran that in.
+That's it. `jb` and `jrx` are live in the shell you ran that in.
 
 It also installs `uv` if it is missing, which Python scripts run through.
 It uses [`install-uv`](libraries/pkg.md#install-uv), which installs the
 build for this machine. The directory uv lands in goes on your PATH right
-away. (The native Windows `jbx` from `get-jb.ps1` needs no uv.)
+away. (The native Windows `jrx` from `get-jb.ps1` needs no uv.)
 
 For every later shell it runs [`update-path`](#update-path), which adds
 `~/.local/bin` to `~/.bashrc`, to `~/.zshrc` when you have zsh, and on
@@ -63,10 +63,10 @@ JB_REINSTALL=1 . <(curl -sSL https://just-buildit.github.io/get-jb.sh)
 ### update-path
 
 ```bash
-jbx update-path
+jrx update-path
 ```
 
-Puts `~/.local/bin` on `PATH` for good, in every shell you have: where jbx
+Puts `~/.local/bin` on `PATH` for good, in every shell you have: where jrx
 lives, and where tools such as just-makeit's `jm`, uv and pipx link their
 commands. Installers that put a command there point you at it.
 
@@ -77,7 +77,7 @@ commands. Installers that put a command there point you at it.
 | Windows | your user `Path` in the registry, written by [`update-path.ps1`](#windows-path) |
 
 An rc file that already has an uncommented line naming `.local/bin`, or
-sources just-bashit's own `bashrc.sh` or `profile.sh` (which put it there), is
+sources just-runit's own `bashrc.sh` or `profile.sh` (which put it there), is
 left exactly as it is. Otherwise a marked block is appended:
 
 ```bash
@@ -95,24 +95,24 @@ one line saying what was written, or why nothing was:
 update-path: ~/.bashrc: appended
 update-path: ~/.zshrc: line 12 already covers it -- unchanged
 update-path: Windows user Path: appended C:\Users\me\.local\bin (new windows see it)
-update-path: this shell: jbx puts ~/.local/bin on PATH when this exits
+update-path: this shell: jrx puts ~/.local/bin on PATH when this exits
 ```
 
-Run through the `jbx` function -- [jbx-shell](libraries/jbx-shell.md) in
+Run through the `jrx` function -- [jbx-shell](libraries/jbx-shell.md) in
 bash, and `get-jb.ps1`'s in PowerShell -- the shell you ran it in gets the
 directory at once, through the reload marker. The script is
 `update-path.sh`: the bare name `update-path` is the default namespace's
-alias for it, and `jbx just-bashit:update-path` names it directly.
+alias for it, and `jrx just-runit:update-path` names it directly.
 
 ### From PowerShell (Windows)
 
 ```powershell
 irm https://just-buildit.github.io/get-jb.ps1 | iex
-jbx setup-system -DryRun
-jbx setup-system
+jrx setup-system -DryRun
+jrx setup-system
 ```
 
-On native Windows `jbx` is PowerShell all the way down: no Git for Windows, no
+On native Windows `jrx` is PowerShell all the way down: no Git for Windows, no
 bash, no uv. `get-jb.ps1` runs in Windows PowerShell 5.1 and PowerShell 7 and:
 
 1. Makes sure PowerShell 7 is there, installing `Microsoft.PowerShell` with
@@ -124,7 +124,7 @@ bash, no uv. `get-jb.ps1` runs in Windows PowerShell 5.1 and PowerShell 7 and:
     `%LOCALAPPDATA%\just-bashit` (`JB_RUNNER_DIR`), from the same mirror the
     scripts come from (`JB_JBS_BASE`). The file is written beside itself and
     moved into place, so a failed download never replaces a working runner.
-1. Writes `jbx` and `just-runit` **functions** into a marked block of your
+1. Writes `jrx` and `just-runit` **functions** into a marked block of your
     profile, each one line calling the runner, and defines them in the current
     session. Re-running is how you update: the block is rewritten in place, and
     a block written by the older bash-backed `get-jb.ps1` is replaced by it.
@@ -145,7 +145,7 @@ A profile the installer cannot use is never written: one that cannot be read
 OneDrive folder, and `profile.ps1` there is an online-only file that cannot be
 read without OneDrive), or one hand-edited to hold two blocks, or a begin
 marker with no end. The installer names it with the fix, still writes the other
-profile and defines `jbx` in the current session, then fails naming each
+profile and defines `jrx` in the current session, then fails naming each
 profile it skipped. To fix an online-only file: recover it from onedrive.com if
 you want its content, then delete the placeholder (or reinstall OneDrive so it
 downloads), and re-run the one-liner.
@@ -160,14 +160,14 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 
 #### What runs
 
-`jbx` on native Windows runs **PowerShell scripts**. `just-runit.ps1` is a
+`jrx` on native Windows runs **PowerShell scripts**. `just-runit.ps1` is a
 runner of the same shape as the bash one — fetch, cache, run — with these
 forms:
 
 ```powershell
-jbx setup-system -DryRun                   # NAME: the default namespace, NAME.ps1
-jbx just-bashit:setup-system -Steps ssh    # the same, named
-jbx https://example.org/tools/x.ps1 -Flag  # a URL ending in .ps1
+jrx setup-system -DryRun                   # NAME: the default namespace, NAME.ps1
+jrx just-runit:setup-system -Steps ssh    # the same, named
+jrx https://example.org/tools/x.ps1 -Flag  # a URL ending in .ps1
 ```
 
 - The script runs as a **child** `pwsh -NoProfile`, never in your session, so
@@ -175,48 +175,48 @@ jbx https://example.org/tools/x.ps1 -Flag  # a URL ending in .ps1
     directory for your `PATH`) goes through the reload marker
     (`JB_RELOAD_MARKER`): the script appends `path DIR`, and the runner applies it
     to your session when the script exits.
-- Arguments arrive as typed, spaces and `*` included, when `jbx` runs in
+- Arguments arrive as typed, spaces and `*` included, when `jrx` runs in
     PowerShell 7. From Windows PowerShell 5.1 the hop to `pwsh` uses 5.1's
     legacy argument passing, which drops empty-string arguments and mangles
     embedded double quotes. An unquoted `a,b` is a
     PowerShell array, which is passed on as one argument `a,b`, so
-    `jbx setup-system -Steps ssh,git` works.
+    `jrx setup-system -Steps ssh,git` works.
 - The exit status is `$LASTEXITCODE`. The runner never ends your session.
 - A script's siblings are fetched with it: every `Join-Path $PSScriptRoot 'x.ps1'` in the text (`setup-system.ps1` reads `toml.ps1` and `pkg.ps1`) is
     downloaded beside it. Only plain names are followed; a reference with a path in it is ignored (not fetched, not an error).
 - The cache is `%LOCALAPPDATA%\just-runit\jbs` (`JB_CACHE_DIR`), one directory
     per origin so a URL's `tool.ps1` is never served as the mirror's. It is
     refetched after a day (`JB_CACHE_TTL`, seconds), with `--refresh` before the
-    spec, or cleared with `jbx cache clear`. A failed refetch runs the cached
-    copy and says so. `jbx --version` and `jbx --help` work as you expect.
+    spec, or cleared with `jrx cache clear`. A failed refetch runs the cached
+    copy and says so. `jrx --version` and `jrx --help` work as you expect.
 
-**What native `jbx` does not do** (it says so, pointing at WSL, rather than
+**What native `jrx` does not do** (it says so, pointing at WSL, rather than
 guessing): run bash scripts, call a bash library function such as
-`jbx just-bashit:datetime iso-8601-basic`, resolve `gh:` or repository URLs or
+`jrx just-runit:datetime iso-8601-basic`, resolve `gh:` or repository URLs or
 `aliases.toml`, or take GNU-style options. Options are PowerShell's: `-DryRun`,
 not `--dry-run`, and `-Steps`, not `-s`. For any of those, use
-[WSL](guides/new-machine.md#per-environment-notes), where jbx is the bash one.
+[WSL](guides/new-machine.md#per-environment-notes), where jrx is the bash one.
 
 #### Windows PATH
 
 ```powershell
-jbx update-path
+jrx update-path
 ```
 
 `update-path.ps1` adds `~\.local\bin` to the **user** `Path` in the registry
 once: an entry that already expands to that directory is found and nothing is
 written, every other entry is kept, and a `REG_EXPAND_SZ` value keeps its
-`%VARS%` unexpanded. Run through `jbx`, your current session gets the directory
+`%VARS%` unexpanded. Run through `jrx`, your current session gets the directory
 at once; otherwise open a new window. `-DryRun` says what it would do.
 
 ## How it works
 
 ```
 jb run [OPTIONS] SPEC [FUNCTION [ARGS...]]
-   or: jbx [OPTIONS] SPEC [FUNCTION [ARGS...]]
+   or: jrx [OPTIONS] SPEC [FUNCTION [ARGS...]]
 ```
 
-`jbx` resolves `SPEC` to a script URL, fetches it, sources it into a subshell,
+`jrx` resolves `SPEC` to a script URL, fetches it, sources it into a subshell,
 optionally calls `FUNCTION` with `ARGS`, then exits. The subshell boundary is
 the isolation — nothing leaks back to the calling shell.
 
@@ -230,7 +230,7 @@ ______________________________________________________________________
 | Form                                       | Example                                        | Resolves to                                                                       |
 | ------------------------------------------ | ---------------------------------------------- | --------------------------------------------------------------------------------- |
 | `NAME`                                     | `install-deps`                                 | default namespace (`just-buildit.github.io`) via `aliases.toml` then direct probe |
-| `NS:NAME`                                  | `just-bashit:logging`                          | namespace `NS` — built-in, or [your own](#your-own-namespaces)                    |
+| `NS:NAME`                                  | `just-runit:logging`                           | namespace `NS` — built-in, or [your own](#your-own-namespaces)                    |
 | `gh:USER/REPO/PATH`                        | `gh:user/repo/tool.sh`                         | GitHub raw content, default branch `main`                                         |
 | `gh:USER/REPO/PATH@REF`                    | `gh:user/repo/tool.sh@v2.1.0`                  | GitHub raw content at a specific ref/tag/SHA                                      |
 | `https://...`                              | `https://example.com/tool.sh`                  | Any HTTPS URL                                                                     |
@@ -242,28 +242,28 @@ ______________________________________________________________________
 1. Probe `NS_BASE/NAME.sh` then `NS_BASE/NAME.py`
 1. Error if neither resolves
 
-This is the bash resolution. On native Windows, `jbx` is a separate,
+This is the bash resolution. On native Windows, `jrx` is a separate,
 PowerShell-only runner that does not read `aliases.toml`: a `NAME` is
 `NAME.ps1` in the default namespace. See [What runs](#what-runs).
 
 ```bash
 # Default namespace (just-buildit.github.io)
-jbx install-deps -s apt
+jrx install-deps -s apt
 
-# Explicit just-bashit namespace
-jbx just-bashit:logging log -t SUCCESS "deployed"
+# Explicit just-runit namespace
+jrx just-runit:logging log -t SUCCESS "deployed"
 
 # Explicit just-makeit namespace
-jbx just-makeit:install-deps
+jrx just-makeit:install-deps
 
 # GitHub shorthand, pinned to a tag
-jbx gh:user/repo/scripts/deploy.sh@v1.4.0 run --env prod
+jrx gh:user/repo/scripts/deploy.sh@v1.4.0 run --env prod
 
 # Full URL
-jbx https://example.com/tools/setup.sh configure
+jrx https://example.com/tools/setup.sh configure
 
 # A script in a repository, on any supported forge
-jbx https://gitlab.com/acme/tools//ci/deploy.sh@v1.4.0 run --env prod
+jrx https://gitlab.com/acme/tools//ci/deploy.sh@v1.4.0 run --env prod
 ```
 
 !!! note "just-makeit namespace"
@@ -275,10 +275,10 @@ jbx https://gitlab.com/acme/tools//ci/deploy.sh@v1.4.0 run --env prod
     site's `aliases.toml` first, then the direct `NAME.sh` / `NAME.py` probe,
     and has no co-fetch bundle.
 
-!!! note "just-bashit namespace co-fetch"
+!!! note "just-runit namespace co-fetch"
 
-    Libraries like `logging` and `network` depend on other just-bashit
-    libraries. When you use `just-bashit:NAME`, `jbx` co-fetches the entire `src/`
+    Libraries like `logging` and `network` depend on other just-runit
+    libraries. When you use `just-runit:NAME`, `jrx` co-fetches the entire `src/`
     directory into a single cache folder so relative inter-source calls
     resolve correctly — you don't have to manage this yourself.
 
@@ -289,7 +289,7 @@ built-ins:
 
 ```bash
 just-runit ns add examples gh:hunterdsp/examples/scripts
-jbx examples:hello
+jrx examples:hello
 # Hello World!
 ```
 
@@ -309,7 +309,7 @@ serves then comes from that commit.
 
 **A base's REF has no `/` in it** -- a tag, a commit or a branch such as
 `main`; `ns add` refuses `gh:o/r/scripts@release/1.x`. A `gh:` script SPEC
-takes one (`jbx gh:o/r/t.sh@release/1.x` fetches that branch); a base
+takes one (`jrx gh:o/r/t.sh@release/1.x` fetches that branch); a base
 pins such a branch by its commit instead.
 
 **The repository chooses the short names**, in an `aliases.toml` at BASE.
@@ -333,7 +333,7 @@ just-runit ns rm NAME         # remove one of yours
 They are kept in `${XDG_CONFIG_HOME:-~/.config}/jb/namespaces`, one
 `NAME BASE-URL` per line. A built-in name cannot be added or removed, and a
 built-in always resolves first, so a hand-edited line cannot redirect
-`just-bashit:` or the default namespace. `gh` is not a namespace name: it is
+`just-runit:` or the default namespace. `gh` is not a namespace name: it is
 the GitHub shorthand.
 
 ### Repository URLs
@@ -348,12 +348,12 @@ by a host's raw-content URL:
 - **`//`** separates the repository from the path inside it. It cannot be a
     colon, since the scheme and a port already use one. A URL path never
     holds `//`, so an ordinary script URL keeps its meaning.
-- **`@REF`** is a branch, tag or commit SHA. Without it, jbx fetches `HEAD`,
+- **`@REF`** is a branch, tag or commit SHA. Without it, jrx fetches `HEAD`,
     the repository's default branch. (`gh:` keeps its `main` default.) A ref
     containing `/` is refused, because a raw URL cannot tell it from the
     path; pin a tag or SHA instead.
 - **`FORGE+`** says which forge serves the host. The four public hosts below
-    need no prefix. Any other host must name its forge, because jbx does not
+    need no prefix. Any other host must name its forge, because jrx does not
     guess a raw-file layout. An unknown host is refused, and the error says
     which prefix to add.
 
@@ -365,10 +365,10 @@ by a host's raw-content URL:
 | `bitbucket`          | `bitbucket.org` | `bitbucket.org/O/R/raw/REF/PATH`                                                 | Bitbucket Cloud only                           |
 
 ```bash
-jbx https://github.com/acme/tools//bin/tool.sh                 # default branch
-jbx https://codeberg.org/acme/tools//tool.sh@v2 say hi         # a tag, then fn + args
-jbx gitea+https://git.example.com:3000/ops/tools//deploy.sh@0123abc deploy
-jbx gitlab+https://gitlab.example.com/platform/ci/tools//lint.sh
+jrx https://github.com/acme/tools//bin/tool.sh                 # default branch
+jrx https://codeberg.org/acme/tools//tool.sh@v2 say hi         # a tag, then fn + args
+jrx gitea+https://git.example.com:3000/ops/tools//deploy.sh@0123abc deploy
+jrx gitlab+https://gitlab.example.com/platform/ci/tools//lint.sh
 ```
 
 The repository URL resolves to the raw URL in the table, which is then
@@ -377,7 +377,7 @@ fetched like any other URL. Caching, `-r`, `-n`, `-k HASH`, `-f`, `-l`,
 for a plain URL.
 
 **Transports and authentication.** Fetching is HTTPS only, and the TLS
-certificate is checked. jbx sends no credentials and fetches straight from the
+certificate is checked. jrx sends no credentials and fetches straight from the
 host, never through a third-party service, so a private repository fails as
 it would for an anonymous browser. These are refused, each with an error
 saying what to use instead:
@@ -404,30 +404,30 @@ ______________________________________________________________________
 | `-t TTL`       | Cache TTL in seconds. Default `3600`. `0` = keep forever        |
 | `-k HASH`      | Verify before running: `sha256:HASH` or `md5:HASH`              |
 | `-v`           | Verbose — prints fetch/cache activity to stderr                 |
-| `--no-verify`  | Skip TLS certificate checks on jbx's own downloads (see below)  |
+| `--no-verify`  | Skip TLS certificate checks on jrx's own downloads (see below)  |
 | `-h`, `--help` | This help. After SPEC, either one goes to the script instead    |
 
 ### `--no-verify`
 
 Some networks re-sign TLS with a CA of their own, usually a proxy that
-inspects traffic. On a box that does not trust that CA, every jbx download
-fails with a certificate error. `--no-verify` makes jbx's own downloads skip
+inspects traffic. On a box that does not trust that CA, every jrx download
+fails with a certificate error. `--no-verify` makes jrx's own downloads skip
 the check, as `curl --insecure` does. That covers the script, the
-`aliases.toml` lookup, the just-bashit co-fetch bundle, the probe that
+`aliases.toml` lookup, the just-runit co-fetch bundle, the probe that
 resolves a bare name, and the nested uv install (`JB_NO_VERIFY=1` carries
 it to [`install-uv`](libraries/pkg.md#install-uv)'s download). It prints a warning on
 every run.
 
 ```bash
-jbx --no-verify -k sha256:abc123def456 https://example.com/tool.sh run
+jrx --no-verify -k sha256:abc123def456 https://example.com/tool.sh run
 ```
 
 - It has no short form, since `-k` is the checksum, so it is hard to type by
-    accident. It is read only before SPEC: `jbx tool.sh --no-verify` passes
+    accident. It is read only before SPEC: `jrx tool.sh --no-verify` passes
     the flag to the script.
 - Without TLS checks, anything on the path can change what is downloaded.
     Pin `-k HASH` so the script is still verified before it runs.
-- It changes only the downloads jbx makes. A script that fetches more
+- It changes only the downloads jrx makes. A script that fetches more
     (`install-deps`, `setup-system`) does so with its own curl and the box's
     CA store, so trusting the CA is the lasting fix.
 
@@ -445,7 +445,7 @@ across all projects on the machine.
   <sha256>.sh          # cached script (key = SHA-256 of URL)
   <sha256>.meta        # sidecar: ts=<unix epoch>  url=<original URL>
   aliases-<sha256>.toml  # cached aliases.toml per namespace
-  jbs/                 # just-bashit co-fetch bundle
+  jbs/                 # just-runit co-fetch bundle
     logging.sh
     network.sh
     ...
@@ -470,37 +470,37 @@ used.
 # See which URL a cache file came from and when it was fetched
 cat ~/.cache/just-runit/<sha256>.meta
 # ts=1779583354
-# url=https://raw.githubusercontent.com/just-buildit/just-bashit/main/src/just_bashit/install-deps.sh
+# url=https://raw.githubusercontent.com/just-buildit/just-runit/main/src/just_runit/install-deps.sh
 ```
 
 **Force a fresh fetch (keep the entry, overwrite it)**
 
 ```bash
-jbx -r just-bashit:install-deps --dry-run
+jrx -r just-runit:install-deps --dry-run
 ```
 
 **Fetch once, write nothing to disk**
 
 ```bash
-jbx -n https://example.com/tool.sh run
+jrx -n https://example.com/tool.sh run
 ```
 
 **Purge a single entry**
 
 ```bash
-jb cache clear https://raw.githubusercontent.com/just-buildit/just-bashit/main/src/just_bashit/install-deps.sh
+jb cache clear https://raw.githubusercontent.com/just-buildit/just-runit/main/src/just_runit/install-deps.sh
 ```
 
 Or manually — find the hash with `-v` then remove the pair:
 
 ```bash
-jbx -v install-deps 2>&1 | grep 'cache hit'
-# jbx: cache hit: /home/you/.cache/just-runit/1f6227a...sh
+jrx -v install-deps 2>&1 | grep 'cache hit'
+# jrx: cache hit: /home/you/.cache/just-runit/1f6227a...sh
 
 rm ~/.cache/just-runit/1f6227a...{sh,meta}
 ```
 
-**Purge the just-bashit bundle** (re-fetched as a unit on next use)
+**Purge the just-runit bundle** (re-fetched as a unit on next use)
 
 ```bash
 jb cache clear jbs
@@ -519,7 +519,7 @@ ______________________________________________________________________
 **Discover what a script exposes before calling it:**
 
 ```bash
-jbx -l just-bashit:logging
+jrx -l just-runit:logging
 # color-echo
 # is-number
 # iso-8601-basic
@@ -533,7 +533,7 @@ script runs, not its top-level commands and not the command substitutions in
 its assignments, so it lists any script, main guard or not:
 
 ```bash
-jbx -l just-bashit:setup-system   # lists; sets nothing up
+jrx -l just-runit:setup-system   # lists; sets nothing up
 ```
 
 It lists the functions defined at the script's top level and inside a
@@ -541,54 +541,54 @@ top-level `if`, then those of each file the script sources (`source FILE` /
 `. FILE`), read the same way. A sourced file is found from its path as
 written, never by evaluating it: a literal path as it is, and a path built
 from an expansion, such as `source "${_SCRIPT_DIR}/toml.sh"`, by its last
-component beside the script, which is where jbx co-fetches a just-bashit
+component beside the script, which is where jrx co-fetches a just-runit
 script's libraries. One it cannot find is named on stderr and its functions
 are not listed. A Python script is parsed (`ast`), never run.
 
-Running is the other half of the same contract: `jbx SPEC` and
-`jbx SPEC FUNCTION` both run the script's top level exactly once, as
+Running is the other half of the same contract: `jrx SPEC` and
+`jrx SPEC FUNCTION` both run the script's top level exactly once, as
 sourcing it would. A FUNCTION the script does not define exits 127.
 
 **Pin to a checksum for auditable CI use:**
 
 ```bash
-jbx -k sha256:abc123def456 https://infra.example.com/bootstrap.sh setup
+jrx -k sha256:abc123def456 https://infra.example.com/bootstrap.sh setup
 ```
 
 **Clean environment — script sees only HOME, TERM, PATH:**
 
 ```bash
-jbx -c https://example.com/tool.sh run
+jrx -c https://example.com/tool.sh run
 ```
 
 **Pass specific vars into a clean environment:**
 
 ```bash
-jbx -c -p DEPLOY_TOKEN,AWS_REGION https://example.com/deploy.sh run
+jrx -c -p DEPLOY_TOKEN,AWS_REGION https://example.com/deploy.sh run
 ```
 
 **Force a fresh fetch (e.g. after a release):**
 
 ```bash
-jbx -r just-bashit:logging log "refreshed"
+jrx -r just-runit:logging log "refreshed"
 ```
 
 **Skip the cache entirely — nothing touches disk:**
 
 ```bash
-jbx -n https://example.com/ephemeral.sh do-thing
+jrx -n https://example.com/ephemeral.sh do-thing
 ```
 
 **Script mode — no function name, just source and run:**
 
 ```bash
-jbx https://example.com/setup.sh   # runs whatever the script does top-level
+jrx https://example.com/setup.sh   # runs whatever the script does top-level
 ```
 
 **One-liner in CI:**
 
 ```bash
-jbx just-bashit:network test-internet-access -vt 10 || exit 1
+jrx just-runit:network test-internet-access -vt 10 || exit 1
 ```
 
 ______________________________________________________________________
@@ -600,12 +600,12 @@ The installer creates two names in `~/.local/bin`:
 | Name         | Type    | Takes subcommands? |
 | ------------ | ------- | ------------------ |
 | `just-runit` | binary  | yes                |
-| `jbx`        | symlink | **no**             |
+| `jrx`        | symlink | **no**             |
 
 The difference is deliberate. `just-runit` accepts the subcommands below and
 falls through to the SPEC runner when the first argument is not one of them;
-`jbx` never treats an argument as a subcommand. So a script genuinely named
-`install`, `cache` or `secret` is always reachable as `jbx install` — no SPEC is
+`jrx` never treats an argument as a subcommand. So a script genuinely named
+`install`, `cache` or `secret` is always reachable as `jrx install` — no SPEC is
 shadowed by a keyword.
 
 !!! note "`jb` and `just-buildit` are not runner names"
@@ -625,12 +625,12 @@ These are available under `just-runit` only.
 
 Walk up from the current directory to find `bootstrap.toml`, then pre-fetch
 every `source` declared under `[tools.*]` into the local cache. Subsequent
-`jbx` calls for those tools are instant cache hits. Nothing is run: each tool
+`jrx` calls for those tools are instant cache hits. Nothing is run: each tool
 is fetched as `just-runit -f` fetches it.
 
 ```
   reading /path/to/project/bootstrap.toml
-  -> just-bashit:install-deps ok
+  -> just-runit:install-deps ok
 ```
 
 A legacy `jb.toml` met on the walk, before any `bootstrap.toml`, is refused
@@ -647,16 +647,16 @@ Add, list and remove [your own namespaces](#your-own-namespaces).
 
 ```
 just-runit cache clear           # remove everything under ~/.cache/just-runit/
-just-runit cache clear jbs       # remove the just-bashit co-fetch bundle only
+just-runit cache clear jbs       # remove the just-runit co-fetch bundle only
 just-runit cache clear <url>     # remove the entry for one specific URL
 just-runit cache -h              # show cache subcommand help
 ```
 
 ### `just-runit secret`
 
-!!! note "Native Windows has its own: `jbx secret`"
+!!! note "Native Windows has its own: `jrx secret`"
 
-    On native Windows `jbx secret ...` runs `secret.ps1`, a PowerShell 7
+    On native Windows `jrx secret ...` runs `secret.ps1`, a PowerShell 7
     script with the same commands and the same config format, plus a
     **`dpapi` backend** that needs no key file at all. See
     [Native Windows](#secret-on-native-windows) below; what follows is the
@@ -772,11 +772,11 @@ error, not a skipped line, so a typo cannot leave a recipient out.
 #### `secret` on native Windows
 
 ```powershell
-jbx secret set GH_TOKEN                         # no-echo prompt
-"$token" | jbx secret set GH_TOKEN              # or from the pipeline
-jbx secret run GH_TOKEN=GITHUB_TOKEN -Exec gh auth status
-jbx secret get GH_TOKEN --clip                  # to the clipboard
-jbx secret list
+jrx secret set GH_TOKEN                         # no-echo prompt
+"$token" | jrx secret set GH_TOKEN              # or from the pipeline
+jrx secret run GH_TOKEN=GITHUB_TOKEN -Exec gh auth status
+jrx secret get GH_TOKEN --clip                  # to the clipboard
+jrx secret list
 ```
 
 The commands are the bash tool's: `set`, `get`, `run`, `list`, `rm`,
@@ -811,18 +811,18 @@ read (identity) them; the error carries the `icacls` line that fixes it.
 **What differs from bash:**
 
 - Values are text (UTF-8).
-- `get` needs `--show` or `--clip`: under `jbx` the script cannot tell a
+- `get` needs `--show` or `--clip`: under `jrx` the script cannot tell a
     terminal from a pipe, so it never guesses. `--clip` puts the value on the
     Windows clipboard, and so in clipboard history (Win+V) and, where it is
     on, the synced clipboard: use `run` where you can.
 - `run` takes `-Exec` where bash takes `--`, because PowerShell drops a bare
-    `--` before `jbx` sees it (a quoted `'--'` works too).
+    `--` before `jrx` sees it (a quoted `'--'` works too).
 - `run` starts CMD as a child and exits with its status; PowerShell has no
     `exec`. It refuses `PATH`, `PATHEXT`, `COMSPEC`, `PSModulePath` and a few
     more as a VAR, and a `.cmd` or `.bat` CMD whose argument holds a cmd
     metacharacter (`& | < > ^ % "` or `!`), which cmd.exe would act on.
 - gpg is found under `Git\usr\bin` when it is not on `PATH`, and age under
-    winget's `Links` directory. `jbx setup-system` installs age.
+    winget's `Links` directory. `jrx setup-system` installs age.
 
 ### `just-runit version`
 

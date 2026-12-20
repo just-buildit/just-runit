@@ -1,8 +1,8 @@
 # Templates
 
-Source: `src/just_bashit/function-template.sh`, `src/just_bashit/script-template`,
-`src/just_bashit/bashrc-template.sh`, `src/just_bashit/profile-template.sh`,
-`src/just_bashit/profile-template.ps1`
+Source: `src/just_runit/function-template.sh`, `src/just_runit/script-template`,
+`src/just_runit/bashrc-template.sh`, `src/just_runit/profile-template.sh`,
+`src/just_runit/profile-template.ps1`
 
 Copy-paste starting points for new bash functions and scripts, plus the
 opinionated shell configuration [`setup-system`](setup-system.md) installs.
@@ -17,7 +17,7 @@ getopts-based option parsing, a heredoc help string, variable initialization
 before and after `getopts`, and a nested helper function.
 
 ```bash
-. just-bashit/src/just_bashit/function-template.sh
+. just-runit/src/just_runit/function-template.sh
 
 full-on-template -h  # show usage
 full-on-template -p myvalue arg1 arg2
@@ -33,7 +33,7 @@ A stripped-down function template for simple functions that don't need the
 full getopts machinery.
 
 ```bash
-. just-bashit/src/just_bashit/function-template.sh
+. just-runit/src/just_runit/function-template.sh
 
 minimalist-template -h
 minimalist-template arg1
@@ -54,13 +54,13 @@ An executable script template (not a library) demonstrating:
 
 ```bash
 # Copy and rename
-cp just-bashit/src/just_bashit/script-template my-script
+cp just-runit/src/just_runit/script-template my-script
 chmod +x my-script
 ./my-script -h
 ```
 
 The template is intentionally self-contained — it does not source any
-just-bashit libraries, so it works as a standalone starting point.
+just-runit libraries, so it works as a standalone starting point.
 
 ______________________________________________________________________
 
@@ -74,10 +74,10 @@ distros put it.
 
 ```bash
 # read it
-jbx setup-system --template
+jrx setup-system --template
 
 # or install it, source line and all
-jbx setup-system -s shell
+jrx setup-system -s shell
 ```
 
 Every section has an opt-out variable — see
@@ -93,7 +93,7 @@ ssh-agent that adopts an inherited one before starting its own. Written in
 POSIX sh, because `~/.profile` is also read by dash.
 
 ```bash
-jbx setup-system --template-profile
+jrx setup-system --template-profile
 ```
 
 Exports live here rather than in `bashrc-template.sh` so that the whole login
@@ -118,7 +118,7 @@ From bash (a WSL distro writing a Windows profile, say), a `.ps1` path given
 to `--template-profile` gets this template rather than the POSIX one:
 
 ```bash
-jbx setup-system --template-profile /mnt/c/Users/you/Documents/PowerShell/profile.ps1
+jrx setup-system --template-profile /mnt/c/Users/you/Documents/PowerShell/profile.ps1
 ```
 
 **The headline is Up/Down.** In bash, `history-search-backward` on the arrow
@@ -136,7 +136,7 @@ where the host supports them.
 PSReadLine's defaults and are deliberately **not** re-bound — a binding
 restated is a binding that can drift from the default it was copying.
 
-The `jbx` and `just-runit` functions are not part of this template:
+The `jrx` and `just-runit` functions are not part of this template:
 [`get-jb.ps1`](just-runit.md#from-powershell-windows) writes them into a marked
 block of the same profile file and refreshes it on every run, so the two live
 side by side.

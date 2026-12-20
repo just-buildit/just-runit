@@ -178,7 +178,7 @@ while IFS= read -r path; do
 		((covered)) || uncovered+=("${path}:${lineno}")
 	done < <(grep -nF -- "${current}" "${path}")
 done < <(
-	find src/just_bashit -type f
+	find src/just_runit -type f
 	# A glob, not `find -maxdepth 1 -printf`: -printf is GNU-only and BSD
 	# find just errors, which would have left the root manifests unscanned
 	# on macOS — the gate silently checking less than it claims to.
@@ -197,12 +197,12 @@ fi
 # 4. No header stamps a version. Any version-shaped string, not just the
 # current one: a header copied from an old file carries an old version.
 # ---------------------------------------------------------------------------
-stamped=$(grep -rnE '^# PACKAGE:.*[0-9]+\.[0-9]+\.[0-9]+' src/just_bashit)
+stamped=$(grep -rnE '^# PACKAGE:.*[0-9]+\.[0-9]+\.[0-9]+' src/just_runit)
 if [[ -n "${stamped}" ]]; then
 	echo "ERROR: headers stamp a version:"
 	printf '%s\n' "${stamped}" | sed 's/^/  /'
 	echo "  Every release would rewrite these files and break every repo that"
-	echo "  vendors them. Write the header as '# PACKAGE: just-bashit', padded."
+	echo "  vendors them. Write the header as '# PACKAGE: just-runit', padded."
 	rc=1
 fi
 

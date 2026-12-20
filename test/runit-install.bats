@@ -53,7 +53,7 @@ setup() {
 # tree that publishes them, so the resolution is just-runit's own and only
 # the bytes are local.
 @test "this repo's own bootstrap.toml installs" {
-	export JB_FIXTURES="${PROJECT_ROOT}/src/just_bashit"
+	export JB_FIXTURES="${PROJECT_ROOT}/src/just_runit"
 	cp "${PROJECT_ROOT}/bootstrap.toml" "${BATS_TEST_TMPDIR}/proj/bootstrap.toml"
 	cd "${BATS_TEST_TMPDIR}/proj"
 	run just-runit install

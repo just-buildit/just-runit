@@ -146,11 +146,11 @@ setup() {
 }
 
 # A library named through an expansion is found by its last component
-# beside the script -- where jbx co-fetches just-bashit's -- not by running
+# beside the script -- where jbx co-fetches just-runit's -- not by running
 # the expansion; one that is not there is named on stderr.
 @test '-l finds a library sourced through an expansion beside the script' {
-	cp "${PROJECT_ROOT}"/src/just_bashit/*.sh "${fixtures}/"
-	run --separate-stderr just-runit -l just-bashit:logging
+	cp "${PROJECT_ROOT}"/src/just_runit/*.sh "${fixtures}/"
+	run --separate-stderr just-runit -l just-runit:logging
 	assert_success
 	assert_line 'log'
 	assert_line 'color-echo'
@@ -167,18 +167,18 @@ setup() {
 }
 
 @test '-l lists setup-system, which has no main guard, without running it' {
-	cp "${PROJECT_ROOT}/src/just_bashit/setup-system.sh" "${fixtures}/"
+	cp "${PROJECT_ROOT}/src/just_runit/setup-system.sh" "${fixtures}/"
 	run just-runit -l https://fixture.invalid/setup-system.sh
 	assert_success
 	assert_line 'step_pwsh'
 }
 
-# Every just-bashit library opens with the "must be sourced" guard,
+# Every just-runit library opens with the "must be sourced" guard,
 # `(return 0 2>/dev/null) || ...`; -l must list each of them, whatever
 # else its top level holds.
-@test '-l lists every just-bashit library' {
+@test '-l lists every just-runit library' {
 	local lib name n=0
-	for lib in "${PROJECT_ROOT}"/src/just_bashit/*.sh; do
+	for lib in "${PROJECT_ROOT}"/src/just_runit/*.sh; do
 		grep -q '^(return 0 2>/dev/null) ||' "${lib}" || continue
 		name="${lib##*/}"
 		cp "${lib}" "${fixtures}/${name}"
@@ -259,4 +259,17 @@ setup() {
 		assert_output "$(printf 'f\ng')"
 	done
 	refute [ -e "${ran}" ]
+}
+
+# just-bashit: is just-runit:'s old name, kept so existing calls keep working
+# (just-bashit#308): it must resolve exactly as just-runit: does.
+@test 'the old just-bashit: namespace resolves as just-runit: does' {
+	cp "${PROJECT_ROOT}"/src/just_runit/*.sh "${fixtures}/"
+	run --separate-stderr just-runit -l just-runit:logging
+	assert_success
+	local new="${output}"
+	run --separate-stderr just-runit -l just-bashit:logging
+	assert_success
+	assert_output "${new}"
+	assert_line 'log'
 }

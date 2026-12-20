@@ -9,7 +9,7 @@ jb-runner-host status     # daemon, VMs, and the org's registered runners
 jb-runner-host uninstall  # remove the daemon and any job VMs (uses sudo)
 ```
 
-The script is `src/just_bashit/runner-host.sh`. It needs macOS on Apple
+The script is `src/just_runit/runner-host.sh`. It needs macOS on Apple
 silicon, [Tart](https://github.com/cirruslabs/tart/releases), `curl` and `jq`.
 
 ## Why a VM per job

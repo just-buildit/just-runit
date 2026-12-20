@@ -5,7 +5,7 @@ _common_setup
 bats_require_minimum_version 1.5.0
 
 # ---------------------------------------------------------------------------
-# One TLS decision for every curl call just-bashit ships.
+# One TLS decision for every curl call just-runit ships.
 #
 # Git for Windows' curl is built on Schannel, which refuses the connection
 # when the CA's revocation endpoints cannot be reached (a VPN, a proxy, a
@@ -38,7 +38,7 @@ bats_require_minimum_version 1.5.0
 # body (it runs nothing), and anything not written in a shipped bash file.
 # ---------------------------------------------------------------------------
 
-SRC="${PROJECT_ROOT}/src/just_bashit"
+SRC="${PROJECT_ROOT}/src/just_runit"
 CALLS_AWK="${PROJECT_ROOT}/test/test_helper/curl-calls.awk"
 SCHANNEL='curl 8.21.0 (aarch64-w64-mingw32) libcurl/8.21.0 Schannel zlib/1.3.2 brotli/1.2.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.5 libssh2/1.11.1 WinLDAP'
 OPENSSL='curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.7'

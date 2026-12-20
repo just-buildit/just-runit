@@ -282,7 +282,7 @@ EOF
 	local f="${BATS_TEST_TMPDIR}/with_tool_groups.toml"
 	cat >"${f}" <<'EOF'
 [tools.install-deps]
-source = "just-bashit:install-deps"
+source = "just-runit:install-deps"
 groups = ["runtime"]
 
 [runtime.apt]
@@ -509,7 +509,7 @@ EOF
 	local f="${BATS_TEST_TMPDIR}/mixed.toml"
 	cat >"${f}" <<'EOF'
 [tools.install-deps]
-source = "just-bashit:install-deps"
+source = "just-runit:install-deps"
 
 [runtime.apt]
 packages = ["curl"]
@@ -661,7 +661,7 @@ _fake_uid() {
 			ln -sf "${path}" "${dir}/${tool}"
 		done
 		run env -i PATH="${dir}" HOME="${HOME}" \
-			"${dir}/bash" "${PROJECT_ROOT}/src/just_bashit/install-deps.sh" \
+			"${dir}/bash" "${PROJECT_ROOT}/src/just_runit/install-deps.sh" \
 			-n -s apt "${ALL_PM_FILE}"
 	else
 		# Alpine ships no sudo at all, so the ambient environment already IS
@@ -1563,7 +1563,7 @@ _vs_toml2() {
 _known_pms() {
 	# shellcheck disable=SC1091
 	(
-		source "${PROJECT_ROOT}/src/just_bashit/toml.sh"
+		source "${PROJECT_ROOT}/src/just_runit/toml.sh"
 		printf '%s\n' "${TOML_KNOWN_PMS[@]}"
 	)
 }
@@ -1588,7 +1588,7 @@ _help_supported_block() {
 	for pm in $(_known_pms); do
 		# an arm in _do_install, not just a name in a list
 		grep -qE "^	${pm}\)\$" \
-			"${PROJECT_ROOT}/src/just_bashit/install-deps.sh" ||
+			"${PROJECT_ROOT}/src/just_runit/install-deps.sh" ||
 			fail "'${pm}' has no _do_install arm in install-deps.sh"
 		printf '%s\n' "${supported}" | grep -q "${pm}" ||
 			fail "'${pm}' is missing from --help's supported managers list"
@@ -1596,19 +1596,19 @@ _help_supported_block() {
 		# (from WSL, for the Windows side) and never detected: a bash on
 		# native Windows is refused, and WSL reports its Linux manager.
 		if [[ ${pm} != winget ]]; then
-			grep -q "One of: .*${pm}" "${PROJECT_ROOT}/src/just_bashit/pkg.sh" ||
+			grep -q "One of: .*${pm}" "${PROJECT_ROOT}/src/just_runit/pkg.sh" ||
 				fail "'${pm}' is missing from get-pkg-mgr's help"
 		else
 			# And the help must NOT claim it can print winget, so the claim
 			# cannot creep back in silently.
-			! grep -qE "One of: .*winget" "${PROJECT_ROOT}/src/just_bashit/pkg.sh" ||
+			! grep -qE "One of: .*winget" "${PROJECT_ROOT}/src/just_runit/pkg.sh" ||
 				fail "get-pkg-mgr's help names winget, which it never prints (-s selects it)"
 		fi
 		# A ROW of the manager table, anchored, not a mention in prose.
 		grep -qE "^\| \`${pm}\`" \
 			"${PROJECT_ROOT}/docs/install-deps.md" ||
 			fail "'${pm}' has no row in the docs manager table"
-		grep -q "\.${pm}\]" "${PROJECT_ROOT}/src/just_bashit/template.toml" ||
+		grep -q "\.${pm}\]" "${PROJECT_ROOT}/src/just_runit/template.toml" ||
 			fail "'${pm}' has no section in template.toml"
 	done
 }
@@ -1624,7 +1624,7 @@ _help_supported_block() {
 		printf '%s\n' "${known}" | grep -qx "${arm}" ||
 			fail "install-deps handles '${arm}' but TOML_KNOWN_PMS omits it"
 	done < <(sed -n 's/^	\([a-z0-9]*\))$/\1/p' \
-		"${PROJECT_ROOT}/src/just_bashit/install-deps.sh")
+		"${PROJECT_ROOT}/src/just_runit/install-deps.sh")
 }
 
 @test 'gh-248: -- ends options; the deps file after it parses as on its own' {

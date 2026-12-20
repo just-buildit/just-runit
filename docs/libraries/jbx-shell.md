@@ -1,31 +1,31 @@
 # jbx-shell
 
-Source: `src/just_bashit/jbx-shell.sh`
+Source: `src/just_runit/jbx-shell.sh`
 
 Apply what a `setup-system` run changed to the shell that ran it, instead of
 ending with "open a new shell".
 
-No child process can change its parent's environment, and `jbx` runs
+No child process can change its parent's environment, and `jrx` runs
 `setup-system` as a child. A shell **function** runs in the caller's shell,
-so it can source what the child wrote. This library defines `jbx` as that
+so it can source what the child wrote. This library defines `jrx` as that
 function.
 
 It is plain POSIX sh, so it works the same in bash, zsh, dash and busybox
 `ash`. fish is not covered: it cannot source POSIX sh, and a fish-default
-distro (CachyOS) is left for bash before `jbx` runs.
+distro (CachyOS) is left for bash before `jrx` runs.
 
 ______________________________________________________________________
 
-## jbx
+## jrx
 
 ```bash
 . ~/.config/just-bashit/jbx-shell.sh
-jbx setup-system      # jbx: applied to this shell: profile.sh bashrc.sh
+jrx setup-system      # jrx: applied to this shell: profile.sh bashrc.sh
 ```
 
-It runs the real `jbx` with `JB_CALLER_APPLIES=1` and `JB_RELOAD_MARKER`
+It runs the real `jrx` with `JB_CALLER_APPLIES=1` and `JB_RELOAD_MARKER`
 (the marker's path) exported. When that run changed something a shell reads
-at startup, `setup-system` -- or any other script jbx ran -- appends to the
+at startup, `setup-system` -- or any other script jrx ran -- appends to the
 marker what to apply, one directive per line:
 
 | Directive      | Applied as                                                |
@@ -34,7 +34,7 @@ marker what to apply, one directive per line:
 | `bashrc FILE`  | sourced when the shell is bash (`bashrc.sh` is bash-only) |
 | `path DIR`     | put first on `PATH`, once                                 |
 
-`profile` and `bashrc` name only just-bashit's own files. They are written
+`profile` and `bashrc` name only just-runit's own files. They are written
 to be sourced again: `PATH` entries are added once, and a live ssh-agent is
 adopted rather than a second one started. Your own `~/.profile` is never
 re-run, because Debian's stock one prepends `~/bin` with no check.
@@ -49,7 +49,7 @@ reasons.
 
 ### From your own script
 
-Any script `jbx` runs can put a directory on the caller's `PATH` the same
+Any script `jrx` runs can put a directory on the caller's `PATH` the same
 way. Write `path` lines only, append rather than overwrite, and only when the
 variable is set:
 
@@ -65,24 +65,24 @@ fi
 
 ### From PowerShell
 
-PowerShell's `jbx` function (from `get-jb.ps1`) runs the native
+PowerShell's `jrx` function (from `get-jb.ps1`) runs the native
 `just-runit.ps1`, which sets `JB_RELOAD_MARKER` to a temp file of its own and
 exports `JB_CALLER=pwsh`. The PowerShell script it runs is a child process, so
 it appends `path DIR` lines to the marker (`update-path.ps1` and
-`setup-system.ps1` do), and once the script exits `jbx` puts each directory on
+`setup-system.ps1` do), and once the script exits `jrx` puts each directory on
 `$env:PATH`; `profile` and `bashrc` lines are bash's and are ignored.
 
 ## jb_reload_marker
 
 Print the marker's path:
 `${XDG_STATE_HOME:-$HOME/.local/state}/just-bashit/reload`. The one
-derivation: the `jbx` function exports it as `JB_RELOAD_MARKER`, which every
+derivation: the `jrx` function exports it as `JB_RELOAD_MARKER`, which every
 writer uses.
 
 ## Where it is installed
 
 `get-jb.sh` installs it and sources it at once, so the first
-`jbx setup-system` on a new machine needs no restart. `setup-system`'s shell
+`jrx setup-system` on a new machine needs no restart. `setup-system`'s shell
 step installs it too, beside `bashrc.sh`, which sources it in every later
 shell. Both use the same directory (`JB_CONFIG_DIR`, else
 `$XDG_CONFIG_HOME/just-bashit`), and a test holds the two spellings equal.

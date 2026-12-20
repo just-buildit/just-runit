@@ -1,6 +1,6 @@
 # Windows and WSL
 
-just-bashit treats **native Windows** as a first-class operating system, not as
+just-runit treats **native Windows** as a first-class operating system, not as
 a Linux layer. It has its own entry points, written in PowerShell, that need
 no bash and no Git for Windows, nothing but PowerShell. WSL is a separate machine
 that happens to share the hardware: it is Linux, and it uses the bash tools.
@@ -10,15 +10,15 @@ that happens to share the hardware: it is Linux, and it uses the bash tools.
 PowerShell 5.1 or 7 is all you need to start.
 
 ```powershell
-irm https://just-buildit.github.io/get-jb.ps1 | iex   # jbx, as a PowerShell function
-jbx setup-system -DryRun                              # the plan, no changes
-jbx setup-system                                      # do it
+irm https://just-buildit.github.io/get-jb.ps1 | iex   # jrx, as a PowerShell function
+jrx setup-system -DryRun                              # the plan, no changes
+jrx setup-system                                      # do it
 ```
 
 | Job                              | Script                                           | Reference                                                                 |
 | -------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------- |
-| Get `jbx`                        | `get-jb.ps1`                                     | [From PowerShell](just-runit.md#from-powershell-windows)                  |
-| Run a script by name or URL      | `just-runit.ps1` (the `jbx` function)            | [What runs](just-runit.md#what-runs)                                      |
+| Get `jrx`                        | `get-jb.ps1`                                     | [From PowerShell](just-runit.md#from-powershell-windows)                  |
+| Run a script by name or URL      | `just-runit.ps1` (the `jrx` function)            | [What runs](just-runit.md#what-runs)                                      |
 | Set the machine up               | `setup-system.ps1`                               | [setup-system](setup-system.md)                                           |
 | Install a project's packages     | `install-deps.ps1` (winget)                      | [install-deps](install-deps.md#install-depsps1-native-powershell-no-bash) |
 | Put a directory on the user Path | `update-path.ps1`                                | [Windows PATH](just-runit.md#windows-path)                                |
@@ -32,9 +32,9 @@ environment as a Developer PowerShell from `msvc-env.ps1` (see
 [install-deps](install-deps.md#windows)). Options are PowerShell's: `-DryRun`,
 `-Steps`, `-Skip`, not `--dry-run`, `-s`, `-x`.
 
-Native `jbx` runs **PowerShell scripts**. It does not run the bash libraries;
+Native `jrx` runs **PowerShell scripts**. It does not run the bash libraries;
 it says so and points at WSL rather than guessing. Encrypted secrets are
-`jbx secret` (`secret.ps1`), with a `dpapi` backend that needs no key file:
+`jrx secret` (`secret.ps1`), with a `dpapi` backend that needs no key file:
 [`secret` on native Windows](just-runit.md#secret-on-native-windows).
 
 ## WSL

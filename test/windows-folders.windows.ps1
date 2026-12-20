@@ -33,7 +33,7 @@ $ErrorActionPreference = 'Stop'
 $InformationPreference = 'Continue'
 
 $root = Split-Path -Parent $PSScriptRoot
-$script = Join-Path $root 'src\just_bashit\windows-folders.ps1'
+$script = Join-Path $root 'src\just_runit\windows-folders.ps1'
 $id = [guid]::NewGuid().ToString('N')
 $work = Join-Path ([IO.Path]::GetTempPath()) "jb-folders-$id"
 $testKey = "HKCU:\Software\just-bashit-test\$id"
@@ -131,7 +131,7 @@ try {
     Assert-That ((Get-Item -LiteralPath $key).GetValue('Personal', $null, 'DoNotExpandEnvironmentNames') -eq '%USERPROFILE%\OneDrive\Documents') 'Personal is left on OneDrive'
     Assert-That (Test-Path -LiteralPath (Join-Path $od 'a.txt')) 'nothing moved'
     $odProf = Get-Content -Raw -LiteralPath (Join-Path $od 'WindowsPowerShell\profile.ps1')
-    Assert-That ($odProf -match 'Set-Alias ll Get-ChildItem' -and $odProf -notmatch 'just-bashit') 'the OneDrive profile is not written'
+    Assert-That ($odProf -match 'Set-Alias ll Get-ChildItem' -and $odProf -notmatch 'just-runit') 'the OneDrive profile is not written'
     Assert-That (-not (Test-Path -LiteralPath (Join-Path $od 'PowerShell\profile.ps1'))) 'no profile is created under OneDrive'
     Assert-That ((Get-Content -Raw -LiteralPath (Join-Path $docs 'WindowsPowerShell\profile.ps1')) -match 'function global:jbx') 'the local profile has jbx'
     $env:JB_ONEDRIVE_PROCESS = 'jb-no-such-process'

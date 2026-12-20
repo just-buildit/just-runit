@@ -5,7 +5,7 @@ _common_setup
 # gh-248: `--` ends option parsing, and what follows is positional. A
 # getopts parser gets that for free; a hand-written `while [[ $# -gt 0 ]]`
 # loop over `case "$1"` does not, and install-deps.sh read `--` as an
-# unknown option. This holds every such loop in src/just_bashit -- found,
+# unknown option. This holds every such loop in src/just_runit -- found,
 # not listed, so a new script's parser is held the moment it exists -- to
 # carrying a `--)` arm. What each arm DOES is held beside the script's
 # other parsing tests: `-- X` parses as `X` alone.
@@ -24,7 +24,7 @@ _common_setup
 			inloop = 0
 		}
 		END { print "loops " loops + 0 }
-	' "${PROJECT_ROOT}"/src/just_bashit/*
+	' "${PROJECT_ROOT}"/src/just_runit/*
 	assert_success
 	refute_output --partial 'no -- arm'
 	# The scan saw loops at all, so a pattern that stopped matching cannot

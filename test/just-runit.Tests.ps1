@@ -14,7 +14,7 @@
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 
-$Runner = Join-Path (Split-Path -Parent $PSScriptRoot) 'src\just_bashit\just-runit.ps1'
+$Runner = Join-Path (Split-Path -Parent $PSScriptRoot) 'src\just_runit\just-runit.ps1'
 $pass = 0; $fail = 0
 function Check($name, $cond) {
     if ($cond) { $script:pass++; "  ok    $name" } else { $script:fail++; "  FAIL  $name" }
@@ -67,14 +67,17 @@ Check 'siblings: one written by a here-string (backtick) is not this script''s' 
 $lit = "`$a = Join-Path `$PSScriptRoot 'real.ps1'`n`$b = @'`n`$run = Join-Path `$PSScriptRoot 'run.ps1'`n'@`n`$c = Join-Path `$PSScriptRoot 'after.ps1'`n"
 $sib2 = @(Get-JbSiblingName -Text $lit)
 Check 'siblings: a single-quoted here-string is literal, so the script it writes is not a sibling' (($sib2 -join ',') -eq 'real.ps1,after.ps1')
-$ss = @(Get-JbSiblingName -Text (Get-Content -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'src/just_bashit/setup-system.ps1') -Raw))
+$ss = @(Get-JbSiblingName -Text (Get-Content -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'src/just_runit/setup-system.ps1') -Raw))
 Check 'siblings: setup-system.ps1 names only files that exist beside it (not its generated run.ps1)' (
-    @($ss | Where-Object { -not (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) "src/just_bashit/$_")) }).Count -eq 0)
+    @($ss | Where-Object { -not (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) "src/just_runit/$_")) }).Count -eq 0)
 
 $r = Resolve-JbSpec -Spec 'setup-system'
 Check 'spec: a bare name is NAME.ps1 in the namespace' ($r.Name -eq 'setup-system.ps1' -and $r.Base -eq $ns)
-$r = Resolve-JbSpec -Spec 'just-bashit:install-deps'
-Check 'spec: just-bashit:NAME is the same namespace' ($r.Name -eq 'install-deps.ps1')
+$r = Resolve-JbSpec -Spec 'just-runit:install-deps'
+Check 'spec: just-runit:NAME is the same namespace' ($r.Name -eq 'install-deps.ps1')
+$old = Resolve-JbSpec -Spec 'just-bashit:install-deps'
+Check 'resolve: the old just-bashit: namespace resolves as just-runit: does' (
+    $old.Base -eq $r.Base -and $old.Name -eq $r.Name)
 $r = Resolve-JbSpec -Spec 'https://example.com/a/tool.ps1'
 Check 'spec: a .ps1 URL is itself' ($r.Name -eq 'tool.ps1' -and $r.Base -eq 'https://example.com/a')
 foreach ($bad in @(

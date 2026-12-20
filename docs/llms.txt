@@ -1,17 +1,17 @@
-# just-bashit
+# just-runit
 
-> just-bashit turns a bare Windows, Linux or macOS machine into a dev box in
+> just-runit turns a bare Windows, Linux or macOS machine into a dev box in
 > one command. Native Windows is PowerShell (no bash needed); Linux, macOS and
 > WSL use shfmt-conformant, bats-tested, shellcheck-linted bash libraries,
 > tools and templates.
 
 ## Documentation
 
-- Documentation home: https://just-buildit.github.io/just-bashit/
+- Documentation home: https://just-buildit.github.io/just-runit/
 
 ## Source
 
-- GitHub: https://github.com/just-buildit/just-bashit
+- GitHub: https://github.com/just-buildit/just-runit
 
 ## Related
 
