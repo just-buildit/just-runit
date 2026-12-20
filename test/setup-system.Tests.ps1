@@ -471,6 +471,88 @@ try {
 } finally {
     Remove-Item -LiteralPath $tk -Force -ErrorAction SilentlyContinue
 }$InformationPreference = 'Continue'
+
+# --- the machine file (just-runit#2) -----------------------------------------
+# The same bootstrap.toml setup-system.sh reads: a parameter beats it, it
+# beats the defaults, and anything it cannot place is refused.
+function Write-MachineFile([string]$Text) {
+    $d = Initialize-Sandbox
+    $f = Join-Path $d 'm.toml'
+    [IO.File]::WriteAllText($f, $Text)
+    $f
+}
+function Get-Plan([string[]]$Arguments, [string]$Sandbox) {
+    # The dry-run plan without the lines that name the machine file. Two
+    # plans to compare share one Sandbox: the ssh step prints its paths.
+    ((Invoke-Setup -Sandbox $Sandbox -Arguments (@('-DryRun') + $Arguments)).Out -split "`r?`n" |
+        Where-Object { $_ -notmatch '^machine file: |^    (steps|skip): |^    ssh key name: |^    sshd [a-z ]*: |^    git \S+ = |^    package groups: |^    (steps|skip): \S+ skipped here' }) -join "`n"
+}
+
+$init = Join-Path (Initialize-Sandbox) 'm.toml'
+$r = Invoke-Setup -Arguments @('-Init', $init)
+Check 'machine file: -Init writes a file, exit 0' ($r.Code -eq 0 -and (Test-Path $init))
+$sb = Initialize-Sandbox
+Check 'machine file: the -Init file holds exactly the defaults' (
+    (Get-Plan @('-Steps', 'git,ssh', $init) $sb) -eq (Get-Plan @('-Steps', 'git,ssh') $sb))
+$sb = Initialize-Sandbox
+Check 'machine file: an empty file changes nothing' (
+    (Get-Plan @('-Steps', 'git,ssh', (Write-MachineFile '')) $sb) -eq (Get-Plan @('-Steps', 'git,ssh') $sb))
+
+$f = Write-MachineFile "[tools.setup-system]`nsteps = [`"git`", `"ssh`"]`nskip = [`"ssh`"]`n"
+$r = Invoke-Setup -Arguments @('-DryRun', $f)
+Check 'machine file: its steps and skip choose what runs' (
+    $r.Code -eq 0 -and $r.Out -match '==> git' -and $r.Out -notmatch '==> ssh' -and $r.Out -notmatch '==> deps')
+$r = Invoke-Setup -Arguments @('-DryRun', '-Steps', 'ssh', '-Skip', 'git', $f)
+Check 'machine file: -Steps and -Skip beat its steps and skip' (
+    $r.Code -eq 0 -and $r.Out -match '==> ssh' -and $r.Out -notmatch '==> git')
+
+$f = Write-MachineFile "[tools.setup-system]`nsteps = [`"shell`", `"gh`", `"git`"]`n"
+$r = Invoke-Setup -Arguments @('-DryRun', $f)
+Check 'machine file: a step that means nothing here is noted and skipped, not refused' (
+    $r.Code -eq 0 -and $r.Out -match 'steps: shell skipped here' -and $r.Out -match 'steps: gh skipped here' -and $r.Out -match '==> git')
+
+$sb = Initialize-Sandbox
+$f = Write-MachineFile "[tools.setup-system]`nsteps = [`"git`"]`n[tools.setup-system.git]`n`"pull.rebase`" = `"false`"`n`"merge.ff`" = `"only`"`n"
+$r = Invoke-Setup -Sandbox $sb -Arguments @('-Yes', $f) -Environment @{ GIT_AUTHOR_NAME = 'T'; GIT_AUTHOR_EMAIL = 't@example.com' }
+Check 'machine file: [tools.setup-system.git] replaces a default and adds a key' (
+    $r.Code -eq 0 -and (Get-SandboxGit $sb 'pull.rebase') -eq 'false' -and (Get-SandboxGit $sb 'merge.ff') -eq 'only')
+
+$f = Write-MachineFile "[tools.setup-system]`nsteps = [`"ssh`"]`nkey_name = `"from-file`"`n"
+$r = Invoke-Setup -Arguments @('-DryRun', '-Yes', $f)
+Check 'machine file: key_name is used' ($r.Out -match 'from-file')
+$r = Invoke-Setup -Arguments @('-DryRun', '-Yes', '-KeyName', 'from-param', $f)
+Check 'machine file: -KeyName beats it' ($r.Out -match 'from-param' -and $r.Out -notmatch 'from-file')
+
+$f = Write-MachineFile "[tools.setup-system]`nsteps = [`"deps`"]`n[machine.winget]`npackages = [`"BurntSushi.ripgrep.MSVC`"]`n[machine.apt]`npackages = [`"ripgrep`"]`n"
+$r = Invoke-Setup -Arguments @('-DryRun', $f)
+Check 'machine file: package groups go to install-deps after the baseline' (
+    $r.Out -match 'installing the baseline toolchain' -and $r.Out -match "installing the packages of .*m\.toml" -and $r.Out -match 'ripgrep')
+
+$sb = Initialize-Sandbox
+New-Item -ItemType Directory -Path (Join-Path $sb '.config/just-runit') -Force | Out-Null
+[IO.File]::WriteAllText((Join-Path $sb '.config/just-runit/setup.toml'), "[tools.setup-system]`nsteps = [`"git`"]`n")
+$r = Invoke-Setup -Sandbox $sb -Arguments @('-DryRun')
+Check 'machine file: the per-user one is read when none is named' (
+    $r.Out -match 'machine file: .*just-runit.setup\.toml' -and $r.Out -match '==> git' -and $r.Out -notmatch '==> ssh')
+
+foreach ($case in @(
+        , @("[tools.setup-system]`nstpes = [`"git`"]`n", '\[tools\.setup-system\] stpes is not a setup-system setting', 'an unknown setting')
+        , @("[tool.setup-system]`nsteps = [`"git`"]`n", '\[tool\.setup-system\] is not a bootstrap\.toml table', 'an unknown table')
+        , @("[machine.aptt]`npackages = [`"rg`"]`n", '\[machine\.aptt\] is not a bootstrap\.toml table', 'an unknown package manager')
+        , @("[machine.winget]`npackage = [`"rg`"]`n", '\[machine\.winget\] package is not a package-group key', 'a package-group typo')
+        , @("[tools.setup-system]`nsteps = `"git`"`n", 'steps must be an array', 'a string for an array')
+        , @("[tools.setup-system]`nkey_name = [`"a`"]`n", 'key_name must be a string', 'an array for a string')
+        , @("[tools.setup-system]`nsteps = [`"gti`"]`n", "unknown step 'gti'", 'an unknown step')
+        , @("[tools.setup-system]`nsteps = [`n`"git`",`n", 'never closes', 'an array that never closes')
+        , @("[tools.setup-system]`nnot toml`n", 'line 2: not a table header', 'a line that is not TOML')
+    )) {
+    $r = Invoke-Setup -Arguments @('-DryRun', (Write-MachineFile $case[0]))
+    Check "machine file: $($case[2]) is refused by name, exit 2, nothing runs" (
+        $r.Code -eq 2 -and $r.Out -match $case[1] -and $r.Out -notmatch '==>')
+}
+$r = Invoke-Setup -Arguments @('-DryRun', 'no-such.toml')
+Check 'machine file: a missing named file is refused, exit 2' ($r.Code -eq 2 -and $r.Out -match 'no machine file no-such\.toml')
+
 Remove-Item -Recurse -Force $root
 "`n$pass passed, $fail failed"
 exit $fail
