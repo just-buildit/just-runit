@@ -16,6 +16,17 @@
 - **`toml_records`**, toml.sh's general reader (the bash twin of
     `Read-JbToml`), and **`Read-JbToml -Strict`**, which refuses what
     `toml_records` refuses.
+- **`jbx setup-system` on Windows installs GNU make and makes `python3`
+    run.** The winget baseline gains `ezwinports.make`. winget links it as
+    a symbolic link, which Windows refuses to follow in an ssh session
+    ("untrusted mount point"), so the deps step puts the package's own
+    directory first on the user Path. `python3` must then RUN, not just
+    resolve: the Store's alias resolves and exits 9009. Python.org's
+    `Python.Python.3.14` is installed only when no Python runs at all, and
+    `python3.exe` is hard-linked beside `python.exe`, which the installer
+    does not ship, with that directory put first.
+- **`update-path -Front`** puts a directory first on the user Path, moving
+    it there when it is further down, with `%VARS%` and the value type kept.
 
 ## [0.17.2] - 2026-12-12
 
