@@ -49,7 +49,7 @@ YAML
 # The fixture is this repo as far as check 5 is concerned: it has no remote,
 # so its own slug comes from GITHUB_REPOSITORY, as it does in Actions.
 _gate() {
-	GITHUB_REPOSITORY="${OWN_SLUG-just-buildit/just-bashit}" \
+	GITHUB_REPOSITORY="${OWN_SLUG-just-buildit/just-runit}" \
 		WORKFLOW_CHECK_ROOT="${REPO}" run bash "${REPO}/scripts/workflow_check.sh"
 }
 

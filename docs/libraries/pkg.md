@@ -1,6 +1,6 @@
 # pkg
 
-Source: `src/just_bashit/pkg.sh`
+Source: `src/just_runit/pkg.sh`
 
 Package manager detection and installed-version querying.
 
@@ -12,7 +12,7 @@ Print the name of the active package manager for the running OS.
 Returns non-zero and prints to stderr if the OS is unrecognised.
 
 ```bash
-. just-bashit/src/just_bashit/pkg.sh
+. just-runit/src/just_runit/pkg.sh
 
 pm=$(get-pkg-mgr)          # e.g. "pacman" on Arch, "apt" on Debian
 echo "Using ${pm}"
@@ -51,7 +51,7 @@ Print the installed version of a package using the specified package manager.
 Prints nothing (not an error) if the package is not installed.
 
 ```bash
-. just-bashit/src/just_bashit/pkg.sh
+. just-runit/src/just_runit/pkg.sh
 
 get-pkg-version apt curl           # e.g. "8.5.0-2"
 get-pkg-version pacman bash        # e.g. "5.2.37-1"
@@ -91,29 +91,29 @@ ______________________________________________________________________
 ## install-uv
 
 Install [uv](https://docs.astral.sh/uv/) and print the directory it is in.
-This is the one uv installer in just-bashit: `get-jb.sh`, `setup-system`'s
-`tools` step and jbx's Python runner all call it.
+This is the one uv installer in just-runit: `get-jb.sh`, `setup-system`'s
+`tools` step and jrx's Python runner all call it.
 
 It runs astral's `install.sh`, which needs `curl` and `awk`; `install-uv`
 stops and says why when either is missing. Native Windows has no bash:
 `setup-system.ps1` installs uv there with winget, which picks the build for
 the *machine* (ARM64 Windows gets `aarch64-pc-windows-msvc`), and the native
-`jbx` needs no uv.
+`jrx` needs no uv.
 
 Only the directory goes to stdout; the installers' own output goes to
 stderr. The caller decides whether to put the directory on its PATH:
 
 ```bash
-. just-bashit/src/just_bashit/pkg.sh
+. just-runit/src/just_runit/pkg.sh
 
 dir="$(install-uv)" && PATH="${dir}:${PATH}"
 install-uv -n    # print the command it would run, and run nothing
 ```
 
 `JB_NO_VERIFY=1` adds `--insecure` to the `install.sh` download. This is
-how `jbx --no-verify` reaches it.
+how `jrx --no-verify` reaches it.
 
 On a Schannel-backed curl the download also passes
-`--ssl-revoke-best-effort`, as every just-bashit curl call does: a revocation
+`--ssl-revoke-best-effort`, as every just-runit curl call does: a revocation
 server that cannot be reached is not a failed install, and a revoked
 certificate is still refused.

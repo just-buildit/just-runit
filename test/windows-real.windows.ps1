@@ -77,7 +77,7 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
     throw 'windows-real: must run elevated (a disposable CI runner is)'
 }
 
-$Src = Join-Path (Split-Path -Parent $PSScriptRoot) 'src\just_bashit'
+$Src = Join-Path (Split-Path -Parent $PSScriptRoot) 'src\just_runit'
 $Pwsh = (Get-Process -Id $PID).Path
 $Work = Join-Path ([IO.Path]::GetTempPath()) "jb-real-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
 New-Item -ItemType Directory -Path $Work -Force | Out-Null
@@ -275,7 +275,7 @@ foreach ($t in 'jb-sshd-wsl-rescope', 'jb-sshd-key-refresh', 'jb-wsl-keepalive')
     Check "after removal the $t task is gone" (
         -not (Get-ScheduledTask -TaskPath '\just-bashit\' -TaskName $t -ErrorAction SilentlyContinue))
 }
-Check 'after removal no just-bashit scheduled task is left' (
+Check 'after removal no just-runit scheduled task is left' (
     -not (Get-ScheduledTask -TaskPath '\just-bashit\' -ErrorAction SilentlyContinue))
 Check 'after removal the jb-sshd-wsl firewall rule is gone' (
     $wslRule0 -or -not (Get-NetFirewallRule -Name 'jb-sshd-wsl' -ErrorAction SilentlyContinue))

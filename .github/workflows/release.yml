@@ -86,7 +86,7 @@ jobs:
       - name: Build wheel + tarball
         run: |
           uv build --wheel --no-build-isolation
-          tar -czf just-bashit.tar.gz src/just_bashit/
+          tar -czf just-runit.tar.gz src/just_runit/
 
       - uses: actions/upload-artifact@v7
         with:
@@ -96,7 +96,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: tarball
-          path: just-bashit.tar.gz
+          path: just-runit.tar.gz
 
   publish:
     needs: build
@@ -179,13 +179,13 @@ jobs:
           if gh release view "${TAG}" >/dev/null 2>&1; then
             echo "Release ${TAG} already exists — updating it in place"
             gh release edit "${TAG}" \
-              --title "just-bashit ${TAG}" \
+              --title "just-runit ${TAG}" \
               --latest \
               --notes-file release-notes.md
-            gh release upload "${TAG}" just-bashit.tar.gz --clobber
+            gh release upload "${TAG}" just-runit.tar.gz --clobber
           else
-            gh release create "${TAG}" just-bashit.tar.gz \
-              --title "just-bashit ${TAG}" \
+            gh release create "${TAG}" just-runit.tar.gz \
+              --title "just-runit ${TAG}" \
               --latest \
               --notes-file release-notes.md
           fi

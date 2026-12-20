@@ -3,7 +3,7 @@
 # process, which shellcheck models as a subshell: a variable set in one
 # test is genuinely gone by the next, which is the isolation these want.
 load 'test_helper/common-setup'
-source 'src/just_bashit/pkg.sh'
+source 'src/just_runit/pkg.sh'
 _common_setup
 
 # ---------------------------------------------------------------------------

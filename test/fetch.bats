@@ -142,7 +142,7 @@ _no_cache_run() {
 _jbs_fixtures() {
 	local fx="${BATS_TEST_TMPDIR}/fixtures"
 	mkdir -p "${fx}"
-	cp "${PROJECT_ROOT}"/src/just_bashit/*.sh "${fx}/"
+	cp "${PROJECT_ROOT}"/src/just_runit/*.sh "${fx}/"
 	# shellcheck disable=SC2016  # the probe's own text, expanded when it runs
 	printf '%s\n' 'd="$(dirname "${BASH_SOURCE[0]}")"' \
 		'[[ -f "${d}/logging.sh" ]] && echo "probe ran beside its siblings"' \
@@ -151,9 +151,9 @@ _jbs_fixtures() {
 		>"${fx}/aliases.toml"
 }
 
-@test '-n runs a just-bashit: spec, then leaves nothing behind' {
+@test '-n runs a just-runit: spec, then leaves nothing behind' {
 	_jbs_fixtures
-	_no_cache_run just-bashit:probe
+	_no_cache_run just-runit:probe
 	assert_success
 	assert_output 'probe ran beside its siblings'
 }
@@ -191,7 +191,7 @@ _jbs_fixtures() {
 	XDG_CACHE_HOME="${cache}" run just-runit -n probe-alias
 	assert_success
 	assert_output 'fresh alias'
-	XDG_CACHE_HOME="${cache}" run just-runit -n just-bashit:probe
+	XDG_CACHE_HOME="${cache}" run just-runit -n just-runit:probe
 	assert_success
 	assert_output 'fresh probe'
 	assert_equal "$(cd "${cache}" && find . -type f -exec cksum {} + | sort)" \
@@ -199,21 +199,21 @@ _jbs_fixtures() {
 }
 
 # With no uv, a Python script installs it through a nested run of jbx --
-# `just-bashit:pkg install-uv`, the installer get-jb.sh and setup-system
+# `just-runit:pkg install-uv`, the installer get-jb.sh and setup-system
 # share (#171). That run must inherit -n, or the libraries land in the cache.
 # The fixtures are the real libraries, so the nested run executes the real
 # install-uv, which fetches astral's installer (a fixture here).
 @test '-n reaches the nested run that installs uv' {
 	local fx="${BATS_TEST_TMPDIR}/fixtures" uvbin="${BATS_TEST_TMPDIR}/uvbin"
 	mkdir -p "${fx}" "${uvbin}"
-	cp "${PROJECT_ROOT}"/src/just_bashit/*.sh "${fx}/"
+	cp "${PROJECT_ROOT}"/src/just_runit/*.sh "${fx}/"
 	printf '%s\n' "mkdir -p '${uvbin}'" \
 		"printf '#!/bin/sh\\necho \"uv stub: \$1\"\\n' >'${uvbin}/uv'" \
 		"chmod +x '${uvbin}/uv'" >"${fx}/install.sh"
 	echo 'print("python ran")' >"${fx}/tool.py"
 	local farm
 	farm="$(_bin_without uv)"
-	PATH="${uvbin}:${PROJECT_ROOT}/src/just_bashit:${farm}" \
+	PATH="${uvbin}:${PROJECT_ROOT}/src/just_runit:${farm}" \
 		_no_cache_run https://fixture.invalid/tool.py
 	assert_success
 	assert_output --partial 'uv stub:'

@@ -1,6 +1,6 @@
 # windows
 
-Source: `src/just_bashit/windows.sh`
+Source: `src/just_runit/windows.sh`
 
 Reach Windows programs from WSL, whether or not WSL's `PATH` names them.
 This library is **WSL-only**; native Windows is PowerShell (no bash) and does
@@ -20,7 +20,7 @@ ______________________________________________________________________
 Print the full path of a Windows executable, or return 1 when there is none.
 
 ```bash
-. just-bashit/src/just_bashit/windows.sh
+. just-runit/src/just_runit/windows.sh
 
 cmd="$(win-exe cmd.exe)" || { echo "no WSL interop here" >&2; exit 1; }
 "${cmd}" /c 'echo %USERPROFILE%'
@@ -52,7 +52,7 @@ prompt, so anything that needs elevation can run over this channel with nobody
 at the desktop.
 
 ```bash
-. just-bashit/src/just_bashit/windows.sh
+. just-runit/src/just_runit/windows.sh
 
 if dest="$(win-admin-channel)"; then
     ssh "${WIN_SSH_OPTS[@]}" "$dest" 'Get-Service sshd'
@@ -83,7 +83,7 @@ Windows to ask. A Windows program started from here inherits that token, so
 an elevated step can run directly, with no UAC prompt.
 
 ```bash
-. just-bashit/src/just_bashit/windows.sh
+. just-runit/src/just_runit/windows.sh
 
 if win-elevated; then echo "admin: no prompt needed"; fi
 ```
@@ -110,7 +110,7 @@ a destination); the first that applies wins:
 | `uac`      | otherwise                                 | raises one UAC prompt         |
 
 ```bash
-. just-bashit/src/just_bashit/windows.sh
+. just-runit/src/just_runit/windows.sh
 
 IFS=' ' read -r how dest <<<"$(win-admin-route "${ASSUME_YES}")"
 ```

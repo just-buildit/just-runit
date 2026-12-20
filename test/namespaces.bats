@@ -82,14 +82,14 @@ other = "https://just-buildit.github.io/just-makeit/other.sh"'
 	run just-runit run -n nope:thing
 	assert_failure
 	assert_output --partial "unknown namespace 'nope'"
-	assert_output --partial 'known: just-buildit, just-bashit, just-makeit'
+	assert_output --partial 'known: just-buildit, just-runit, just-makeit'
 }
 
 @test '-h lists every built-in namespace with its base' {
 	run just-runit run -h
 	assert_success
 	assert_output --partial 'just-buildit          https://just-buildit.github.io/   (default)'
-	assert_output --partial 'just-bashit           https://just-buildit.github.io/jbs/'
+	assert_output --partial 'just-runit            https://just-buildit.github.io/jbs/'
 	assert_output --partial 'just-makeit           https://just-buildit.github.io/just-makeit/'
 }
 
@@ -331,7 +331,7 @@ setup = "ps/setup.ps1"'
 	assert_output --partial 'tools                 https://example.com/tools/   (yours)'
 	run just-runit run -n nope:thing
 	assert_failure
-	assert_output --partial 'known: just-buildit, just-bashit, just-makeit, tools'
+	assert_output --partial 'known: just-buildit, just-runit, just-makeit, tools'
 }
 
 @test 'ns rm removes one of yours, and only one of yours' {
@@ -346,7 +346,7 @@ setup = "ps/setup.ps1"'
 	run just-runit ns rm tools
 	assert_failure
 	assert_output --partial "'tools' is not one of your namespaces"
-	run just-runit ns rm just-bashit
+	run just-runit ns rm just-runit
 	assert_failure
 	assert_output --partial 'cannot be removed'
 }

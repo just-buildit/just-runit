@@ -14,7 +14,7 @@ param()
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 
-$Script = Join-Path (Split-Path -Parent $PSScriptRoot) 'src\just_bashit\update-path.ps1'
+$Script = Join-Path (Split-Path -Parent $PSScriptRoot) 'src\just_runit\update-path.ps1'
 $pass = 0; $fail = 0
 function Check($name, $cond) {
     if ($cond) { $script:pass++; "  ok    $name" } else { $script:fail++; "  FAIL  $name" }

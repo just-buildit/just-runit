@@ -4,6 +4,15 @@
 
 ### Added
 
+- **just-bashit is now just-runit, and `jrx` is the runner's name**
+    (just-bashit#308). The package, the module (`src/just_runit`), the
+    repository and the docs site move; `jrx` is installed beside `jbx`
+    (get-jb.sh, get-jb.ps1's profile block, the Python entry points), with
+    a `jrx` shell function like `jbx`'s. What existing callers use keeps
+    working: `jbx`, the `just-bashit:` namespace (it resolves as
+    `just-runit:`), and the `jb-*` entry points. On-disk names stay, such
+    as `~/.config/just-bashit` and `%LOCALAPPDATA%\just-bashit`: moving a
+    user's files needs a migration, not a rename.
 - **setup-system reads a machine file** (just-runit#2): a `bootstrap.toml`
     whose `[tools.setup-system]` holds the steps, skip, ssh key name and sshd
     settings, with git defaults under `[tools.setup-system.git]` and extra

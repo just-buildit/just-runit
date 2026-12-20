@@ -294,7 +294,7 @@ _write_deps_toml() {
 @test '[tools.setup-system].steps restricts the default step set' {
 	cat >bootstrap.toml <<-'EOF'
 		[tools.setup-system]
-		source = "just-bashit:setup-system"
+		source = "just-runit:setup-system"
 		steps = ["shell", "git"]
 	EOF
 	run setup-system.sh -n
@@ -507,7 +507,7 @@ ssh-keygen removal is not reproducible under MSYS2"
 		ln -sf "$(command -v "${cmd}")" "${stub}/${cmd}"
 	done
 	run env PATH="${stub}" \
-		bash "${PROJECT_ROOT}/src/just_bashit/setup-system.sh" -s ssh
+		bash "${PROJECT_ROOT}/src/just_runit/setup-system.sh" -s ssh
 	assert_success
 	assert_output --partial "skipping"
 }
@@ -647,7 +647,7 @@ _stub_gh_state() { # auth_rc [needs_scope] [has_key] -> stub dir, printed
 		>"${d}/ssh-keygen"
 	chmod +x "${d}/ssh-keygen"
 	run _tty env PATH="${d}:${PATH}" HOSTNAME=fakebox \
-		"${PROJECT_ROOT}/src/just_bashit/setup-system.sh" -s ssh
+		"${PROJECT_ROOT}/src/just_runit/setup-system.sh" -s ssh
 	assert_success
 	assert_output --partial "signing in to GitHub"
 	assert_output --partial "added ${HOME}/.ssh/fakebox.pub to GitHub as 'fakebox'"
@@ -676,9 +676,9 @@ _stub_gh_state() { # auth_rc [needs_scope] [has_key] -> stub dir, printed
 	msys* | cygwin*) skip "native Windows: the suite runs on the real Windows" ;;
 	*) ;;
 	esac
-	run bash -c ". '${PROJECT_ROOT}/src/just_bashit/windows.sh'; win-exe cmd.exe"
+	run bash -c ". '${PROJECT_ROOT}/src/just_runit/windows.sh'; win-exe cmd.exe"
 	assert_failure
-	run bash -c ". '${PROJECT_ROOT}/src/just_bashit/windows.sh'; win-home"
+	run bash -c ". '${PROJECT_ROOT}/src/just_runit/windows.sh'; win-home"
 	assert_failure
 }
 
@@ -874,7 +874,7 @@ _path_without() {
 	run setup-system.sh -s shell
 	assert_success
 	assert_output --partial "open a new shell, or run: exec bash -l"
-	assert_output --partial "(.bashrc now sources just-bashit)"
+	assert_output --partial "(.bashrc now sources just-runit)"
 	# Everything is in place now: a second run has nothing to reload.
 	run setup-system.sh -s shell
 	assert_success
@@ -900,7 +900,7 @@ _path_without() {
 # ---------------------------------------------------------------------------
 _baseline_toml() {
 	sed -n "/^read -r -d '' _BASELINE_TOML/,/^EOF/p" \
-		"${PROJECT_ROOT}/src/just_bashit/setup-system.sh" | sed '1d;$d;s/^\t//'
+		"${PROJECT_ROOT}/src/just_runit/setup-system.sh" | sed '1d;$d;s/^\t//'
 }
 
 # _expected_rows SECTION -- `cmd NAME` / `vs ID` per package, by the rule the
@@ -908,7 +908,7 @@ _baseline_toml() {
 # unless it has a table of its own.
 _expected_rows() {
 	# shellcheck disable=SC1091
-	source "${PROJECT_ROOT}/src/just_bashit/toml.sh"
+	source "${PROJECT_ROOT}/src/just_runit/toml.sh"
 	local toml name v n
 	toml="$(_baseline_toml)"
 	while IFS= read -r name; do
@@ -937,7 +937,7 @@ _expected_rows() {
 # missing forever.
 @test 'every baseline package has a report row it can probe for' {
 	# shellcheck disable=SC1091
-	source "${PROJECT_ROOT}/src/just_bashit/toml.sh"
+	source "${PROJECT_ROOT}/src/just_runit/toml.sh"
 	local toml hdr sec name bad=""
 	toml="$(_baseline_toml)"
 	while IFS= read -r hdr; do
@@ -983,7 +983,7 @@ _winget_report_stubs() {
 	printf '#!/bin/bash\nexit 0\n' >"${BATS_TEST_TMPDIR}/winget"
 	chmod +x "${BATS_TEST_TMPDIR}/winget"
 	export JB_WINGET="${BATS_TEST_TMPDIR}/winget"
-	REPORT_PATH="${stubs}:${PROJECT_ROOT}/src/just_bashit:${BATS_FILE_TMPDIR}/bin-without"
+	REPORT_PATH="${stubs}:${PROJECT_ROOT}/src/just_runit:${BATS_FILE_TMPDIR}/bin-without"
 	export JB_REGISTRY_PATH=""
 }
 
@@ -1024,7 +1024,7 @@ _registry_tool() {
 
 # The `jbx` function's half of the handshake: setup-system writes the marker
 # only when the function asked (JB_CALLER_APPLIES=1), never on a dry run,
-# and names just-bashit's own files plus ~/.local/bin.
+# and names just-runit's own files plus ~/.local/bin.
 @test 'a run through the jbx function leaves it a marker, and says so' {
 	JB_CALLER_APPLIES=1 run setup-system.sh -s shell
 	assert_success
@@ -1050,7 +1050,7 @@ _registry_tool() {
 @test 'the shell step installs jbx-shell.sh beside bashrc.sh' {
 	run setup-system.sh -s shell
 	assert_success
-	cmp -s "${PROJECT_ROOT}/src/just_bashit/jbx-shell.sh" \
+	cmp -s "${PROJECT_ROOT}/src/just_runit/jbx-shell.sh" \
 		"${XDG_CONFIG_HOME}/just-bashit/jbx-shell.sh"
 }
 
@@ -1060,12 +1060,12 @@ _registry_tool() {
 	local stubs="${BATS_TEST_TMPDIR}/jbxbin"
 	mkdir -p "${stubs}"
 	printf '#!/bin/bash\nshift\nexec bash "%s" "$@"\n' \
-		"${PROJECT_ROOT}/src/just_bashit/setup-system.sh" >"${stubs}/jbx"
+		"${PROJECT_ROOT}/src/just_runit/setup-system.sh" >"${stubs}/jbx"
 	chmod +x "${stubs}/jbx"
 	# Interactive (-i), as a user's shell is: bashrc.sh returns at once in a
 	# non-interactive one, as a bashrc should. --norc: only what jbx sources.
 	run bash --norc -i -c "PATH=\"${stubs}:\${PATH}\"
-		. \"${PROJECT_ROOT}/src/just_bashit/jbx-shell.sh\"
+		. \"${PROJECT_ROOT}/src/just_runit/jbx-shell.sh\"
 		jbx setup-system -s shell >/dev/null
 		echo \"profile=\${JB_PROFILE:-unset} bashrc=\${JB_BASHRC:-unset}\""
 	assert_success
@@ -1077,7 +1077,7 @@ _registry_tool() {
 # toolchain is gone from the msys2 baseline, and pwsh joins winget's.
 _baseline_section() {
 	sed -n "/^\t\[baseline\.$1\]/,/^\t\[/p" \
-		"${PROJECT_ROOT}/src/just_bashit/setup-system.sh" | grep 'packages'
+		"${PROJECT_ROOT}/src/just_runit/setup-system.sh" | grep 'packages'
 }
 
 # MSYS2's section has no compiler now, so an MSYS2 host (Windows uname,
@@ -1098,7 +1098,7 @@ _win_pkg_stubs() {
 	chmod +x "${d}/winget"
 	# No pacman anywhere on PATH -- arch keeps a real one in /usr/bin.
 	bin="$(_bin_without pacman)"
-	PATH="${d}:${PROJECT_ROOT}/src/just_bashit:${bin}" JB_UNAME_S=MINGW64_NT-10.0 \
+	PATH="${d}:${PROJECT_ROOT}/src/just_runit:${bin}" JB_UNAME_S=MINGW64_NT-10.0 \
 		run setup-system.sh -n -s deps
 	assert_success
 	refute_output --partial "native Windows toolchain (winget)"
@@ -1233,7 +1233,7 @@ _win_pkg_stubs() {
 # read from install-deps' own dispatch, so adding a manager there without a
 # baseline here fails this test rather than needing someone to remember.
 @test 'baseline covers every package manager install-deps supports' {
-	local src="${BATS_TEST_DIRNAME}/../src/just_bashit"
+	local src="${BATS_TEST_DIRNAME}/../src/just_runit"
 	local managers baseline m pkgs
 	managers=$(sed -n '/^_do_install()/,/^}/p' "${src}/install-deps.sh" |
 		sed -n 's/^\t\([a-z0-9]*\))$/\1/p')
@@ -1440,7 +1440,7 @@ _write_key() {
 # URL, which is the drift worth catching.
 _ps_ver() {
 	sed -n 's/^_PS_VER="\(.*\)"$/\1/p' \
-		"${PROJECT_ROOT}/src/just_bashit/setup-system.sh"
+		"${PROJECT_ROOT}/src/just_runit/setup-system.sh"
 }
 
 @test 'pwsh step derives the x64 tarball on x86_64' {
@@ -1927,7 +1927,7 @@ _sshd_stubs() {
 	assert_output --partial "sshd:    ok (keys from github.com/octocat.keys)"
 	assert [ -r "${WINTEMP}/jb-windows-sshd/windows-sshd.ps1" ]
 	# The pin is setup-system's own, so the two platforms cannot drift.
-	pin=$(sed -n 's/^_PS_VER="\(.*\)"$/\1/p' "${PROJECT_ROOT}/src/just_bashit/setup-system.sh")
+	pin=$(sed -n 's/^_PS_VER="\(.*\)"$/\1/p' "${PROJECT_ROOT}/src/just_runit/setup-system.sh")
 	run cat "${CALLS}"
 	assert_output --partial "'windows-sshd.ps1') -GitHubUser 'octocat' -PwshVersion '${pin}' -RemoteAddress '100.64.0.0/10'"
 	# powershell.exe gets one script path and no command string to quote.
@@ -2020,13 +2020,13 @@ C:\\Users\\tester\\AppData\\Local\\Temp\\jb-windows-sshd\\launch.ps1"
 	# libraries it knew about. The mirror holds every library setup-system
 	# loads -- read from its own `for _lib in` line, not restated here, so a
 	# library added there (jbx-shell.sh) is in the mirror too.
-	cp "${PROJECT_ROOT}"/src/just_bashit/{setup-system,toml,file}.sh "${old}/"
+	cp "${PROJECT_ROOT}"/src/just_runit/{setup-system,toml,file}.sh "${old}/"
 	local libs lib
 	libs="$(sed -n 's/^for _lib in \(.*\); do$/\1/p' \
-		"${PROJECT_ROOT}/src/just_bashit/setup-system.sh")"
+		"${PROJECT_ROOT}/src/just_runit/setup-system.sh")"
 	[[ -n ${libs} ]]
 	for lib in ${libs}; do
-		cp "${PROJECT_ROOT}/src/just_bashit/${lib}" "${mirror}/"
+		cp "${PROJECT_ROOT}/src/just_runit/${lib}" "${mirror}/"
 	done
 	JB_JBS_BASE="file://${mirror}" run bash "${old}/setup-system.sh" -n -s git
 	assert_success
@@ -2873,15 +2873,15 @@ _mac_stubs() {
 	# A root runner needs no prefix, and gets none.
 	if [[ $(id -u) -ne 0 ]]; then
 		assert_line "sudo systemsetup -setremotelogin on"
-		assert_line --regexp "^sudo install -m 0644 .* ${MAC}/sshd_config.d/050-just-bashit.conf$"
+		assert_line --regexp "^sudo install -m 0644 .* ${MAC}/sshd_config.d/050-just-runit.conf$"
 		assert_line "sudo ${MAC}/bin/sshd -t"
 	fi
-	run cat "${MAC}/sshd_config.d/050-just-bashit.conf"
+	run cat "${MAC}/sshd_config.d/050-just-runit.conf"
 	assert_line 'PasswordAuthentication no'
 	assert_line 'KbdInteractiveAuthentication no'
 	# Sorts before macOS's own drop-in: sshd keeps the first value it reads.
 	run ls "${MAC}/sshd_config.d"
-	assert_line --index 0 '050-just-bashit.conf'
+	assert_line --index 0 '050-just-runit.conf'
 	run setup-system.sh -s sshd --github-user octo
 	assert_success
 	assert_output --partial "github.com/octo.keys: 0 added"
@@ -2910,7 +2910,7 @@ _mac_stubs() {
 	assert_output --partial "not a public key, skipped"
 	assert_output --partial "github.com/octo.keys: 0 added"
 	assert_output --partial "password login left on"
-	refute [ -e "${MAC}/sshd_config.d/050-just-bashit.conf" ]
+	refute [ -e "${MAC}/sshd_config.d/050-just-runit.conf" ]
 }
 
 @test 'macos sshd: an authorized_keys of blanks and comments is no key' {
@@ -2920,7 +2920,7 @@ _mac_stubs() {
 	run setup-system.sh -s sshd
 	assert_success
 	assert_output --partial "password login left on"
-	refute [ -e "${MAC}/sshd_config.d/050-just-bashit.conf" ]
+	refute [ -e "${MAC}/sshd_config.d/050-just-runit.conf" ]
 }
 
 @test 'macos sshd: each added key is named by its fingerprint' {
@@ -2936,7 +2936,7 @@ _mac_stubs() {
 	run setup-system.sh -s sshd
 	assert_success
 	assert_output --partial "password login left on"
-	refute [ -e "${MAC}/sshd_config.d/050-just-bashit.conf" ]
+	refute [ -e "${MAC}/sshd_config.d/050-just-runit.conf" ]
 }
 
 @test 'macos sshd: Remote Login that stays off is a failure naming the switch' {
@@ -2945,7 +2945,7 @@ _mac_stubs() {
 	assert_success
 	assert_output --partial "System Settings > General > Sharing > Remote Login"
 	assert_output --partial "sshd:    failed (Remote Login still off)"
-	refute [ -e "${MAC}/sshd_config.d/050-just-bashit.conf" ]
+	refute [ -e "${MAC}/sshd_config.d/050-just-runit.conf" ]
 }
 
 @test 'macos sshd: a drop-in that cannot be written fails the step, not the run' {
@@ -2956,7 +2956,7 @@ _mac_stubs() {
 	JB_SSHD_CONFIG_D="${MAC}/notadir/sshd_config.d" \
 		run setup-system.sh -s sshd,git --github-user octo
 	assert_success
-	assert_output --partial "sshd:    failed (could not write ${MAC}/notadir/sshd_config.d/050-just-bashit.conf)"
+	assert_output --partial "sshd:    failed (could not write ${MAC}/notadir/sshd_config.d/050-just-runit.conf)"
 	# The run went on to the next step.
 	assert_output --partial "git:     "
 }
@@ -2966,7 +2966,7 @@ _mac_stubs() {
 	MAC_SSHD_RC=255 run setup-system.sh -s sshd --github-user octo
 	assert_success
 	assert_output --partial "sshd:    failed (sshd -t rejected the drop-in)"
-	refute [ -e "${MAC}/sshd_config.d/050-just-bashit.conf" ]
+	refute [ -e "${MAC}/sshd_config.d/050-just-runit.conf" ]
 }
 
 @test 'macos sshd: a dry run changes nothing and says --sshd-allow is Windows-only' {
@@ -3124,7 +3124,7 @@ _mac_stubs() {
 	before="$(cat "${HOME}/.ssh/config")"
 	run setup-system.sh -s ssh
 	assert_success
-	assert_output --partial "unpaired just-bashit marker"
+	assert_output --partial "unpaired just-runit marker"
 	assert_equal "$(cat "${HOME}/.ssh/config")" "${before}"
 }
 
@@ -3138,7 +3138,7 @@ _mac_stubs() {
 	before="$(cat "${HOME}/.ssh/config")"
 	run setup-system.sh -s ssh
 	assert_success
-	assert_output --partial "unpaired just-bashit marker"
+	assert_output --partial "unpaired just-runit marker"
 	assert_equal "$(cat "${HOME}/.ssh/config")" "${before}"
 }
 
@@ -3486,9 +3486,9 @@ _plan() {
 # side's declaration is read straight out of its source.
 @test 'machine file: setup-system.sh and setup-system.ps1 declare the same keys' {
 	local sh ps
-	sh="$(sed -n '/^_MACHINE_KEYS=(/,/^)/p' "${PROJECT_ROOT}/src/just_bashit/setup-system.sh" |
+	sh="$(sed -n '/^_MACHINE_KEYS=(/,/^)/p' "${PROJECT_ROOT}/src/just_runit/setup-system.sh" |
 		sed -n 's/^[[:space:]]*"\(.*\)"$/\1/p')"
-	ps="$(sed -n '/^\$MachineKeys = @(/,/^)/p' "${PROJECT_ROOT}/src/just_bashit/setup-system.ps1" |
+	ps="$(sed -n '/^\$MachineKeys = @(/,/^)/p' "${PROJECT_ROOT}/src/just_runit/setup-system.ps1" |
 		sed -n "s/^[[:space:]]*'\(.*\)'\$/\1/p")"
 	assert [ -n "${sh}" ]
 	assert_equal "${ps}" "${sh}"
@@ -3496,8 +3496,8 @@ _plan() {
 
 @test 'toml.sh and toml.ps1 know the same package managers' {
 	local sh ps
-	sh="$(sed -n 's/^TOML_KNOWN_PMS=(\(.*\))$/\1/p' "${PROJECT_ROOT}/src/just_bashit/toml.sh")"
-	ps="$(sed -n "s/^\$script:JbTomlKnownPms = @(\(.*\))\$/\1/p" "${PROJECT_ROOT}/src/just_bashit/toml.ps1" | tr -d "',")"
+	sh="$(sed -n 's/^TOML_KNOWN_PMS=(\(.*\))$/\1/p' "${PROJECT_ROOT}/src/just_runit/toml.sh")"
+	ps="$(sed -n "s/^\$script:JbTomlKnownPms = @(\(.*\))\$/\1/p" "${PROJECT_ROOT}/src/just_runit/toml.ps1" | tr -d "',")"
 	assert [ -n "${sh}" ]
 	assert_equal "${ps}" "${sh}"
 }

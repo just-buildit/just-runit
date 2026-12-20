@@ -1,6 +1,6 @@
 # network
 
-Source: `src/just_bashit/network.sh`
+Source: `src/just_runit/network.sh`
 
 Network connectivity testing. Depends on `format.sh`, `environment.sh` and
 `pkg.sh` (for the TLS options every curl call passes).
@@ -14,7 +14,7 @@ Test internet connectivity by probing URLs with `curl`, `wget`, and/or `ping`
 timeout.
 
 ```bash
-. just-bashit/src/just_bashit/network.sh
+. just-runit/src/just_runit/network.sh
 
 # Silent check — returns 0/1
 test-internet-access && echo "online" || echo "offline"

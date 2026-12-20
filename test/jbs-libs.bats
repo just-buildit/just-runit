@@ -11,13 +11,13 @@ _common_setup
 
 _jbs_libs() {
 	awk '/^_JBS_LIBS=\(/ { on = 1; next } on && /^\)/ { exit } on' \
-		"${PROJECT_ROOT}/src/just_bashit/just-runit" | tr -s ' \t' '\n' | sed '/^$/d'
+		"${PROJECT_ROOT}/src/just_runit/just-runit" | tr -s ' \t' '\n' | sed '/^$/d'
 }
 
 _sourced_libs() {
 	# shellcheck disable=SC2016  # the literal text a script writes, not an expansion
 	grep -ho 'source "${_SCRIPT_DIR}/[A-Za-z0-9_-]*\.sh"' \
-		"${PROJECT_ROOT}"/src/just_bashit/*.sh |
+		"${PROJECT_ROOT}"/src/just_runit/*.sh |
 		sed 's|.*/\(.*\)\.sh"|\1|' | sort -u
 }
 

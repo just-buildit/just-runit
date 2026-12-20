@@ -25,7 +25,7 @@ _runner_as() { # $1 = name to invoke it under; rest = args
 	shift
 	local dir="${BATS_TEST_TMPDIR}/as_${name}"
 	mkdir -p "${dir}"
-	cp "${JB_SRC_DIR:-${BATS_TEST_DIRNAME}/../src/just_bashit}/just-runit" \
+	cp "${JB_SRC_DIR:-${BATS_TEST_DIRNAME}/../src/just_runit}/just-runit" \
 		"${dir}/${name}"
 	chmod +x "${dir}/${name}"
 	"${dir}/${name}" "$@"
@@ -71,15 +71,20 @@ _runner_as() { # $1 = name to invoke it under; rest = args
 # subcommands -- failed resolving with no word about -h.
 # ---------------------------------------------------------------------------
 
-@test 'jbx -h shows its usage once; just-runit run -h shows the jbx spelling too' {
-	run _runner_as jbx -h
-	assert_success
-	run grep -c 'jbx \[OPTIONS\] SPEC' <<<"${output}"
-	assert_output 1
+# jrx is the runner's name and jbx its old one (just-bashit#308): each
+# shows its own usage line once, and `just-runit run -h` shows jrx's.
+@test 'jrx and jbx -h show their usage once; just-runit run -h shows the jrx spelling too' {
+	local name
+	for name in jrx jbx; do
+		run _runner_as "${name}" -h
+		assert_success
+		run grep -c "${name} \\[OPTIONS\\] SPEC" <<<"${output}"
+		assert_output 1
+	done
 	run just-runit run -h
 	assert_success
 	assert_line --index 0 'Usage: just-runit run [OPTIONS] SPEC [FUNCTION [ARGS...]]'
-	assert_line --index 1 '   or: jbx [OPTIONS] SPEC [FUNCTION [ARGS...]]'
+	assert_line --index 1 '   or: jrx [OPTIONS] SPEC [FUNCTION [ARGS...]]'
 }
 
 @test 'jbx --help is -h' {

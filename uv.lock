@@ -362,7 +362,7 @@ wheels = [
 ]
 
 [[package]]
-name = "just-bashit"
+name = "just-runit"
 version = "0.17.2"
 source = { editable = "." }
 

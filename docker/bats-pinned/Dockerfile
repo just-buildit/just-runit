@@ -10,8 +10,8 @@
 # FROM scratch: there is nothing to run. fetch-bats.sh only creates a
 # container of it and copies the trees out.
 FROM scratch
-LABEL org.opencontainers.image.source="https://github.com/just-buildit/just-bashit"
-LABEL org.opencontainers.image.description="Pinned bats-core, bats-support and bats-assert for just-bashit's fetch-bats.sh fallback"
+LABEL org.opencontainers.image.source="https://github.com/just-buildit/just-runit"
+LABEL org.opencontainers.image.description="Pinned bats-core, bats-support and bats-assert for just-runit's fetch-bats.sh fallback"
 LABEL org.opencontainers.image.licenses="MIT"
 COPY bats-core /bats-core
 COPY bats-support /bats-support

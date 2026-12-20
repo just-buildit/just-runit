@@ -14,7 +14,7 @@ _common_setup
 # in both PowerShell editions.
 setup() {
 	command -v pwsh >/dev/null 2>&1 || skip "pwsh not installed (setup-system -s pwsh)"
-	PS1_FILE="${PROJECT_ROOT}/src/just_bashit/windows-folders.ps1"
+	PS1_FILE="${PROJECT_ROOT}/src/just_runit/windows-folders.ps1"
 	TMP="${BATS_TEST_TMPDIR}"
 	if command -v cygpath >/dev/null 2>&1; then
 		PS1_FILE="$(cygpath -w "${PS1_FILE}")"

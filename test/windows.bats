@@ -6,7 +6,7 @@ _common_setup
 # the way a WSL shell reached over ssh sees the machine.
 setup() {
 	# shellcheck source=/dev/null
-	source "${PROJECT_ROOT}/src/just_bashit/windows.sh"
+	source "${PROJECT_ROOT}/src/just_runit/windows.sh"
 	ROOT="${BATS_TEST_TMPDIR}/c"
 	mkdir -p "${ROOT}/Windows/System32/WindowsPowerShell/v1.0" \
 		"${ROOT}/Program Files/PowerShell/7"
@@ -139,7 +139,7 @@ _strict() {
 		source "$1"
 		win-admin-channel
 	EOF
-	bash "${BATS_TEST_TMPDIR}/strict.sh" "${PROJECT_ROOT}/src/just_bashit/windows.sh"
+	bash "${BATS_TEST_TMPDIR}/strict.sh" "${PROJECT_ROOT}/src/just_runit/windows.sh"
 }
 
 @test 'win-admin-channel: a gateway that does not answer falls back to the tailnet address' {
@@ -271,7 +271,7 @@ _ps_stub() {
 	# instrumentation reads BASH_SOURCE -- unset in a -c string under -u.
 	cat >"${BATS_TEST_TMPDIR}/caller.sh" <<-EOF
 		set -euo pipefail
-		. '${PROJECT_ROOT}/src/just_bashit/windows.sh'
+		. '${PROJECT_ROOT}/src/just_runit/windows.sh'
 		printf '%s ' "\${WIN_SSH_OPTS[@]}"
 	EOF
 	HOME="${BATS_TEST_TMPDIR}/home" PATH="${BATS_TEST_TMPDIR}/nohost:${PATH}" \
