@@ -11,118 +11,134 @@
 
 <!-- END FRONMATTER - BEGIN USER CONTENT -->
 
-# just-bashit
+# just-runit
 
-**One curl. Any machine. Your shell.**
+**The commands you look up and have to re-type on every machine.**
 
-Turns a bare Windows, Linux or macOS box into a dev box, taking only the
-parts you choose. **Native Windows is first-class**: PowerShell 5.1 or 7 and
-nothing else, no bash. Get `jbx`, then read the plan before anything changes:
+Setting it up, getting new projects running, managing secrets securely —
+done reliably and repeatably, on any platform: Windows (native PowerShell,
+no bash), Linux, macOS and WSL.
 
-**Windows (native)**
+**Windows**
 
 ```powershell
-irm https://just-buildit.github.io/get-jb.ps1 | iex   # jbx, as a PowerShell function
-jbx setup-system -DryRun                              # the plan, no changes
-jbx setup-system                                      # take the lot
-jbx setup-system -Steps ssh,git                       # or just these
+irm https://just-buildit.github.io/get-jb.ps1 | iex
 ```
 
-**Linux, macOS and WSL** (only `bash` and `curl` needed)
+**Linux, macOS, WSL** (only `bash` and `curl` needed)
 
 ```bash
-. <(curl -sSL https://just-buildit.github.io/get-jb.sh)   # jbx, in this shell
-jbx setup-system --dry-run                                # the plan, no changes
-jbx setup-system                   # everything below
-jbx setup-system -s shell,ssh,git  # only these
-jbx setup-system -x claude,pwsh    # all but these
+. <(curl -sSL https://just-buildit.github.io/get-jb.sh)
 ```
 
-macOS verification status: [#272](https://github.com/just-buildit/just-bashit/issues/272).
+That gives you `jbx`. Everything below is one `jbx` command away.
 
-| Step     | What you get                                                                |
-| -------- | --------------------------------------------------------------------------- |
-| `deps`   | compiler, make, cmake, git, curl, ssh, gpg, age                             |
-| `shell`  | bash config, a source line in `~/.bashrc` and `~/.profile`                  |
-| `ssh`    | permissions fixed; a user key named for this machine, only if you have none |
-| `git`    | defaults only where you haven't set one                                     |
-| `tools`  | uv, plus pre-commit hooks in a repo that has them                           |
-| `pwsh`   | PowerShell 7 + PSScriptAnalyzer                                             |
-| `claude` | Claude Code                                                                 |
+## Set up a machine
 
-`certs` and `sshd` run only when you name them; on native Windows `sshd`
-and `folders` run by default.
-[Every step in full](https://just-buildit.github.io/just-bashit/setup-system/) ·
+A fresh box to a working one: packages, compiler, shell config, ssh key, git
+defaults, uv, PowerShell, Claude Code. Read the plan first; take all of it or
+only the parts you name.
+
+```bash
+jbx setup-system --dry-run          # the plan; nothing changes
+jbx setup-system                    # all of it
+jbx setup-system -s shell,ssh,git   # only these
+```
+
+On Windows it is the same command with PowerShell flags
+(`jbx setup-system -DryRun`, `-Steps ssh,git`).
+[Every step](https://just-buildit.github.io/just-bashit/setup-system/) ·
 [Setting up a new machine](https://just-buildit.github.io/just-bashit/guides/new-machine/)
 
-shellcheck-clean, shfmt-formatted, and 500+ bats tests on Debian, Arch,
-Fedora, Alpine and macOS, plus a native PowerShell suite on Windows (pwsh 7
-and Windows PowerShell 5.1), for every change.
+## Get a project running
 
-**[Documentation](https://just-buildit.github.io/just-bashit/)**
+A repo declares what it needs before its own tooling can run — system
+packages, and the tools it fetches — in one
+[`bootstrap.toml`](https://just-buildit.github.io/just-bashit/bootstrap-toml/).
+One command installs it, with whichever package manager the machine has
+(apt, pacman, dnf, apk, brew, winget):
 
-## Install
+```bash
+cd my-project
+jbx install-deps -n   # what it would install
+jbx install-deps      # install it
+```
 
-The commands above are the install. On Windows, `get-jb.ps1` installs a
-native `jbx` (PowerShell 7 is added with winget if the machine only has
-Windows PowerShell 5.1); on Linux, macOS and WSL it is `get-jb.sh`.
+Then ask the repo how to run its own commands, instead of copying them from
+its README into yours (Linux, macOS, WSL):
 
-Or as a Python tool:
+```bash
+jbx make-run mk-var -C ~/doppler DOCS_BUILD_CMD   # what the Makefile says
+jbx make-run mk-run -C ~/doppler docs             # run it, whatever it is
+```
+
+## Manage secrets securely
+
+A token in a plaintext file, or exported from a shell profile to every
+process, is one `cat` from leaking. `jbx secret` keeps it encrypted (gpg,
+age or systemd-creds; on Windows also DPAPI, no key file at all) and hands
+it to the one command that needs it:
+
+```bash
+jbx secret set GH_TOKEN                               # typed at a no-echo prompt
+jbx secret run GH_TOKEN=GITHUB_TOKEN -- gh auth status
+jbx secret list                                       # names, never values
+```
+
+[All of `secret`](https://just-buildit.github.io/just-bashit/just-runit/#just-runit-secret)
+
+## Reliably and repeatably
+
+- **Plans before changes.** `setup-system --dry-run` and
+    `install-deps -n` print exactly what would happen.
+- **Only what is missing.** A git setting you already have, an ssh key you
+    already own, a package already installed: left alone. Run it again on the
+    same machine and nothing changes.
+- **The same everywhere.** One `bootstrap.toml`, one command, whichever OS
+    and package manager.
+- **Pinned and checked.** A script can be pinned to a tag
+    (`gh:user/repo/tool.sh@v2.1.0`) and verified by hash before it runs
+    (`-k sha256:…`).
+- **Tested.** shellcheck-clean, shfmt-formatted, 900+ bats tests on
+    Debian, Arch, Fedora, Alpine and macOS, and a native PowerShell suite on
+    Windows (pwsh 7 and Windows PowerShell 5.1), on every change. macOS
+    verification status:
+    [#272](https://github.com/just-buildit/just-bashit/issues/272).
+
+## Under the hood: every command is a script
+
+`jbx` fetches a script by name or URL, runs it (or one function in it), and
+keeps nothing on `PATH` — `uvx`, for scripts. That is why your own scripts
+work exactly like the built-in ones:
+
+```bash
+jbx https://example.com/tool.sh setup         # any URL
+jbx gh:user/repo/tool.sh@v2.1.0 setup         # a file in a repo, at a tag
+just-runit ns add work https://work.example/scripts
+jbx work:deploy                               # your own namespace
+```
+
+> **You are responsible for what you run.** `jbx` executes the code at the
+> URL you give it, with no review or sandbox. Inspect a script before you
+> run it.
+
+[How `jbx` works](https://just-buildit.github.io/just-bashit/just-runit/)
+
+## Install as a Python tool
 
 ```bash
 uv tool install just-bashit   # or: pip install just-bashit
 ```
 
-That puts `jb`, `jbx` (ephemeral runner — fetch a script, call a function,
-discard) and `jb-inspect` on `PATH`.
+puts `jb`, `jbx` and `jb-inspect` on `PATH`. Nothing needs installing to
+*use* a script: `jbx` fetches on demand.
 
-Nothing needs installing to *use* a script. `jbx` fetches on demand:
+## Build your own
 
-```bash
-jbx install-deps                              # install this repo's packages
-jbx make-run mk-var -C ~/doppler DOCS_BUILD_CMD
-```
-
-## Getting Started
-
-A release package contains shell libraries along with script and function
-templates for developing your own tools.
-
-```
-just-bashit
-    +--README.md
-    +--src/just_bashit/
-    |   +-- datetime.sh
-    |   +-- environment.sh
-    :   :
-    |   +-- function-template.sh
-    |   +-- script-template
-    +--test-results/
-```
-
-Some libraries depend on others so it's best to use the whole package and source whatever you need, for example:
-
-```bash
-. just-bashit/src/just_bashit/datetime.sh # contains iso-8601-basic()
-iso-8601-basic -d '10:32 AM EDT Jan 5 1982'
-19820105T143200Z
-```
-
-## Ask a repo what its commands are
-
-`make-run` resolves a repository's targets and command variables from that
-repository's own `Makefile`, so nothing downstream has to carry a second copy
-of a command that will drift from it:
-
-```bash
-jbx make-run mk-var -C ~/doppler DOCS_BUILD_CMD
-# uv run --group docs zensical build --clean --strict
-
-jbx make-run mk-run -C ~/doppler docs   # run it, whatever it is
-```
-
-An **undefined** variable is an error, never an empty string — see
-[the docs](https://just-buildit.github.io/just-bashit/libraries/make-run/).
+The shell libraries the commands are built from (`datetime`, `logging`,
+`pkg`, `toml`, `make-run`, …) and templates for new scripts are documented
+under [Libraries](https://just-buildit.github.io/just-bashit/) and
+[Templates](https://just-buildit.github.io/just-bashit/templates/).
 
 ## Authors
 

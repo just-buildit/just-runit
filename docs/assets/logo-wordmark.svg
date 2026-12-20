@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 398 80" width="398" height="80">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 376 80" width="376" height="80">
 
   <!-- Background -->
-  <rect width="398" height="80" rx="16" fill="#46484d"/>
+  <rect width="376" height="80" rx="16" fill="#46484d"/>
 
   <!-- Traffic light dots -->
   <circle cx="22" cy="26" r="6" fill="#ff5f57"/>
@@ -20,17 +20,17 @@
     fill="#f59e0b"
   >$</text>
 
-  <!-- just-bashit wordmark -->
+  <!-- just-runit wordmark -->
   <text
     x="124" y="53"
     font-family="'Courier New', Courier, monospace"
     font-size="36"
     font-weight="bold"
   >
-    <tspan fill="#ffffff">just-</tspan><tspan fill="#f59e0b">bashit</tspan>
+    <tspan fill="#ffffff">just-</tspan><tspan fill="#f59e0b">runit</tspan>
   </text>
 
   <!-- Cursor -->
-  <rect x="368" y="22" width="14" height="32" rx="2" fill="#f59e0b" opacity="0.85"/>
+  <rect x="346" y="22" width="14" height="32" rx="2" fill="#f59e0b" opacity="0.85"/>
 
 </svg>
