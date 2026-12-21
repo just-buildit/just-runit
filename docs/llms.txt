@@ -1,13 +1,28 @@
 # just-runit
 
-> just-runit turns a bare Windows, Linux or macOS machine into a dev box in
-> one command. Native Windows is PowerShell (no bash needed); Linux, macOS and
-> WSL use shfmt-conformant, bats-tested, shellcheck-linted bash libraries,
-> tools and templates.
+> The commands you look up and re-type on every machine: first-time setup,
+> managing secrets, onboarding projects, and running any script — done reliably
+> and repeatably on any platform. Native Windows uses PowerShell (no bash
+> needed); Linux, macOS, and WSL use shellcheck-linted, shfmt-formatted,
+> bats-tested bash tools, libraries, and templates.
 
 ## Documentation
 
 - Documentation home: https://just-buildit.github.io/just-runit/
+- Getting Started: https://just-buildit.github.io/just-runit/getting-started/
+- Setting up a new machine: https://just-buildit.github.io/just-runit/guides/new-machine/
+- Windows and WSL: https://just-buildit.github.io/just-runit/windows/
+
+## CLI Tools
+
+- just-runit (`jrx` runner, namespaces, cache, encrypted `secret`): https://just-buildit.github.io/just-runit/just-runit/
+- `bootstrap.toml` manifest: https://just-buildit.github.io/just-runit/bootstrap-toml/
+- `install-deps`: https://just-buildit.github.io/just-runit/install-deps/
+- `setup-system`: https://just-buildit.github.io/just-runit/setup-system/
+- `ssh-to-windows`: https://just-buildit.github.io/just-runit/ssh-to-windows/
+- `runner-host`: https://just-buildit.github.io/just-runit/runner-host/
+- `inspect`: https://just-buildit.github.io/just-runit/inspect/
+- Templates: https://just-buildit.github.io/just-runit/templates/
 
 ## Source
 

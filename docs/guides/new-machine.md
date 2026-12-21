@@ -30,7 +30,7 @@ ______________________________________________________________________
 === "Linux, macOS and WSL"
 
     ```bash
-    . <(curl -sSL https://just-buildit.github.io/get-jb.sh)   # get jb + jrx
+    . <(curl -sSL https://just-buildit.github.io/get-jb.sh)   # get just-runit + jrx
     jrx setup-system --dry-run                                # read the plan
     jrx setup-system                                          # run it
     exec bash -l                                              # apply it
@@ -99,7 +99,7 @@ ______________________________________________________________________
 
 ______________________________________________________________________
 
-## Step 1 — get `jb` and `jrx`
+## Step 1 — get `just-runit` and `jrx`
 
 === "Windows (native)"
 
@@ -155,7 +155,7 @@ ______________________________________________________________________
 The Linux and macOS plan reads like this; the Windows one lists the same
 steps with winget in place of the system package manager.
 
-```
+```text
 just-runit setup-system
 dry run — nothing will be changed
 
@@ -258,7 +258,7 @@ ______________________________________________________________________
 
 ## What changed on disk (Linux, macOS and WSL)
 
-```
+```text
 ~/.config/just-bashit/
     bashrc.sh      interactive settings — readline, history, aliases, prompt
     profile.sh     environment — PATH, EDITOR, ssh-agent

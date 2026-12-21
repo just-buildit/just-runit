@@ -88,7 +88,7 @@ Every function accepts `-h`:
 iso-8601-basic -h
 ```
 
-```
+```text
 Usage: iso-8601-basic [-d DATE] [-m|u|n]
 
   Basic-Format ISO 8601 Timestamp.

@@ -4,24 +4,48 @@ hide:
   - title
 ---
 
-<p class="jb-wordmark"><img src="assets/logo-wordmark.svg" alt="just-runit"></p>
+<p class="jb-wordmark">
+  <span class="jb-wordmark-badge" role="img" aria-label="just-runit">
+    <span class="jb-wm-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+    <span class="jb-wm-divider" aria-hidden="true"></span>
+    <span class="jb-wm-cmd" aria-hidden="true">
+      <svg class="jb-wm-prompt" viewBox="0 0 12 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2 2.5L9.5 8L2 13.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"/></svg>
+      <span class="jb-wm-text"><span class="jb-wm-just">just-</span><span class="jb-wm-runit">runit</span></span>
+      <span class="jb-wm-cursor"></span>
+    </span>
+  </span>
+</p>
 
-<p class="jb-tagline">The commands you look up and have to re-type on every machine.</p>
+[![CI](https://github.com/just-buildit/just-runit/actions/workflows/ci.yml/badge.svg)](https://github.com/just-buildit/just-runit/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/endpoint?url=https://just-buildit.github.io/just-runit/coverage-badge.json)](https://just-buildit.github.io/just-runit/coverage/)
+[![shellcheck](https://img.shields.io/badge/shellcheck-enabled-brightgreen)](https://www.shellcheck.net/)
+[![shfmt](https://img.shields.io/badge/shfmt-conformant-blue)](https://github.com/mvdan/sh#shfmt)
+[![bats](https://img.shields.io/badge/tested%20with-bats-brightgreen)](https://just-buildit.github.io/just-runit/test-report/)
+[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](https://github.com/pre-commit/pre-commit)
+[![GitHub release](https://img.shields.io/github/v/release/just-buildit/just-runit)](https://github.com/just-buildit/just-runit/releases)
+{: .jb-badges }
 
-<p class="jb-lede">Setting it up, getting new projects running, managing
-secrets securely — done reliably and repeatably, on any platform.</p>
+<hr class="jb-rule">
 
-=== "Windows (native)"
+<div class="jb-hero">
+  <p class="jb-kicker">The commands you look up and re-type on every machine</p>
+  <p class="jb-headline">first-time setup <span class="jb-sep" aria-hidden="true">&middot;</span> managing secrets <span class="jb-sep" aria-hidden="true">&middot;</span> onboarding projects <span class="jb-sep" aria-hidden="true">&middot;</span> ...</p>
+  <p class="jb-payoff">All done reliably and repeatably, on any platform.</p>
+</div>
 
-    ```powershell
-    irm https://just-buildit.github.io/get-jb.ps1 | iex   # jrx, as a PowerShell function
-    ```
+!!! jb-quickstart "Quickstart — get it"
 
-=== "Linux, macOS, WSL"
+    === "Windows (native)"
 
-    ```bash
-    . <(curl -sSL https://just-buildit.github.io/get-jb.sh)   # jrx, in this shell
-    ```
+        ```powershell
+        irm https://just-buildit.github.io/get-jb.ps1 | iex   # jrx, in this shell
+        ```
+
+    === "Linux, macOS, WSL"
+
+        ```bash
+        . <(curl -sSL https://just-buildit.github.io/get-jb.sh)   # jrx, in this shell
+        ```
 
 <div class="jb-cards">
   <div class="jb-card">
@@ -45,17 +69,15 @@ secrets securely — done reliably and repeatably, on any platform.</p>
     never exported to every process.</p>
     <a href="just-runit/#just-runit-secret">secret &rarr;</a>
   </div>
+  <div class="jb-card">
+    <h3>Run any script</h3>
+    <p>Fetch a script by name, URL or <code>gh:</code> shorthand, run it or
+    one function in it, and leave nothing on <code>PATH</code> — like
+    <a href="https://docs.astral.sh/uv/guides/tools/"><code>uvx</code></a>,
+    for scripts. Pin by tag, verify by hash, and add your own namespaces.</p>
+    <a href="just-runit/">jrx &rarr;</a>
+  </div>
 </div>
-
-[![CI](https://github.com/just-buildit/just-runit/actions/workflows/ci.yml/badge.svg)](https://github.com/just-buildit/just-runit/actions/workflows/ci.yml)
-[![Coverage](https://img.shields.io/endpoint?url=https://just-buildit.github.io/just-runit/coverage-badge.json)](https://just-buildit.github.io/just-runit/coverage/)
-[![shellcheck](https://img.shields.io/badge/shellcheck-enabled-brightgreen)](https://www.shellcheck.net/)
-[![shfmt](https://img.shields.io/badge/shfmt-conformant-blue)](https://github.com/mvdan/sh#shfmt)
-[![bats](https://img.shields.io/badge/tested%20with-bats-brightgreen)](https://github.com/bats-core/bats-core)
-[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](https://github.com/pre-commit/pre-commit)
-[![GitHub release](https://img.shields.io/github/v/release/just-buildit/just-runit)](https://github.com/just-buildit/just-runit/releases)
-
-[Coverage Report](https://just-buildit.github.io/just-runit/coverage/) · [Test Report](https://just-buildit.github.io/just-runit/test-report/)
 
 ## Set up a machine
 
@@ -116,11 +138,21 @@ jrx make-run mk-run -C ~/doppler docs
 
 ## Manage secrets securely
 
-```bash
-jrx secret set GH_TOKEN                                # typed at a no-echo prompt
-jrx secret run GH_TOKEN=GITHUB_TOKEN -- gh auth status # in that command only
-jrx secret list                                        # names, never values
-```
+=== "Windows (native)"
+
+    ```powershell
+    jrx secret set GH_TOKEN                                  # typed at a no-echo prompt
+    jrx secret run GH_TOKEN=GITHUB_TOKEN -Exec gh auth status # in that command only
+    jrx secret list                                          # names, never values
+    ```
+
+=== "Linux, macOS, WSL"
+
+    ```bash
+    just-runit secret set GH_TOKEN                                # typed at a no-echo prompt
+    just-runit secret run GH_TOKEN=GITHUB_TOKEN -- gh auth status # in that command only
+    just-runit secret list                                        # names, never values
+    ```
 
 Backends, the store and its config: [`secret`](just-runit.md#just-runit-secret).
 
@@ -137,23 +169,28 @@ Backends, the store and its config: [`secret`](just-runit.md#just-runit-secret).
 ## Under the hood: every command is a script
 
 [`jrx`](just-runit.md) fetches a script by name or URL, runs it or one
-function in it, and keeps nothing on `PATH`: `uvx`, for scripts. Your own
+function in it, and keeps nothing on `PATH` — like
+[`uvx`](https://docs.astral.sh/uv/guides/tools/), for scripts. Your own
 scripts and namespaces work exactly like the built-in ones.
 
 ## CLI Tools
 
 | Tool                                | Purpose                                                           |
 | ----------------------------------- | ----------------------------------------------------------------- |
-| [bootstrap.toml](bootstrap-toml.md) | The manifest — system packages and fetched tools                  |
 | [just-runit](just-runit.md)         | Ephemeral runner — fetch a script, call a function, discard       |
+| [bootstrap.toml](bootstrap-toml.md) | The manifest — system packages and fetched tools                  |
 | [install-deps](install-deps.md)     | Install packages declared in a `bootstrap.toml`                   |
 | [setup-system](setup-system.md)     | Take a fresh machine to a working one — packages, shell, ssh, git |
+| [ssh-to-windows](ssh-to-windows.md) | Publish WSL2 ssh keys to Windows with Windows OpenSSH NTFS ACLs   |
+| [runner-host](runner-host.md)       | Host ephemeral GitHub Actions macOS runners in throwaway Tart VMs |
 | [inspect](inspect.md)               | Snapshot installed package versions into a `.versions` file       |
 
 ## Guides
 
 - [Setting up a new machine](guides/new-machine.md) — bare OS to a working
     shell, what lands on disk, and how to check it worked
+- [Windows and WSL](windows.md) — how native Windows PowerShell and WSL fit
+    together, and which tools belong on each side
 
 ## Platform Support
 
@@ -189,6 +226,7 @@ iso-8601-basic
 | [environment](libraries/environment.md) | `set-bashrc` `unset-bashrc` `check-command-exists`      |
 | [file](libraries/file.md)               | `add-line` `remove-line` `add-contents`                 |
 | [format](libraries/format.md)           | `trim-from` `color-echo`                                |
+| [jbx-shell](libraries/jbx-shell.md)     | `jrx` `jb_reload_marker`                                |
 | [logging](libraries/logging.md)         | `log` `log-wait`                                        |
 | [make-run](libraries/make-run.md)       | `mk-var` `mk-vars` `mk-run` `mk-has` `mk-origin`        |
 | [match](libraries/match.md)             | `is-number`                                             |
@@ -196,6 +234,7 @@ iso-8601-basic
 | [path](libraries/path.md)               | `get-scriptpath` `set-scriptpath`                       |
 | [pkg](libraries/pkg.md)                 | `get-pkg-mgr` `get-pkg-version`                         |
 | [toml](libraries/toml.md)               | `toml_get` `toml_discover_groups` `toml_discover_tools` |
+| [windows](libraries/windows.md)         | `win-exe` `win-admin-channel` `win-elevated`            |
 
 ### Templates
 
