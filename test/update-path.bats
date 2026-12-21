@@ -82,7 +82,7 @@ setup() {
 	printf 'path /other\n' >"${m}"
 	JB_RELOAD_MARKER="${m}" run bash "${UP}"
 	assert_success
-	assert_line 'update-path: this shell: jbx puts ~/.local/bin on PATH when this exits'
+	assert_line 'update-path: this shell: jrx puts ~/.local/bin on PATH when this exits'
 	run cat "${m}"
 	assert_output "path /other
 path ${HOME}/.local/bin"

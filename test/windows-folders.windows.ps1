@@ -127,7 +127,7 @@ try {
     $env:JB_ONEDRIVE_PROCESS = (Get-Process -Id $PID).ProcessName
     $out = Invoke-FolderScript
     $out | ForEach-Object { Write-Information "    | $_" }
-    Assert-That (@($out | Where-Object { $_ -like 'result: skipped (Documents on OneDrive: OneDrive is running; jbx in the local profile; PowerShell loads it once Documents is local)' }).Count -eq 1) 'with OneDrive running it reports the local profile'
+    Assert-That (@($out | Where-Object { $_ -like 'result: skipped (Documents on OneDrive: OneDrive is running; jrx in the local profile; PowerShell loads it once Documents is local)' }).Count -eq 1) 'with OneDrive running it reports the local profile'
     Assert-That ((Get-Item -LiteralPath $key).GetValue('Personal', $null, 'DoNotExpandEnvironmentNames') -eq '%USERPROFILE%\OneDrive\Documents') 'Personal is left on OneDrive'
     Assert-That (Test-Path -LiteralPath (Join-Path $od 'a.txt')) 'nothing moved'
     $odProf = Get-Content -Raw -LiteralPath (Join-Path $od 'WindowsPowerShell\profile.ps1')

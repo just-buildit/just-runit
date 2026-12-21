@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Environment variables are `JRX_*`; the `JB_*` names still work** (#14).
+    Every `JB_` setting has a `JRX_` name (`JRX_CACHE_TTL`, `JRX_NO_VERIFY`,
+    `JRX_SECRETS_DIR`, `JRX_RUNNER_*`, ...), read first in bash and
+    PowerShell alike. The old name is read, silently, when the new one is
+    unset. Where one component hands a value to another (the shell function's
+    reload marker, `--no-verify` into a nested run), both names are set, so a
+    copy from before the rename keeps working. runner-host writes `JRX_RUNNER_*`
+    keys into its launchd plist; a plist with `JB_RUNNER_*` keys is still read.
+- **Help and messages say `jrx`, not `jbx`.** Every command's `-h`, bash and
+    PowerShell, names `jrx` and `JRX_` variables.
+
+### Deprecated
+
+- **The `JB_*` environment variable names.** They will be removed in a future
+    release, announced here first.
+
+Lint gates (`scripts/jrx_env_check.py`, `test/jrx-names.bats`) fail on a
+`JB_` read with no `JRX_` first, on a `JB_` name in the docs, and on `jbx` or
+`JB_` in any command's help output.
+
 ## [0.20.0] - 2026-12-21
 
 ### Fixed

@@ -362,12 +362,12 @@ EOF
 source line. The full table is in the
 [reference](../setup-system.md#opt-outs); the ones people reach for:
 
-| Variable            | Effect                                               |
-| ------------------- | ---------------------------------------------------- |
-| `JB_PROMPT_GIT=0`   | Prompt without the git branch — for very large repos |
-| `JB_SAFE_ALIASES=0` | No interactive `rm`/`cp`/`mv` guards                 |
-| `JB_SSH_AUTOADD=0`  | Start an agent, but do not load keys into it         |
-| `JB_PROMPT=0`       | Keep your own `PS1`                                  |
+| Variable             | Effect                                               |
+| -------------------- | ---------------------------------------------------- |
+| `JRX_PROMPT_GIT=0`   | Prompt without the git branch — for very large repos |
+| `JRX_SAFE_ALIASES=0` | No interactive `rm`/`cp`/`mv` guards                 |
+| `JRX_SSH_AUTOADD=0`  | Start an agent, but do not load keys into it         |
+| `JRX_PROMPT=0`       | Keep your own `PS1`                                  |
 
 **Move the install** with `--prefix DIR` if `~/.config` is not where you want
 it.
@@ -454,15 +454,15 @@ The table is for the bash configuration. On native Windows, run
 `jrx setup-system -DryRun -Steps <step>` to see what one step would do; each
 step's summary line says what happened or why it did not.
 
-| Symptom                                | Cause                                                 | Fix                                                                                                                  |
-| -------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Nothing changed                        | The shell you ran it in had already read its rc files | `exec bash -l`                                                                                                       |
-| <kbd>↑</kbd> still walks history       | Something sourced *after* our line rebinds the arrows | `bind -q history-search-backward` shows the current binding; move the source line later in `~/.bashrc`               |
-| Passphrase asked in every new terminal | The agent is not persisting                           | `echo $SSH_AUTH_SOCK` in two terminals — if it differs, something else is setting it; `JB_SSH_AGENT=0` to stand down |
-| Prompt is slow                         | `git diff` on a very large repo                       | `JB_PROMPT_GIT=0`                                                                                                    |
-| `[x1]` instead of `[✗1]`               | Locale is not UTF-8                                   | Intentional — the mark degrades rather than producing mojibake                                                       |
-| `ssh host CMD` can't find a tool       | That shell reads no rc file                           | `ssh host -t bash -lc '…'`                                                                                           |
-| Login is slower than it was            | `ssh-add` is prompting, or a slow drop-in             | `JB_SSH_AUTOADD=0` to test; then bisect `bashrc.d/`                                                                  |
+| Symptom                                | Cause                                                 | Fix                                                                                                                   |
+| -------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Nothing changed                        | The shell you ran it in had already read its rc files | `exec bash -l`                                                                                                        |
+| <kbd>↑</kbd> still walks history       | Something sourced *after* our line rebinds the arrows | `bind -q history-search-backward` shows the current binding; move the source line later in `~/.bashrc`                |
+| Passphrase asked in every new terminal | The agent is not persisting                           | `echo $SSH_AUTH_SOCK` in two terminals — if it differs, something else is setting it; `JRX_SSH_AGENT=0` to stand down |
+| Prompt is slow                         | `git diff` on a very large repo                       | `JRX_PROMPT_GIT=0`                                                                                                    |
+| `[x1]` instead of `[✗1]`               | Locale is not UTF-8                                   | Intentional — the mark degrades rather than producing mojibake                                                        |
+| `ssh host CMD` can't find a tool       | That shell reads no rc file                           | `ssh host -t bash -lc '…'`                                                                                            |
+| Login is slower than it was            | `ssh-add` is prompting, or a slow drop-in             | `JRX_SSH_AUTOADD=0` to test; then bisect `bashrc.d/`                                                                  |
 
 ______________________________________________________________________
 

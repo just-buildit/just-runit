@@ -22,14 +22,14 @@ So each job gets a fresh VM:
 
 1. `image` clones a Cirrus Labs macOS base image, pinned by digest, and
     installs a pinned actions/runner (checked against its SHA-256) and the
-    `JB_RUNNER_BREW` packages. It saves the result as `jb-base`.
+    `JRX_RUNNER_BREW` packages. It saves the result as `jb-base`.
 1. `run`, which the LaunchDaemon runs, loops: it mints a registration
     token, clones `jb-base`, boots the clone headless, registers an
     `--ephemeral` runner in it, runs exactly one job, and deletes the VM.
     A failed job still deletes its VM. VMs left behind by a crash or reboot
     are deleted when `run` starts.
 
-Two VMs run at once by default (`JB_RUNNER_VMS`), each with 4 cores and 6 GB.
+Two VMs run at once by default (`JRX_RUNNER_VMS`), each with 4 cores and 6 GB.
 Apple's licence allows two macOS VMs per Mac, so `run` refuses more than 2.
 Two VMs leave a 10-core, 16 GB Mac about 2 cores and 4 GB of its own.
 
@@ -40,14 +40,14 @@ deletes its VM and deregisters its runner.
 
 ### One Mac, two orgs
 
-Each slot can serve a different org. `JB_RUNNER_ORGS` lists them in slot
+Each slot can serve a different org. `JRX_RUNNER_ORGS` lists them in slot
 order, so this gives slot 1 to just-buildit and slot 2 to doppler-dsp:
 
 ```sh
-JB_RUNNER_ORGS=just-buildit,doppler-dsp runner-host.sh install
+JRX_RUNNER_ORGS=just-buildit,doppler-dsp runner-host.sh install
 ```
 
-One org (the default, `JB_RUNNER_ORG`) serves every slot. Two orgs need two
+One org (the default, `JRX_RUNNER_ORG`) serves every slot. Two orgs need two
 slots, one each, since the two-VM limit still holds. The slot's org decides
 its registration token, where its runner registers, and where it is
 deregistered. `status` lists each org's runners, and `uninstall` and the
@@ -63,13 +63,13 @@ is the org, with the Organization permission **Self-hosted runners: Read and
 write**. A fine-grained token has one resource owner, so a second org needs a
 token of its own.
 
-| org                            | token file (mode 600)                   |
-| ------------------------------ | --------------------------------------- |
-| `JB_RUNNER_ORG` (just-buildit) | `~/.config/jb-runner/token`             |
-| any other, e.g. doppler-dsp    | `~/.config/jb-runner/token.doppler-dsp` |
+| org                             | token file (mode 600)                   |
+| ------------------------------- | --------------------------------------- |
+| `JRX_RUNNER_ORG` (just-buildit) | `~/.config/jb-runner/token`             |
+| any other, e.g. doppler-dsp     | `~/.config/jb-runner/token.doppler-dsp` |
 
-`token.<org>` sits beside `JB_RUNNER_TOKEN_FILE`, and wins for
-`JB_RUNNER_ORG` too when it exists. Another org never falls back to the
+`token.<org>` sits beside `JRX_RUNNER_TOKEN_FILE`, and wins for
+`JRX_RUNNER_ORG` too when it exists. Another org never falls back to the
 plain `token`: that would send one org's token to another's API. `run` and
 `install` check every org's token first, and refuse a missing one, one
 another account can read, one owned by another user, or a symlink.
@@ -105,16 +105,16 @@ VM on 2026-11-08 (Tart 2.41.1, Softnet 0.24.1):
 
 Tart's default network NATs the VM through this Mac, so a job could reach
 everything the Mac can. So every VM boots with `--net-softnet-block` over
-the RFC 1918 ranges and 100.64.0.0/10 (`JB_RUNNER_NET_BLOCK`). Softnet already
+the RFC 1918 ranges and 100.64.0.0/10 (`JRX_RUNNER_NET_BLOCK`). Softnet already
 drops other non-global IPv4. Blocking the private ranges also closes the
 gateway, which is this Mac and picks a fresh private subnet each boot. That
 gateway would otherwise answer DNS, so `image` sets the VM's resolvers to
-`JB_RUNNER_DNS` (1.1.1.1, 8.8.8.8). The host has no IPv6, and a VM gets no
+`JRX_RUNNER_DNS` (1.1.1.1, 8.8.8.8). The host has no IPv6, and a VM gets no
 IPv6 route.
 
 Softnet needs root to create the VM's network, so it is installed setuid root.
 It drops privileges after setup. Tart runs whichever `softnet` is first on its
-PATH, so `run` puts `JB_RUNNER_SOFTNET` (`/usr/local/bin/softnet`) first. A
+PATH, so `run` puts `JRX_RUNNER_SOFTNET` (`/usr/local/bin/softnet`) first. A
 `softnet` someone drops in `~/.local/bin` is never used. `run` and `image`
 refuse to start, rather than fall back to the open network, unless that file:
 
@@ -140,7 +140,7 @@ the configuration you tested. Run `install` as the runner's user, not under
 VM and runner names carry the host's short name and the slot
 (`jb-job-<host>-s1-<time>`), so
 two Macs registering to one org never replace each other's runners. `run` and
-`image` take a lock (`JB_RUNNER_LOCK`), so a manual `run --once` cannot sweep
+`image` take a lock (`JRX_RUNNER_LOCK`), so a manual `run --once` cannot sweep
 the daemon's live VM, and `image` cannot replace the image under a clone. A
 lock left by a killed process, or by one from before a reboot, is taken over.
 
@@ -148,7 +148,7 @@ Each job puts `~/.local/bin` first in the runner's `.path`, after `config.sh`
 writes it.
 Nothing else is baked in for CI: workflows install uv and Python with their
 usual setup actions, into the runner's tool cache.
-`JB_RUNNER_VERSION` and `JB_RUNNER_SHA256` pin actions/runner. Runners are
+`JRX_RUNNER_VERSION` and `JRX_RUNNER_SHA256` pin actions/runner. Runners are
 registered with `--disableupdate`, and GitHub stops sending jobs to a runner
 more than 30 days behind the latest release. So re-pin and re-run `image` at
 least monthly.

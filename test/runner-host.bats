@@ -315,13 +315,13 @@ _org_b_token() {
 		run runner-host.sh install
 	assert_success
 	local plist="${BATS_TEST_TMPDIR}/daemon.plist"
-	run grep -F '<key>JB_RUNNER_LABELS</key><string>self-hosted,macOS,ARM64</string>' "${plist}"
+	run grep -F '<key>JRX_RUNNER_LABELS</key><string>self-hosted,macOS,ARM64</string>' "${plist}"
 	assert_success
-	run grep -F '<key>JB_RUNNER_IMAGE</key><string>a&amp;b</string>' "${plist}"
+	run grep -F '<key>JRX_RUNNER_IMAGE</key><string>a&amp;b</string>' "${plist}"
 	assert_success
-	run grep -F '<key>JB_RUNNER_ORGS</key><string>org-a,org-b</string>' "${plist}"
+	run grep -F '<key>JRX_RUNNER_ORGS</key><string>org-a,org-b</string>' "${plist}"
 	assert_success
-	run grep -F '<key>JB_RUNNER_HOST_TAG</key><string>testhost</string>' "${plist}"
+	run grep -F '<key>JRX_RUNNER_HOST_TAG</key><string>testhost</string>' "${plist}"
 	assert_success
 	if command -v plutil >/dev/null 2>&1; then
 		run plutil -lint "${plist}"
@@ -416,7 +416,7 @@ _org_b_token() {
 	ln -s token.real "${JB_RUNNER_TOKEN_FILE}"
 	run runner-host.sh run --once
 	assert_failure
-	assert_output --partial 'is a symlink; point JB_RUNNER_TOKEN_FILE at the file itself'
+	assert_output --partial 'is a symlink; point JRX_RUNNER_TOKEN_FILE at the file itself'
 }
 
 @test 'lock: a pid from an earlier boot is not a live holder' {

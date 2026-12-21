@@ -98,6 +98,10 @@ Remove-Item Env:JB_WINGET
 $fakeWinget = Join-Path $root 'fake-winget.exe'
 Set-Content -LiteralPath $fakeWinget -Value 'x'
 $script:ranInstaller = 0
+$env:JRX_WINGET = $fakeWinget
+$env:JB_WINGET = Join-Path $root 'old-winget.exe'
+Check 'JRX_WINGET is read ahead of JB_WINGET (#14)' ((Get-JbWinget) -eq $fakeWinget)
+Remove-Item Env:JRX_WINGET
 $env:JB_WINGET = $fakeWinget
 $r = Install-JbWinget -Installer { $script:ranInstaller++ }
 Check 'Install-JbWinget: a machine that has winget is left alone' ($r -eq $fakeWinget -and $script:ranInstaller -eq 0)

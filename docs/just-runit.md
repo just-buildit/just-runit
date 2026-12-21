@@ -28,6 +28,13 @@ jrx https://example.com/tools/setup.sh
     `just-bashit:` namespace, but both will be removed in a future release.
     Write `jrx` and `just-runit:` in new scripts, docs, and CI.
 
+!!! warning "`JB_*` environment variables are now `JRX_*`"
+
+    Every `JB_` setting has a `JRX_` name: `JRX_CACHE_TTL`, `JRX_NO_VERIFY`,
+    `JRX_SECRETS_DIR` and the rest. The old `JB_*` names are still read,
+    silently, when the `JRX_*` one is unset, and will be removed in a future
+    release, announced in the changelog first.
+
 ______________________________________________________________________
 
 ## Getting just-runit
@@ -70,7 +77,7 @@ Windows to your user `Path`.
 To force reinstall even when already at the current version:
 
 ```bash
-JB_REINSTALL=1 . <(curl -sSL https://just-buildit.github.io/get-jb.sh)
+JRX_REINSTALL=1 . <(curl -sSL https://just-buildit.github.io/get-jb.sh)
 ```
 
 ### update-path
@@ -134,8 +141,8 @@ bash, no uv. `get-jb.ps1` runs in Windows PowerShell 5.1 and PowerShell 7 and:
     be had either, a warning with the exact command, and `get-jb.ps1` still
     finishes.
 1. Downloads `just-runit.ps1`, the native runner, to
-    `%LOCALAPPDATA%\just-bashit` (`JB_RUNNER_DIR`), from the same mirror the
-    scripts come from (`JB_JBS_BASE`). The file is written beside itself and
+    `%LOCALAPPDATA%\just-bashit` (`JRX_RUNNER_DIR`), from the same mirror the
+    scripts come from (`JRX_JBS_BASE`). The file is written beside itself and
     moved into place, so a failed download never replaces a working runner.
 1. Writes `jrx`, `just-runit`, and deprecated `jbx` **functions** into a marked
     block of your profile, each one line calling the runner, and defines them in
@@ -147,7 +154,7 @@ bash, no uv. `get-jb.ps1` runs in Windows PowerShell 5.1 and PowerShell 7 and:
 The block goes in the `CurrentUserAllHosts` profile of **both** editions —
 `Documents\WindowsPowerShell\profile.ps1` and `Documents\PowerShell\profile.ps1`
 — since they read different files and `setup-system` installs PowerShell 7 on a
-machine that has only 5.1. `JB_PS_PROFILE` names the file to use instead, or
+machine that has only 5.1. `JRX_PS_PROFILE` names the file to use instead, or
 several separated like `PATH` (`;` on Windows).
 
 Your own profile lines are never rewritten. A profile that is not valid UTF-8
@@ -187,7 +194,7 @@ jrx https://example.org/tools/x.ps1 -Flag  # a URL ending in .ps1
 - The script runs as a **child** `pwsh -NoProfile`, never in your session, so
     it cannot change your variables or location. What it must hand back (a
     directory for your `PATH`) goes through the reload marker
-    (`JB_RELOAD_MARKER`): the script appends `path DIR`, and the runner applies it
+    (`JRX_RELOAD_MARKER`): the script appends `path DIR`, and the runner applies it
     to your session when the script exits.
 - Arguments arrive as typed, spaces and `*` included, when `jrx` runs in
     PowerShell 7. From Windows PowerShell 5.1 the hop to `pwsh` uses 5.1's
@@ -198,9 +205,9 @@ jrx https://example.org/tools/x.ps1 -Flag  # a URL ending in .ps1
 - The exit status is `$LASTEXITCODE`. The runner never ends your session.
 - A script's siblings are fetched with it: every `Join-Path $PSScriptRoot 'x.ps1'` in the text (`setup-system.ps1` reads `toml.ps1` and `pkg.ps1`) is
     downloaded beside it. Only plain names are followed; a reference with a path in it is ignored (not fetched, not an error).
-- The cache is `%LOCALAPPDATA%\just-runit\jbs` (`JB_CACHE_DIR`), one directory
+- The cache is `%LOCALAPPDATA%\just-runit\jbs` (`JRX_CACHE_DIR`), one directory
     per origin so a URL's `tool.ps1` is never served as the mirror's. It is
-    refetched after a day (`JB_CACHE_TTL`, seconds), with `--refresh` (`-r` or
+    refetched after a day (`JRX_CACHE_TTL`, seconds), with `--refresh` (`-r` or
     `-Refresh`) before the spec, or cleared with `jrx cache clear`. A failed
     refetch runs the cached copy and says so. `jrx --version` (`-V`) and
     `jrx --help` (`-h`) work as you expect.
@@ -434,7 +441,7 @@ inspects traffic. On a box that does not trust that CA, every jrx download
 fails with a certificate error. `--no-verify` makes jrx's own downloads skip
 the check, as `curl --insecure` does. That covers the script, the
 `aliases.toml` lookup, the just-runit co-fetch bundle, the probe that
-resolves a bare name, and the nested uv install (`JB_NO_VERIFY=1` carries
+resolves a bare name, and the nested uv install (`JRX_NO_VERIFY=1` carries
 it to [`install-uv`](libraries/pkg.md#install-uv)'s download). It prints a warning on
 every run.
 
@@ -807,8 +814,8 @@ just-runit secret list
 The commands are the bash tool's: `set`, `get`, `run`, `list`, `rm`,
 `migrate` and `rekey`, with GNU-style options (`--backend`, `--show`,
 `--to`) or PowerShell's (`-Backend`, `-Show`, `-To`). The store is
-`%LOCALAPPDATA%\jb\secrets` (`JB_SECRETS_DIR`), the config
-`%APPDATA%\jb\secrets\recipients` (`JB_SECRETS_CONFIG`), in the bash
+`%LOCALAPPDATA%\jb\secrets` (`JRX_SECRETS_DIR`), the config
+`%APPDATA%\jb\secrets\recipients` (`JRX_SECRETS_CONFIG`), in the bash
 format, with `~\` for your profile.
 
 **Backends.** Three, and the extension is the backend:

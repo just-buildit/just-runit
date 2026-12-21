@@ -1028,7 +1028,7 @@ _registry_tool() {
 @test 'a run through the jbx function leaves it a marker, and says so' {
 	JB_CALLER_APPLIES=1 run setup-system.sh -s shell
 	assert_success
-	assert_output --partial "jbx applies this to your shell when setup-system exits:"
+	assert_output --partial "jrx applies this to your shell when setup-system exits:"
 	refute_output --partial "open a new shell"
 	local m="${XDG_STATE_HOME:-${HOME}/.local/state}/just-bashit/reload"
 	assert [ -f "${m}" ]
@@ -1593,7 +1593,7 @@ EOF
 		setup-system.sh -s gh
 	assert_success
 	assert_output --partial "gh:      ok (2.106.1, ${t}/bin/gh)"
-	assert_output --partial "using JB_GH_SHA256 instead of the pinned digest"
+	assert_output --partial "using JRX_GH_SHA256 instead of the pinned digest"
 	run "${t}/bin/gh" --version
 	assert_output --partial "fixture"
 }

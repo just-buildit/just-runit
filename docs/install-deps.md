@@ -574,7 +574,7 @@ install-deps: Microsoft.VisualStudio.BuildTools (setup.exe modify): done, reboot
 ```
 
 On a terminal that line is rewritten in place every second; without one, a
-line is printed every 30 seconds (`JB_VS_PROGRESS_EVERY` changes it). The
+line is printed every 30 seconds (`JRX_VS_PROGRESS_EVERY` changes it). The
 activity is the last package step -- downloading, verifying, installing,
 caching or removing -- that the VS Installer wrote to its main log,
 `%TEMP%\dd_setup_<timestamp>.log`, or failing that, to its captured output.
@@ -642,7 +642,7 @@ A machine that has winget is never touched, and a dry run only says it would.
 Windows Server and LTSC have no Store, and the second route can also fail
 behind a proxy or without the VC++ runtime package; the run then stops with
 the manual route (`Install "App Installer" from the Microsoft Store`), as it
-did before. `JB_WINGET` set at all, even to empty, means a test is steering
+did before. `JRX_WINGET` set at all, even to empty, means a test is steering
 and the real installer is never run.
 
 ______________________________________________________________________

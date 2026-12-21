@@ -7,7 +7,7 @@
 #   install-deps.sh -g runtime,dev deps.toml
 #
 # Remove sections for package managers you don't support.
-# Use jbx install-deps
+# Use jrx install-deps
 
 [runtime.apt]
 packages = [
