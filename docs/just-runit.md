@@ -50,7 +50,7 @@ It also installs `uv` if it is missing (used to run Python scripts) via
 
 For every later shell, it runs [`update-path`](#update-path), which adds
 `~/.local/bin` to `~/.bashrc`, to `~/.zshrc` when zsh is present, and on
-Windows (e.g. Git Bash) to your user `Path`.
+Windows to your user `Path`.
 
 !!! warning "Use at your own risk"
 
@@ -237,8 +237,8 @@ process, then exits:
 - **Bash scripts** are sourced into a subshell, optionally calling `FUNCTION`
     with `ARGS`. The subshell boundary is the isolation — nothing leaks back to
     the calling shell.
-- **Python scripts** run via `uv` with `ARGS` passed directly (`FUNCTION` mode
-    is bash-only).
+- **Python scripts** run via `uv` (installed first if missing), with `ARGS`
+    passed directly (`FUNCTION` mode is bash-only).
 
 Fetched scripts are cached at `${XDG_CACHE_HOME:-$HOME/.cache}/just-runit/` and
 reused on subsequent calls until the TTL expires (default 1 hour).
