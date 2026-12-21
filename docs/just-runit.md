@@ -679,9 +679,9 @@ just-runit cache -h              # show cache subcommand help
 
 ### `just-runit secret`
 
-!!! note "Native Windows has its own: `jrx secret`"
+!!! note "Native Windows: the same command, in PowerShell"
 
-    On native Windows `jrx secret ...` runs `secret.ps1`, a PowerShell 7
+    On native Windows `just-runit secret ...` runs `secret.ps1`, a PowerShell 7
     script with the same commands and the same config format, plus a
     **`dpapi` backend** that needs no key file at all. See
     [Native Windows](#secret-on-native-windows) below; what follows is the
@@ -797,11 +797,11 @@ error, not a skipped line, so a typo cannot leave a recipient out.
 #### `secret` on native Windows
 
 ```powershell
-jrx secret set GH_TOKEN                         # no-echo prompt
-"$token" | jrx secret set GH_TOKEN              # or from the pipeline
-jrx secret run GH_TOKEN=GITHUB_TOKEN -Exec gh auth status
-jrx secret get GH_TOKEN --clip                  # to the clipboard
-jrx secret list
+just-runit secret set GH_TOKEN                  # no-echo prompt
+"$token" | just-runit secret set GH_TOKEN       # or from the pipeline
+just-runit secret run GH_TOKEN=GITHUB_TOKEN -Exec gh auth status
+just-runit secret get GH_TOKEN --clip           # to the clipboard
+just-runit secret list
 ```
 
 The commands are the bash tool's: `set`, `get`, `run`, `list`, `rm`,

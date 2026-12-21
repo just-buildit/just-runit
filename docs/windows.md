@@ -34,7 +34,7 @@ environment as a Developer PowerShell from `msvc-env.ps1` (see
 
 Native `jrx` runs **PowerShell scripts**. It does not run the bash libraries;
 it says so and points at WSL rather than guessing. Encrypted secrets are
-`jrx secret` (`secret.ps1`), with a `dpapi` backend that needs no key file:
+`just-runit secret` (`secret.ps1`), with a `dpapi` backend that needs no key file:
 [`secret` on native Windows](just-runit.md#secret-on-native-windows).
 
 ## WSL
