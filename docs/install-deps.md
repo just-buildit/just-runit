@@ -30,7 +30,7 @@ A legacy `jb.toml` or `jb-deps.toml` in place of `bootstrap.toml` is
 refused; see [bootstrap.toml](bootstrap-toml.md#removed-names).
 
 **Recommended:** put deps directly in `bootstrap.toml` alongside your tool
-declarations — one file covers everything `jb` needs.
+declarations — one file covers everything `just-runit` needs.
 
 ```toml
 # bootstrap.toml

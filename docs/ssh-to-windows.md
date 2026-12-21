@@ -35,7 +35,7 @@ NTFS, where Windows OpenSSH ignores mode bits entirely and reads the ACL.** The
 copied file inherited the user profile's ACL, which grants more than the owner,
 and no chmod sweep can express the fix. Repairing it needs `icacls`.
 
-That is the whole gap. `jb setup-system`'s ssh step hardens `~/.ssh` with
+That is the whole gap. `jrx setup-system`'s ssh step hardens `~/.ssh` with
 `chmod` and says so plainly — it is a documented no-op on Windows files for
 exactly this reason. This tool is the other half.
 

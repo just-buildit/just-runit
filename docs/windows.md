@@ -10,7 +10,7 @@ that happens to share the hardware: it is Linux, and it uses the bash tools.
 PowerShell 5.1 or 7 is all you need to start.
 
 ```powershell
-irm https://just-buildit.github.io/get-jb.ps1 | iex   # jrx, as a PowerShell function
+irm https://just-buildit.github.io/get-jb.ps1 | iex   # jrx, in this shell
 jrx setup-system -DryRun                              # the plan, no changes
 jrx setup-system                                      # do it
 ```

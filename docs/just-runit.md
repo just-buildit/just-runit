@@ -1,14 +1,19 @@
 # just-runit
 
-`just-runit` (alias: `jrx`) is an ephemeral bash tool runner. Fetch a script from a
-URL or namespace, call a function it defines, then discard — no installation, no leftover
-environment pollution. The bash equivalent of `uvx`, for anything reachable over HTTPS.
+`just-runit` (short name: `jrx`) is an ephemeral script runner — like
+[`uvx`](https://docs.astral.sh/uv/guides/tools/), for scripts. Fetch a script
+from a URL or namespace, run it (or a single function it defines), and discard
+it — nothing installed on `PATH`, no leftover environment state. On Linux,
+macOS, and WSL it runs bash and Python scripts; on native Windows it runs
+PowerShell scripts directly, with no bash required.
 
-!!! warning "`jbx` is deprecated: use `jrx`"
+```bash
+jrx just-runit:datetime iso-8601-basic -m
+# 20260522T174523.841Z
 
-    `jbx` is just-runit's old name. It still works, and so does the
-    `just-bashit:` namespace, but both will be removed in a future release.
-    Write `jrx` and `just-runit:` in new scripts, docs and CI.
+jrx gh:user/repo/scripts/deploy.sh@v1.4.0 run --env prod
+jrx https://example.com/tools/setup.sh
+```
 
 !!! danger "You are responsible for what you run"
 
@@ -17,33 +22,35 @@ environment pollution. The bash equivalent of `uvx`, for anything reachable over
     There is no safety guarantee of any kind — that responsibility
     belongs entirely to you. Always inspect a script before running it.
 
-```bash
-jrx just-runit:datetime iso-8601-basic -m
-# 20260522T174523.841Z
-```
+!!! warning "`jbx` is deprecated: use `jrx`"
+
+    `jbx` is just-runit's old name. It still works, and so does the
+    `just-bashit:` namespace, but both will be removed in a future release.
+    Write `jrx` and `just-runit:` in new scripts, docs, and CI.
 
 ______________________________________________________________________
 
 ## Getting just-runit
 
-Source the install script — it downloads `just-runit`, creates `jb`, `jrx`, and
-`just-buildit` symlinks in `~/.local/bin`, and exports the updated `PATH` into your
-current shell immediately (no new terminal needed):
+**Linux, macOS, and WSL:** source the install script — it downloads
+`just-runit` into `~/.local/bin`, symlinks `jrx` (plus deprecated `jbx` for
+compatibility), and exports the updated `PATH` into your current shell
+immediately (no new terminal needed). For native Windows PowerShell, see
+[From PowerShell (Windows)](#from-powershell-windows).
 
 ```bash
 . <(curl -sSL https://just-buildit.github.io/get-jb.sh)
 ```
 
-That's it. `jb` and `jrx` are live in the shell you ran that in.
+That's it. `just-runit` and `jrx` are live in the shell you ran that in.
 
-It also installs `uv` if it is missing, which Python scripts run through.
-It uses [`install-uv`](libraries/pkg.md#install-uv), which installs the
-build for this machine. The directory uv lands in goes on your PATH right
-away. (The native Windows `jrx` from `get-jb.ps1` needs no uv.)
+It also installs `uv` if it is missing (used to run Python scripts) via
+[`install-uv`](libraries/pkg.md#install-uv), placing its directory on your
+`PATH` right away. (Native Windows `jrx` from `get-jb.ps1` needs no `uv`.)
 
-For every later shell it runs [`update-path`](#update-path), which adds
-`~/.local/bin` to `~/.bashrc`, to `~/.zshrc` when you have zsh, and on
-Windows to your user `Path`.
+For every later shell, it runs [`update-path`](#update-path), which adds
+`~/.local/bin` to `~/.bashrc`, to `~/.zshrc` when zsh is present, and on
+Windows (e.g. Git Bash) to your user `Path`.
 
 !!! warning "Use at your own risk"
 
@@ -104,8 +111,8 @@ update-path: Windows user Path: appended C:\Users\me\.local\bin (new windows see
 update-path: this shell: jrx puts ~/.local/bin on PATH when this exits
 ```
 
-Run through the `jrx` function -- [jbx-shell](libraries/jbx-shell.md) in
-bash, and `get-jb.ps1`'s in PowerShell -- the shell you ran it in gets the
+Run through the `jrx` function — [jbx-shell](libraries/jbx-shell.md) in
+bash, and `get-jb.ps1`'s in PowerShell — the shell you ran it in gets the
 directory at once, through the reload marker. The script is
 `update-path.sh`: the bare name `update-path` is the default namespace's
 alias for it, and `jrx just-runit:update-path` names it directly.
@@ -130,10 +137,11 @@ bash, no uv. `get-jb.ps1` runs in Windows PowerShell 5.1 and PowerShell 7 and:
     `%LOCALAPPDATA%\just-bashit` (`JB_RUNNER_DIR`), from the same mirror the
     scripts come from (`JB_JBS_BASE`). The file is written beside itself and
     moved into place, so a failed download never replaces a working runner.
-1. Writes `jrx` and `just-runit` **functions** into a marked block of your
-    profile, each one line calling the runner, and defines them in the current
-    session. Re-running is how you update: the block is rewritten in place, and
-    a block written by the older bash-backed `get-jb.ps1` is replaced by it.
+1. Writes `jrx`, `just-runit`, and deprecated `jbx` **functions** into a marked
+    block of your profile, each one line calling the runner, and defines them in
+    the current session. Re-running is how you update: the block is rewritten in
+    place, and a block written by the older bash-backed `get-jb.ps1` is replaced
+    by it.
 1. Proves it with `just-runit --version`.
 
 The block goes in the `CurrentUserAllHosts` profile of **both** editions —
@@ -192,9 +200,10 @@ jrx https://example.org/tools/x.ps1 -Flag  # a URL ending in .ps1
     downloaded beside it. Only plain names are followed; a reference with a path in it is ignored (not fetched, not an error).
 - The cache is `%LOCALAPPDATA%\just-runit\jbs` (`JB_CACHE_DIR`), one directory
     per origin so a URL's `tool.ps1` is never served as the mirror's. It is
-    refetched after a day (`JB_CACHE_TTL`, seconds), with `--refresh` before the
-    spec, or cleared with `jrx cache clear`. A failed refetch runs the cached
-    copy and says so. `jrx --version` and `jrx --help` work as you expect.
+    refetched after a day (`JB_CACHE_TTL`, seconds), with `--refresh` (`-r` or
+    `-Refresh`) before the spec, or cleared with `jrx cache clear`. A failed
+    refetch runs the cached copy and says so. `jrx --version` (`-V`) and
+    `jrx --help` (`-h`) work as you expect.
 
 **What native `jrx` does not do** (it says so, pointing at WSL, rather than
 guessing): run bash scripts, call a bash library function such as
@@ -217,14 +226,19 @@ at once; otherwise open a new window. `-DryRun` says what it would do.
 
 ## How it works
 
-```
-jb run [OPTIONS] SPEC [FUNCTION [ARGS...]]
-   or: jrx [OPTIONS] SPEC [FUNCTION [ARGS...]]
+```text
+just-runit [run] [OPTIONS] SPEC [FUNCTION [ARGS...]]
+jrx [OPTIONS] SPEC [FUNCTION [ARGS...]]
 ```
 
-`jrx` resolves `SPEC` to a script URL, fetches it, sources it into a subshell,
-optionally calls `FUNCTION` with `ARGS`, then exits. The subshell boundary is
-the isolation — nothing leaks back to the calling shell.
+`jrx` resolves `SPEC` to a script URL, fetches it, runs it in an isolated child
+process, then exits:
+
+- **Bash scripts** are sourced into a subshell, optionally calling `FUNCTION`
+    with `ARGS`. The subshell boundary is the isolation — nothing leaks back to
+    the calling shell.
+- **Python scripts** run via `uv` with `ARGS` passed directly (`FUNCTION` mode
+    is bash-only).
 
 Fetched scripts are cached at `${XDG_CACHE_HOME:-$HOME/.cache}/just-runit/` and
 reused on subsequent calls until the TTL expires (default 1 hour).
@@ -313,7 +327,7 @@ all apply unchanged.
 do for a script. **Pin a REF to pin the whole namespace:** every script it
 serves then comes from that commit.
 
-**A base's REF has no `/` in it** -- a tag, a commit or a branch such as
+**A base's REF has no `/` in it** — a tag, a commit, or a branch such as
 `main`; `ns add` refuses `gh:o/r/scripts@release/1.x`. A `gh:` script SPEC
 takes one (`jrx gh:o/r/t.sh@release/1.x` fetches that branch); a base
 pins such a branch by its commit instead.
@@ -330,7 +344,7 @@ hello = "hello-world.sh"                       # BASE/hello-world.sh
 far   = "https://cdn.example.org/far.sh"       # used as written
 ```
 
-```
+```bash
 just-runit ns add NAME BASE   # register; BASE is stored as the URL it names
 just-runit ns list            # built-ins, then yours
 just-runit ns rm NAME         # remove one of yours
@@ -494,7 +508,7 @@ jrx -n https://example.com/tool.sh run
 **Purge a single entry**
 
 ```bash
-jb cache clear https://raw.githubusercontent.com/just-buildit/just-runit/main/src/just_runit/install-deps.sh
+just-runit cache clear https://raw.githubusercontent.com/just-buildit/just-runit/main/src/just_runit/install-deps.sh
 ```
 
 Or manually — find the hash with `-v` then remove the pair:
@@ -509,13 +523,13 @@ rm ~/.cache/just-runit/1f6227a...{sh,meta}
 **Purge the just-runit bundle** (re-fetched as a unit on next use)
 
 ```bash
-jb cache clear jbs
+just-runit cache clear jbs
 ```
 
 **Purge everything**
 
 ```bash
-jb cache clear
+just-runit cache clear
 ```
 
 ______________________________________________________________________
@@ -601,18 +615,23 @@ ______________________________________________________________________
 
 ## Names
 
-The installer creates two names in `~/.local/bin`:
+On Linux, macOS, and WSL, the installer puts `just-runit` and its symlinks in
+`~/.local/bin` (on native Windows, `get-jb.ps1` defines the same names as
+PowerShell functions in your profile):
 
-| Name         | Type    | Takes subcommands? |
-| ------------ | ------- | ------------------ |
-| `just-runit` | binary  | yes                |
-| `jrx`        | symlink | **no**             |
+| Name         | Type       | Takes subcommands? |
+| ------------ | ---------- | ------------------ |
+| `just-runit` | executable | yes                |
+| `jrx`        | symlink    | **no**             |
+
+(Deprecated `jbx` is also symlinked to `just-runit` with the same no-subcommand
+behavior as `jrx`.)
 
 The difference is deliberate. `just-runit` accepts the subcommands below and
 falls through to the SPEC runner when the first argument is not one of them;
 `jrx` never treats an argument as a subcommand. So a script genuinely named
-`install`, `cache` or `secret` is always reachable as `jrx install` — no SPEC is
-shadowed by a keyword.
+`install`, `cache`, or `secret` is always reachable as `jrx install` — no SPEC
+is shadowed by a keyword.
 
 !!! note "`jb` and `just-buildit` are not runner names"
 
@@ -651,7 +670,7 @@ Add, list and remove [your own namespaces](#your-own-namespaces).
 
 ### `just-runit cache`
 
-```
+```bash
 just-runit cache clear           # remove everything under ~/.cache/just-runit/
 just-runit cache clear jbs       # remove the just-runit co-fetch bundle only
 just-runit cache clear <url>     # remove the entry for one specific URL
@@ -716,10 +735,10 @@ planted in the directory you run from cannot choose the key.
 **The recipients file must be mode 600**, and yours; its directory
 (`~/.config/jb/secrets`) must be yours and not writable by group or world
 (700); an `identity` file must not be readable by them. Each refusal is one
-`error:` line naming the `chmod` that fixes it. An editor running under
-umask 002 -- the default for a login on Debian and Fedora -- creates the
-recipients file as 664, which is refused: `chmod 600` it once. A symlinked
-file (a stow-style dotfile) is judged by the file it points to.
+`error:` line naming the `chmod` that fixes it. An editor running under umask 002 — the default for a
+login on Debian and Fedora — creates the recipients file as 664, which is
+refused: `chmod 600` it once. A symlinked file (a stow-style dotfile) is judged
+by the file it points to.
 
 With no `gpg` line, gpg encrypts to your own key. With no `default_backend`,
 `set` uses gpg when you have a gpg secret key, else `creds` where
@@ -757,7 +776,7 @@ error, not a skipped line, so a typo cannot leave a recipient out.
 
 **What it guarantees:**
 
-- No secret value is ever an argument -- not of `just-runit`, gpg or age. It
+- No secret value is ever an argument — not of `just-runit`, gpg, or age. It
     goes in on stdin and comes out on a pipe.
 - `migrate` and `rekey` replace a file only once the new copy decrypts to
     the same bytes; any failure leaves the original as it was.
@@ -836,12 +855,8 @@ Prints `just-runit vX.Y.Z` and exits.
 
 ### `just-runit help`
 
-````
-
+```bash
 just-runit help
 just-runit -h
-just-runit # bare invocation also prints help
-
+just-runit        # bare invocation also prints help
 ```
-```
-````

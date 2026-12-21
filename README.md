@@ -4,7 +4,7 @@
 [![Coverage](https://img.shields.io/endpoint?url=https://just-buildit.github.io/just-runit/coverage-badge.json)](https://just-buildit.github.io/just-runit/coverage/)
 [![shellcheck](https://img.shields.io/badge/shellcheck-enabled-brightgreen)](https://www.shellcheck.net/)
 [![shfmt](https://img.shields.io/badge/shfmt-conformant-blue)](https://github.com/mvdan/sh#shfmt)
-[![bats](https://img.shields.io/badge/tested%20with-bats-brightgreen)](https://github.com/bats-core/bats-core)
+[![bats](https://img.shields.io/badge/tested%20with-bats-brightgreen)](https://just-buildit.github.io/just-runit/test-report/)
 [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](https://github.com/pre-commit/pre-commit)
 
 [Coverage Report](https://just-buildit.github.io/just-runit/coverage/) · [Test Report](https://just-buildit.github.io/just-runit/test-report/)
@@ -13,11 +13,12 @@
 
 # just-runit
 
-**The commands you look up and have to re-type on every machine.**
+**The commands you look up and re-type on every machine**
 
-Setting it up, getting new projects running, managing secrets securely —
-done reliably and repeatably, on any platform: Windows (native PowerShell,
-no bash), Linux, macOS and WSL.
+first-time setup · managing secrets · onboarding projects · ...
+
+**All done reliably and repeatably, on any platform:** Windows (native
+PowerShell, no bash), Linux, macOS, and WSL.
 
 **Windows**
 
@@ -80,16 +81,18 @@ jrx make-run mk-run -C ~/doppler docs             # run it, whatever it is
 ## Manage secrets securely
 
 A token in a plaintext file, or exported from a shell profile to every
-process, is one `cat` from leaking. `jrx secret` keeps it encrypted (gpg,
-age or systemd-creds; on Windows also DPAPI, no key file at all) and hands
-it to the one command that needs it:
+process, is one `cat` from leaking. `just-runit secret` keeps it encrypted
+(gpg, age, or systemd-creds; on Windows also DPAPI, no key file at all) and
+hands it to the one command that needs it:
 
 ```bash
-jrx secret set GH_TOKEN                               # typed at a no-echo prompt
-jrx secret run GH_TOKEN=GITHUB_TOKEN -- gh auth status
-jrx secret list                                       # names, never values
+just-runit secret set GH_TOKEN                               # typed at a no-echo prompt
+just-runit secret run GH_TOKEN=GITHUB_TOKEN -- gh auth status
+just-runit secret list                                       # names, never values
 ```
 
+On native Windows it is `jrx secret` (with `-Exec` in place of `--`:
+`jrx secret run GH_TOKEN=GITHUB_TOKEN -Exec gh auth status`).
 [All of `secret`](https://just-buildit.github.io/just-runit/just-runit/#just-runit-secret)
 
 ## Reliably and repeatably
@@ -113,8 +116,8 @@ jrx secret list                                       # names, never values
 ## Under the hood: every command is a script
 
 `jrx` fetches a script by name or URL, runs it (or one function in it), and
-keeps nothing on `PATH` — `uvx`, for scripts. That is why your own scripts
-work exactly like the built-in ones:
+keeps nothing on `PATH` — like [`uvx`](https://docs.astral.sh/uv/guides/tools/),
+for scripts. That is why your own scripts work exactly like the built-in ones:
 
 ```bash
 jrx https://example.com/tool.sh setup         # any URL

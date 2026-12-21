@@ -2,92 +2,300 @@ h1#__skip {
   display: none;
 }
 
-/* The header is the brand navy in BOTH themes. Zensical's modern theme does
-   not paint it with the primary colour: .md-header takes the page's own
-   translucent background and text colour, so it was white-and-black in the
-   light theme and navy-blue in the dark one, and the gray icon on it seemed
-   to change while the wordmark on the page did not. Set on the header
-   itself, it is one look in both. */
+/* The header stays dark in BOTH themes so the chrome and navbar icon keep one
+   consistent look. Scope light-on-dark tokens to it so .md-search__button
+   (text, icon, Ctrl+K pill) stays legible in light mode too. */
 .md-header {
-  background-color: #1a3050;
-  color: #ffffff;
+  background-color: #0f1722;
+  color: #f8fafc;
+  border-bottom: 1px solid rgba(52, 211, 153, 0.18);
+  --md-default-fg-color: rgba(248, 250, 252, 0.9);
+  --md-default-fg-color--light: rgba(248, 250, 252, 0.65);
+  --md-default-fg-color--lighter: rgba(248, 250, 252, 0.24);
+  --md-default-fg-color--lightest: rgba(248, 250, 252, 0.12);
+  --md-default-bg-color--light: rgba(248, 250, 252, 0.14);
 }
 
-/* Links followed the primary colour; set per scheme instead -- navy on the
-   white page, the brand amber on the navy one. */
+/* Palette: Carbon Graphite + Signal Emerald.
+   Scheme-specific text accents keep WCAG AA/AAA contrast on both light and
+   dark surfaces while sharing one structural accent. */
 [data-md-color-scheme="default"] {
-  --md-typeset-a-color: #1a3050;
+  --md-typeset-a-color: #047857;
+  --md-accent-fg-color: #059669;
+  --md-accent-fg-color--transparent: rgba(5, 150, 105, 0.12);
+  --jb-accent: #10b981;
+  --jb-accent-text: #047857;
+  --jb-kicker-color: #047857;
+  --jb-headline-color: #0f172a;
+  --jb-rule-color: rgba(15, 23, 34, 0.22);
+  --jb-hero-bg: linear-gradient(180deg, #ecfdf5 0%, #f8fafc 100%);
+  --jb-hero-border: rgba(5, 150, 105, 0.24);
+  --jb-wordmark-bg: #0f1722;
+  --jb-wordmark-border: rgba(15, 23, 34, 0.9);
+  --jb-wordmark-accent: #34d399;
+  --jb-wordmark-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 10px 24px -10px rgba(15, 23, 42, 0.38);
 }
 
 [data-md-color-scheme="slate"] {
-  --md-typeset-a-color: #f59e0b;
-  --md-default-bg-color: #0d1b2a;
-  --md-default-bg-color--light: #112035;
-  --md-default-bg-color--lighter: #152540;
-  --md-default-bg-color--lightest: #1a2f4a;
-  --md-code-bg-color: #091623;
+  --md-typeset-a-color: #34d399;
+  --md-accent-fg-color: #34d399;
+  --md-accent-fg-color--transparent: rgba(52, 211, 153, 0.14);
+  --jb-accent: #10b981;
+  --jb-accent-text: #34d399;
+  --jb-kicker-color: #34d399;
+  --jb-headline-color: #f8fafc;
+  --jb-rule-color: rgba(52, 211, 153, 0.42);
+  --jb-hero-bg: linear-gradient(
+    180deg,
+    rgba(16, 185, 129, 0.11) 0%,
+    rgba(18, 25, 35, 0.88) 100%
+  );
+  --jb-hero-border: rgba(52, 211, 153, 0.24);
+  --jb-wordmark-bg: #131c28;
+  --jb-wordmark-border: rgba(148, 163, 184, 0.2);
+  --jb-wordmark-accent: #34d399;
+  --jb-wordmark-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 10px 28px -10px rgba(0, 0, 0, 0.55);
+  --md-default-bg-color: #0c1117;
+  --md-default-bg-color--light: #121923;
+  --md-default-bg-color--lighter: #17202d;
+  --md-default-bg-color--lightest: #1e2a3a;
+  --md-code-bg-color: #080c11;
 }
 
 .md-typeset table:not([class]) {
-  border-left: 3px solid #f59e0b;
+  border-left: 3px solid var(--jb-accent);
   border-radius: 4px;
   overflow: hidden;
 }
 
 .md-typeset table:not([class]) th {
-  background-color: #1a3050;
-  color: #f59e0b;
+  background-color: #0f1722;
+  color: #34d399;
   font-weight: 700;
   letter-spacing: 0.04em;
-  border-bottom: 2px solid #f59e0b;
+  border-bottom: 2px solid var(--jb-accent);
 }
 
 .md-typeset table:not([class]) tr:hover td {
-  background-color: rgba(245, 158, 11, 0.07);
+  background-color: rgba(16, 185, 129, 0.07);
 }
 
 /* ── Landing page hero ─────────────────────────────────────────────────── */
-/* Theme variables, not literals, so light and dark both read; amber is the
-   brand accent the tables already use. */
-/* The wordmark draws its own dark terminal panel, so it needs no frame. */
+.md-typeset .jb-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 auto 1.25rem;
+}
+
+.md-typeset .jb-badges a {
+  display: inline-flex;
+  line-height: 0;
+}
+
+.md-typeset hr.jb-rule {
+  border: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--jb-rule-color) 15%,
+    var(--jb-rule-color) 85%,
+    transparent
+  );
+  max-width: 44rem;
+  margin: 0 auto 1.35rem;
+}
+
+.md-typeset .jb-hero {
+  text-align: center;
+  background: var(--jb-hero-bg);
+  border: 1px solid var(--jb-hero-border);
+  border-radius: 10px;
+  padding: 1.35rem 1.5rem 1.45rem;
+  margin: 0 auto 1.5rem;
+}
+
 .md-typeset .jb-wordmark {
   text-align: center;
-  margin: 1.5rem 0 0.5rem;
+  margin: 0.9rem auto 0.95rem;
 }
 
-.md-typeset .jb-wordmark img {
-  width: 90%;
-  max-width: 560px;
+.md-typeset .jb-wordmark-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65em;
+  padding: 0.52em 0.95em 0.52em 0.8em;
+  font-family: var(--md-code-font), "JetBrains Mono", ui-monospace, monospace;
+  font-size: clamp(1.45rem, 3.2vw, 2.05rem);
+  line-height: 1;
+  background: var(--jb-wordmark-bg);
+  border: 1px solid var(--jb-wordmark-border);
+  border-radius: 0.42em;
+  box-shadow: var(--jb-wordmark-shadow);
+  user-select: none;
 }
 
-.md-typeset .jb-tagline {
-  font-size: clamp(1.6rem, 4.5vw, 2.6rem);
-  font-weight: 800;
-  line-height: 1.15;
-  text-align: center;
-  letter-spacing: -0.01em;
-  margin: 1.2rem 0 0.4rem;
+.md-typeset .jb-wm-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22em;
 }
 
-.md-typeset .jb-lede {
-  font-size: 1.05rem;
-  text-align: center;
+.md-typeset .jb-wm-dots span {
+  width: 0.32em;
+  height: 0.32em;
+  border-radius: 50%;
+  opacity: 0.9;
+}
+
+.md-typeset .jb-wm-dots span:nth-child(1) {
+  background: #ff5f57;
+}
+
+.md-typeset .jb-wm-dots span:nth-child(2) {
+  background: #ffbd2e;
+}
+
+.md-typeset .jb-wm-dots span:nth-child(3) {
+  background: #28c840;
+}
+
+.md-typeset .jb-wm-divider {
+  width: 1px;
+  height: 1.15em;
+  background: rgba(255, 255, 255, 0.16);
+  flex-shrink: 0;
+}
+
+.md-typeset .jb-wm-cmd {
+  display: inline-flex;
+  align-items: center;
+}
+
+.md-typeset .jb-wm-prompt {
+  width: 0.54em;
+  height: 0.72em;
+  color: var(--jb-wordmark-accent);
+  margin-right: 0.36em;
+  flex-shrink: 0;
+}
+
+.md-typeset .jb-wm-text {
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.md-typeset .jb-wm-just {
+  color: #f8fafc;
+}
+
+.md-typeset .jb-wm-runit {
+  color: var(--jb-wordmark-accent);
+}
+
+.md-typeset .jb-wm-cursor {
+  display: inline-block;
+  width: 0.34em;
+  height: 0.92em;
+  margin-left: 0.24em;
+  border-radius: 2px;
+  background: var(--jb-wordmark-accent);
+  opacity: 0.85;
+}
+
+.md-typeset .jb-kicker {
+  font-size: clamp(1.05rem, 1.85vw, 1.25rem);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.005em;
+  color: var(--jb-kicker-color);
+  max-width: 38rem;
+  margin: 0 auto 0.5rem;
+  text-wrap: balance;
+}
+
+.md-typeset .jb-headline {
+  font-size: clamp(0.88rem, 1.4vw, 1rem);
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0;
   color: var(--md-default-fg-color--light);
+  max-width: 44rem;
+  margin: 0 auto 0.7rem;
+  text-wrap: balance;
+}
+
+.md-typeset .jb-sep {
+  color: var(--jb-kicker-color);
+  opacity: 0.75;
+  margin: 0 0.15em;
+}
+
+.md-typeset .jb-payoff {
+  font-size: clamp(1.25rem, 2.3vw, 1.55rem);
+  font-weight: 700;
+  line-height: 1.26;
+  letter-spacing: -0.02em;
+  color: var(--jb-headline-color);
   max-width: 40rem;
-  margin: 0 auto 1.2rem;
+  margin: 0 auto;
+  text-wrap: balance;
+}
+
+.md-typeset .admonition.jb-quickstart {
+  background: var(--md-default-bg-color--light);
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-top: 3px solid var(--jb-accent);
+  border-radius: 8px;
+  box-shadow: none;
+  font-size: 0.75rem;
+  padding: 0.9rem 1.1rem 0.6rem;
+  margin: 1.5rem 0 1.5rem;
+}
+
+.md-typeset .admonition.jb-quickstart > .admonition-title {
+  background: transparent;
+  border: none;
+  color: var(--jb-accent-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 0 0 0.45rem;
+  padding: 0;
+}
+
+.md-typeset .admonition.jb-quickstart > .admonition-title::before {
+  display: none;
+}
+
+.md-typeset .admonition.jb-quickstart .tabbed-set {
+  margin-top: 0;
+  margin-bottom: 0.2rem;
 }
 
 .md-typeset .jb-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
   margin: 1.5rem 0 2rem;
+}
+
+@media (max-width: 36rem) {
+  .md-typeset .jb-cards {
+    grid-template-columns: 1fr;
+  }
 }
 
 .md-typeset .jb-card {
   background: var(--md-default-bg-color--light);
   border: 1px solid var(--md-default-fg-color--lightest);
-  border-top: 3px solid #f59e0b;
+  border-top: 3px solid var(--jb-accent);
   border-radius: 8px;
   padding: 1rem 1.1rem;
   display: flex;
@@ -105,7 +313,7 @@ h1#__skip {
   font-size: 0.9rem;
 }
 
-.md-typeset .jb-card a {
+.md-typeset .jb-card > a {
   font-weight: 700;
-  color: #f59e0b;
+  color: var(--jb-accent-text);
 }

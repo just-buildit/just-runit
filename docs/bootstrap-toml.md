@@ -64,7 +64,7 @@ them and no `bootstrap.toml` is refused, rather than treated as having no
 manifest, so a project that declares its packages never silently installs
 nothing:
 
-```
+```text
 error: jb.toml is no longer read, rename it: git mv jb.toml bootstrap.toml
 ```
 
