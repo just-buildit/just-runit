@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-21
+
 ### Deprecated
 
 - **`jbx` and the `just-bashit:` namespace.** `jrx` and `just-runit:` are
