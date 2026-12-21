@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-21
+
 ### Fixed
 
 - **`install-deps` can add a Visual Studio component to an existing install**
