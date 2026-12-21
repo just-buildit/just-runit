@@ -3,10 +3,10 @@ load 'test_helper/common-setup'
 
 # ---------------------------------------------------------------------------
 # The bootstrap runs before anything is installed, so it may use only what a
-# minimal image has. A Debian 13 WSL image has no awk: get-jb.sh "installed"
+# minimal image has. A Debian 13 WSL image has no awk: get-jrx.sh "installed"
 # uv through an installer that needed it, and `jbx setup-system` could not
 # even resolve its alias -- the step that would have installed awk
-# (2026-10-03). jbx (just-runit), get-jb.sh and install-deps.sh stay awk-free;
+# (2026-10-03). jbx (just-runit), get-jrx.sh and install-deps.sh stay awk-free;
 # setup-system's baseline then installs one for every later step.
 # ---------------------------------------------------------------------------
 
@@ -30,7 +30,7 @@ setup() {
 }
 
 # The scripts that run before setup-system's baseline lands.
-_BOOTSTRAP=(just-runit get-jb.sh install-deps.sh toml.sh)
+_BOOTSTRAP=(just-runit get-jrx.sh install-deps.sh toml.sh)
 
 @test 'the bootstrap scripts never call awk' {
 	local f hits=""

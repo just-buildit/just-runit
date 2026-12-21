@@ -2614,8 +2614,8 @@ _folders_stubs() {
 			shift
 		done
 		command -v cygpath >/dev/null 2>&1 && f="\$(cygpath -u "\${f}")"
-		# The script dot-sources get-jb.ps1 from its own directory.
-		[ -r "\${f%/*}/get-jb.ps1" ] && echo "beside: get-jb.ps1"
+		# The script dot-sources get-jrx.ps1 from its own directory.
+		[ -r "\${f%/*}/get-jrx.ps1" ] && echo "beside: get-jrx.ps1"
 		cat '${BATS_TEST_TMPDIR}/ps-out'
 	EOF
 	chmod +x "${BATS_TEST_TMPDIR}/fbin/powershell"

@@ -12,7 +12,7 @@ Linux (including WSL), macOS, and **native Windows**. It runs ephemerally via
     Linux layer.
 
     ```powershell
-    irm https://just-buildit.github.io/get-jb.ps1 | iex   # jrx, as a PowerShell function
+    irm https://just-buildit.github.io/get-jrx.ps1 | iex   # jrx, as a PowerShell function
     jrx setup-system -DryRun                              # see the whole plan, change nothing
     jrx setup-system                                      # do it
     jrx setup-system -Steps ssh,git                       # just these steps
@@ -20,14 +20,14 @@ Linux (including WSL), macOS, and **native Windows**. It runs ephemerally via
 
     Packages come from winget (`deps`: the compiler, `cmake`, `git`, the
     GitHub CLI), then `folders`, `ssh`, `sshd`, `git`, `tools`, `pwsh` and
-    `claude`. It is `setup-system.ps1`, a PowerShell 7 script; `get-jb.ps1`
+    `claude`. It is `setup-system.ps1`, a PowerShell 7 script; `get-jrx.ps1`
     installs PowerShell 7 with winget when the machine only has Windows
     PowerShell 5.1.
 
 === "Linux and WSL"
 
     ```bash
-    . <(curl -sSL https://just-buildit.github.io/get-jb.sh)   # jrx, in this shell
+    . <(curl -sSL https://just-buildit.github.io/get-jrx.sh)   # jrx, in this shell
     jrx setup-system --dry-run     # see the whole plan, change nothing
     jrx setup-system               # do it
     jrx setup-system -s shell      # just the bash configuration
@@ -47,7 +47,7 @@ Linux (including WSL), macOS, and **native Windows**. It runs ephemerally via
     `windows.sh`, [`ssh-to-windows`](ssh-to-windows.md) -- are for **Linux,
     macOS and WSL**. **Native Windows** has its own PowerShell entry points,
     and needs no bash anywhere: `setup-system.ps1`,
-    `install-deps.ps1`, `get-jb.ps1`, `update-path.ps1` and the native `jrx`
+    `install-deps.ps1`, `get-jrx.ps1`, `update-path.ps1` and the native `jrx`
     ([just-runit.ps1](just-runit.md#from-powershell-windows)). From
     PowerShell, `jrx setup-system` runs the PowerShell one. The bash
     `-s sshd` and `-s certs` steps and ssh-to-windows are for Linux, macOS
@@ -73,7 +73,7 @@ ______________________________________________________________________
 | `sshd`    | **macOS**, opt-in: turns on Remote Login, adds `github.com/<user>.keys` to `~/.ssh/authorized_keys` and turns password login off ([below](#on-macos)). **Windows**: a default step on native Windows (`jrx setup-system` in PowerShell), opt-in from a WSL distro (`-s sshd`). Runs Windows' own OpenSSH server as a boot-time service — key-only, keys from `github.com/<user>.keys` and kept in sync with it, `pwsh.exe` as the login shell — so the machine answers ssh even when WSL is down, and keeps the user's WSL distro running from boot. On native Windows it also starts the ssh-agent service at boot and adds the box key to it. See below. |
 | `git`     | Sets global git defaults that are not already set, and an unset `user.name` / `user.email` from the environment or a prompt.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `tools`   | Installs `uv` if missing, through [`install-uv`](libraries/pkg.md#install-uv): winget on Windows, which installs the native build on ARM64 (#171). Installs pre-commit hooks when the current directory is a repo with `.pre-commit-config.yaml`.                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `pwsh`    | Installs PowerShell 7 and the PSScriptAnalyzer module, so `.ps1` files can be linted on this machine. **Linux and macOS**: PowerShell 7 itself, then the module (see below). **Native Windows**: the module only, into the PowerShell 7 that `get-jb.ps1` or winget already put there.                                                                                                                                                                                                                                                                                                                                                                     |
+| `pwsh`    | Installs PowerShell 7 and the PSScriptAnalyzer module, so `.ps1` files can be linted on this machine. **Linux and macOS**: PowerShell 7 itself, then the module (see below). **Native Windows**: the module only, into the PowerShell 7 that `get-jrx.ps1` or winget already put there.                                                                                                                                                                                                                                                                                                                                                                    |
 | `claude`  | Installs Claude Code if the `claude` command is missing: Anthropic's `install.sh`, or on native Windows winget, else `install.ps1` ([below](#claude-code-on-native-windows)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 On native Windows the `deps` baseline is CMake, Git, PowerShell 7, the
@@ -250,9 +250,9 @@ whose path is inside a OneDrive folder, it:
     as `REG_EXPAND_SZ`;
 1. reports per folder how many files moved, how many online-only files stayed
     on OneDrive (download them from onedrive.com), and how many could not move;
-1. when Documents moved and [`get-jb.ps1`](getting-started.md) installed jrx
+1. when Documents moved and [`get-jrx.ps1`](getting-started.md) installed jrx
     for PowerShell, writes the jrx block into the restored Documents' profiles
-    with get-jb.ps1's own writer.
+    with get-jrx.ps1's own writer.
 
 Sign out and back in afterwards so every app sees the new paths; restarting
 Explorer is enough for Explorer. A folder that is already local is reported
@@ -564,7 +564,7 @@ would produce a `pwsh` that cannot execute there, and Homebrew no longer has a
 `powershell` cask.
 
 On **native Windows** the step is `setup-system.ps1`'s own, and it installs
-the module only: PowerShell 7 is already there, because `get-jb.ps1` (or the
+the module only: PowerShell 7 is already there, because `get-jrx.ps1` (or the
 `deps` baseline, through winget) put it there, and it is the interpreter
 running the script. The bash step is never reached on native Windows: bash
 there is refused up front, naming PowerShell and WSL.
@@ -787,7 +787,7 @@ ______________________________________________________________________
 ### Set up a new machine from scratch
 
 ```bash
-curl -fsSL https://just-buildit.github.io/get-jb.sh | bash
+curl -fsSL https://just-buildit.github.io/get-jrx.sh | bash
 jrx setup-system
 exec bash -l
 ```

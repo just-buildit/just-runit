@@ -12,6 +12,12 @@
     reload marker, `--no-verify` into a nested run), both names are set, so a
     copy from before the rename keeps working. runner-host writes `JRX_RUNNER_*`
     keys into its launchd plist; a plist with `JB_RUNNER_*` keys is still read.
+- **The installers are `get-jrx.sh` and `get-jrx.ps1`.** They were
+    `get-jb`, and every one-liner in the docs and help now names the new
+    address. The old `get-jb` addresses keep serving the same installer, so
+    existing one-liners keep working. The PowerShell profile block keeps its
+    `# >>> just-bashit get-jb.ps1 >>>` markers on purpose, so a re-run
+    rewrites an earlier install's block instead of adding a second one.
 - **Help and messages say `jrx`, not `jbx`.** Every command's `-h`, bash and
     PowerShell, names `jrx` and `JRX_` variables.
 

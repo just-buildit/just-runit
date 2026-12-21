@@ -23,13 +23,13 @@ PowerShell, no bash), Linux, macOS, and WSL.
 **Windows**
 
 ```powershell
-irm https://just-buildit.github.io/get-jb.ps1 | iex
+irm https://just-buildit.github.io/get-jrx.ps1 | iex
 ```
 
 **Linux, macOS, WSL** (only `bash` and `curl` needed)
 
 ```bash
-. <(curl -sSL https://just-buildit.github.io/get-jb.sh)
+. <(curl -sSL https://just-buildit.github.io/get-jrx.sh)
 ```
 
 That gives you `jrx`. Everything below is one `jrx` command away.

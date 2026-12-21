@@ -325,7 +325,7 @@ jobs:
   trigger-mirror:
     name: Trigger docs mirror refresh
     # Nudges just-buildit.github.io's mirror.yml (repository_dispatch:
-    # mirror) to pull the fresh get-jb.sh/just-runit immediately instead of
+    # mirror) to pull the fresh get-jrx.sh/just-runit immediately instead of
     # waiting for its daily cron. Never blocks anything else in this repo —
     # not a required check, doesn't gate merges.
     needs: ci-passed

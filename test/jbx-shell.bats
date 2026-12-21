@@ -131,13 +131,13 @@ _run_in() {
 	assert_line "1"
 }
 
-# get-jb.sh installs jbx-shell.sh where setup-system's shell step does --
+# get-jrx.sh installs jbx-shell.sh where setup-system's shell step does --
 # beside bashrc.sh, in setup-system's PREFIX. The directory is spelled in
 # both; this holds the two spellings equal.
-@test 'get-jb.sh and setup-system agree on the config directory' {
+@test 'get-jrx.sh and setup-system agree on the config directory' {
 	local a b
 	a="$(sed -n 's/^PREFIX="\(.*\)"$/\1/p' "${PROJECT_ROOT}/src/just_runit/setup-system.sh")"
-	b="$(sed -n 's/^[[:space:]]*local jb_conf="\(.*\)"$/\1/p' "${PROJECT_ROOT}/src/just_runit/get-jb.sh")"
+	b="$(sed -n 's/^[[:space:]]*local jb_conf="\(.*\)"$/\1/p' "${PROJECT_ROOT}/src/just_runit/get-jrx.sh")"
 	[[ -n ${a} ]]
 	assert_equal "${b}" "${a}"
 }

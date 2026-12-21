@@ -28,6 +28,12 @@ jrx https://example.com/tools/setup.sh
     `just-bashit:` namespace, but both will be removed in a future release.
     Write `jrx` and `just-runit:` in new scripts, docs, and CI.
 
+!!! note "The installers are `get-jrx.sh` and `get-jrx.ps1`"
+
+    They were `get-jb`. The old addresses still serve the same installer,
+    so a one-liner already in a README or a CI job keeps working. Write
+    `get-jrx` in new ones.
+
 !!! warning "`JB_*` environment variables are now `JRX_*`"
 
     Every `JB_` setting has a `JRX_` name: `JRX_CACHE_TTL`, `JRX_NO_VERIFY`,
@@ -46,14 +52,14 @@ immediately (no new terminal needed). For native Windows PowerShell, see
 [From PowerShell (Windows)](#from-powershell-windows).
 
 ```bash
-. <(curl -sSL https://just-buildit.github.io/get-jb.sh)
+. <(curl -sSL https://just-buildit.github.io/get-jrx.sh)
 ```
 
 That's it. `just-runit` and `jrx` are live in the shell you ran that in.
 
 It also installs `uv` if it is missing (used to run Python scripts) via
 [`install-uv`](libraries/pkg.md#install-uv), placing its directory on your
-`PATH` right away. (Native Windows `jrx` from `get-jb.ps1` needs no `uv`.)
+`PATH` right away. (Native Windows `jrx` from `get-jrx.ps1` needs no `uv`.)
 
 For every later shell, it runs [`update-path`](#update-path), which adds
 `~/.local/bin` to `~/.bashrc`, to `~/.zshrc` when zsh is present, and on
@@ -66,7 +72,7 @@ Windows to your user `Path`.
     Windows, your user `Path`. The tool it installs
     runs arbitrary remote code with no safety guarantees — you are solely
     responsible for what you choose to run with it. Review the source before
-    running: [get-jb.sh](https://just-buildit.github.io/get-jb.sh)
+    running: [get-jrx.sh](https://just-buildit.github.io/get-jrx.sh)
 
 !!! note "Why source instead of pipe to bash?"
 
@@ -77,7 +83,7 @@ Windows to your user `Path`.
 To force reinstall even when already at the current version:
 
 ```bash
-JRX_REINSTALL=1 . <(curl -sSL https://just-buildit.github.io/get-jb.sh)
+JRX_REINSTALL=1 . <(curl -sSL https://just-buildit.github.io/get-jrx.sh)
 ```
 
 ### update-path
@@ -119,7 +125,7 @@ update-path: this shell: jrx puts ~/.local/bin on PATH when this exits
 ```
 
 Run through the `jrx` function — [jbx-shell](libraries/jbx-shell.md) in
-bash, and `get-jb.ps1`'s in PowerShell — the shell you ran it in gets the
+bash, and `get-jrx.ps1`'s in PowerShell — the shell you ran it in gets the
 directory at once, through the reload marker. The script is
 `update-path.sh`: the bare name `update-path` is the default namespace's
 alias for it, and `jrx just-runit:update-path` names it directly.
@@ -127,18 +133,18 @@ alias for it, and `jrx just-runit:update-path` names it directly.
 ### From PowerShell (Windows)
 
 ```powershell
-irm https://just-buildit.github.io/get-jb.ps1 | iex
+irm https://just-buildit.github.io/get-jrx.ps1 | iex
 jrx setup-system -DryRun
 jrx setup-system
 ```
 
 On native Windows `jrx` is PowerShell all the way down: no Git for Windows, no
-bash, no uv. `get-jb.ps1` runs in Windows PowerShell 5.1 and PowerShell 7 and:
+bash, no uv. `get-jrx.ps1` runs in Windows PowerShell 5.1 and PowerShell 7 and:
 
 1. Makes sure PowerShell 7 is there, installing `Microsoft.PowerShell` with
     winget when it is not. A machine with no winget gets App Installer first
     ([how](install-deps.md#winget-is-installed-when-missing)); when that cannot
-    be had either, a warning with the exact command, and `get-jb.ps1` still
+    be had either, a warning with the exact command, and `get-jrx.ps1` still
     finishes.
 1. Downloads `just-runit.ps1`, the native runner, to
     `%LOCALAPPDATA%\just-bashit` (`JRX_RUNNER_DIR`), from the same mirror the
@@ -147,7 +153,7 @@ bash, no uv. `get-jb.ps1` runs in Windows PowerShell 5.1 and PowerShell 7 and:
 1. Writes `jrx`, `just-runit`, and deprecated `jbx` **functions** into a marked
     block of your profile, each one line calling the runner, and defines them in
     the current session. Re-running is how you update: the block is rewritten in
-    place, and a block written by the older bash-backed `get-jb.ps1` is replaced
+    place, and a block written by the older bash-backed `get-jrx.ps1` is replaced
     by it.
 1. Proves it with `just-runit --version`.
 
@@ -173,7 +179,7 @@ downloads), and re-run the one-liner.
 
 Under an execution policy of `Restricted` or `AllSigned` (the default on a
 fresh Windows client) PowerShell will not run the profile or the runner.
-`get-jb.ps1` says so and ends with the fix:
+`get-jrx.ps1` says so and ends with the fix:
 
 ```powershell
 Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
@@ -623,7 +629,7 @@ ______________________________________________________________________
 ## Names
 
 On Linux, macOS, and WSL, the installer puts `just-runit` and its symlinks in
-`~/.local/bin` (on native Windows, `get-jb.ps1` defines the same names as
+`~/.local/bin` (on native Windows, `get-jrx.ps1` defines the same names as
 PowerShell functions in your profile):
 
 | Name         | Type       | Takes subcommands? |

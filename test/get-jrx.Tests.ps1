@@ -1,10 +1,10 @@
-# Behaviour tests for get-jb.ps1, the native-Windows front door.
+# Behaviour tests for get-jrx.ps1, the native-Windows front door.
 #
 # Runs under BOTH editions, because the script must (it bootstraps from
 # Windows PowerShell 5.1 on a bare machine):
 #
-#   pwsh -NoProfile -File test/get-jb.Tests.ps1
-#   powershell.exe -NoProfile -ExecutionPolicy Bypass -File test/get-jb.Tests.ps1
+#   pwsh -NoProfile -File test/get-jrx.Tests.ps1
+#   powershell.exe -NoProfile -ExecutionPolicy Bypass -File test/get-jrx.Tests.ps1
 #
 # It replaces test/get-jb-ps1.bats and test/get-jb-ps1.windows.ps1, which
 # pinned a bash-backed design: finding Git for Windows' bash, a driver that
@@ -27,7 +27,7 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 
 $Src = Join-Path (Split-Path -Parent $PSScriptRoot) 'src\just_runit'
-$GetJb = Join-Path $Src 'get-jb.ps1'
+$GetJb = Join-Path $Src 'get-jrx.ps1'
 $pass = 0; $fail = 0
 function Check($name, $cond) {
     if ($cond) { $script:pass++; "  ok    $name" } else { $script:fail++; "  FAIL  $name" }

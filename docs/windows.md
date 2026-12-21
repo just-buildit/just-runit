@@ -10,14 +10,14 @@ that happens to share the hardware: it is Linux, and it uses the bash tools.
 PowerShell 5.1 or 7 is all you need to start.
 
 ```powershell
-irm https://just-buildit.github.io/get-jb.ps1 | iex   # jrx, in this shell
+irm https://just-buildit.github.io/get-jrx.ps1 | iex   # jrx, in this shell
 jrx setup-system -DryRun                              # the plan, no changes
 jrx setup-system                                      # do it
 ```
 
 | Job                              | Script                                           | Reference                                                                 |
 | -------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------- |
-| Get `jrx`                        | `get-jb.ps1`                                     | [From PowerShell](just-runit.md#from-powershell-windows)                  |
+| Get `jrx`                        | `get-jrx.ps1`                                    | [From PowerShell](just-runit.md#from-powershell-windows)                  |
 | Run a script by name or URL      | `just-runit.ps1` (the `jrx` function)            | [What runs](just-runit.md#what-runs)                                      |
 | Set the machine up               | `setup-system.ps1`                               | [setup-system](setup-system.md)                                           |
 | Install a project's packages     | `install-deps.ps1` (winget)                      | [install-deps](install-deps.md#install-depsps1-native-powershell-no-bash) |
@@ -40,7 +40,7 @@ it says so and points at WSL rather than guessing. Encrypted secrets are
 ## WSL
 
 A WSL distro is an ordinary Linux machine: use the Linux tabs everywhere, and
-`get-jb.sh`. Three tools exist only because WSL sits next to a Windows host:
+`get-jrx.sh`. Three tools exist only because WSL sits next to a Windows host:
 
 - [`ssh-to-windows`](ssh-to-windows.md) publishes the distro's ssh keys to the
     Windows side with the ACLs Windows OpenSSH insists on.

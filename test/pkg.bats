@@ -320,7 +320,7 @@ _uv_setup() {
 		JB_UNAME_S="${u}" run get-pkg-mgr
 		assert_failure
 		assert_output --partial "not supported"
-		assert_output --partial "get-jb.ps1"
+		assert_output --partial "get-jrx.ps1"
 		assert_output --partial "WSL"
 	done
 }

@@ -8,7 +8,7 @@ _common_setup
 # here both are shadowed: the registry by a hashtable, robocopy by a move of
 # the files it would move. Everything else -- which folders count as
 # OneDrive, what moves, what the key ends up holding, and the profile
-# writes, which are get-jb.ps1's own -- runs for real against scratch
+# writes, which are get-jrx.ps1's own -- runs for real against scratch
 # folders. test/windows-folders.windows.ps1 is the other half: CI's windows
 # job runs it with the real registry (a scratch HKCU key) and real robocopy,
 # in both PowerShell editions.
@@ -26,7 +26,7 @@ setup() {
 	echo a >"${OD}/Documents/a.txt"
 	echo b >"${OD}/Documents/sub/b.txt"
 	echo p >"${OD}/Pictures/p.png"
-	# get-jb.ps1 has installed jbx for PowerShell here: the runner exists.
+	# get-jrx.ps1 has installed jbx for PowerShell here: the runner exists.
 	: >"${BATS_TEST_TMPDIR}/lad/just-bashit/just-runit.ps1"
 	# The stand-ins. Every flow test goes through them, so none can reach
 	# the real registry, even on the Windows runner; the key named is a
@@ -130,7 +130,7 @@ False"
 	assert [ -f "${HOME_DIR}/Documents/sub/b.txt" ]
 	assert [ -f "${HOME_DIR}/Pictures/p.png" ]
 	assert [ ! -e "${OD}/Documents/a.txt" ]
-	# The user's own line is kept; the block is get-jb.ps1's, in both editions.
+	# The user's own line is kept; the block is get-jrx.ps1's, in both editions.
 	run cat "${HOME_DIR}/Documents/WindowsPowerShell/profile.ps1"
 	assert_line 'Set-Alias ll Get-ChildItem'
 	assert_line '# >>> just-bashit get-jb.ps1 >>>'

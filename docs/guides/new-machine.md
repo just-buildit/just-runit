@@ -19,7 +19,7 @@ ______________________________________________________________________
 === "Windows (native)"
 
     ```powershell
-    irm https://just-buildit.github.io/get-jb.ps1 | iex   # get jrx
+    irm https://just-buildit.github.io/get-jrx.ps1 | iex   # get jrx
     jrx setup-system -DryRun                              # read the plan
     jrx setup-system                                      # run it
     ```
@@ -30,7 +30,7 @@ ______________________________________________________________________
 === "Linux, macOS and WSL"
 
     ```bash
-    . <(curl -sSL https://just-buildit.github.io/get-jb.sh)   # get just-runit + jrx
+    . <(curl -sSL https://just-buildit.github.io/get-jrx.sh)   # get just-runit + jrx
     jrx setup-system --dry-run                                # read the plan
     jrx setup-system                                          # run it
     exec bash -l                                              # apply it
@@ -49,9 +49,9 @@ ______________________________________________________________________
 
     Windows PowerShell 5.1 or PowerShell 7. Everything else it either installs
     or skips with a note, `winget` included: it comes in App Installer, which
-    `get-jb.ps1` and `setup-system` add when it is missing (a Store-less
+    `get-jrx.ps1` and `setup-system` add when it is missing (a Store-less
     Windows Server or LTSC needs it by hand, see
-    [winget](../install-deps.md#winget-is-installed-when-missing)); when the machine has only 5.1, `get-jb.ps1` installs
+    [winget](../install-deps.md#winget-is-installed-when-missing)); when the machine has only 5.1, `get-jrx.ps1` installs
     PowerShell 7 first, because the setup script is a PowerShell 7 one.
 
     It will:
@@ -104,18 +104,18 @@ ______________________________________________________________________
 === "Windows (native)"
 
     ```powershell
-    irm https://just-buildit.github.io/get-jb.ps1 | iex
+    irm https://just-buildit.github.io/get-jrx.ps1 | iex
     ```
 
     `iex` runs it in your own session, so `jrx` works in this window at once;
     new windows get it from the profile block. If PowerShell refuses to run
     the profile (an execution policy of `Restricted` or `AllSigned`),
-    `get-jb.ps1` ends with the one-line fix.
+    `get-jrx.ps1` ends with the one-line fix.
 
 === "Linux, macOS and WSL"
 
     ```bash
-    . <(curl -sSL https://just-buildit.github.io/get-jb.sh)
+    . <(curl -sSL https://just-buildit.github.io/get-jrx.sh)
     ```
 
     Sourced rather than piped to `bash`, so the `PATH` change applies to the
@@ -231,7 +231,7 @@ Outside the packages winget installed, the footprint is small:
 - **Your PowerShell profiles** (`profile.ps1` of Windows PowerShell and of
     PowerShell 7) hold one block between `# >>> just-bashit get-jb.ps1 >>>` and
     `# <<< just-bashit get-jb.ps1 <<<`: the `jrx` and `just-runit` functions.
-    Re-running `get-jb.ps1` rewrites the block in place. Your own lines are
+    Re-running `get-jrx.ps1` rewrites the block in place. Your own lines are
     never touched. Interactive key bindings are separate and opt-in: see
     [`profile-template.ps1`](../templates.md#profile-templateps1).
 - **`%LOCALAPPDATA%\just-bashit\just-runit.ps1`**, the runner, and its cache
@@ -381,7 +381,7 @@ ______________________________________________________________________
     Covered by the Windows tabs above. The one thing to know about the
     machine: with OneDrive's Known Folder Move on, `Documents` (and so
     `$PROFILE`) lives in OneDrive. The `folders` step moves it back to the
-    local profile, and `get-jb.ps1` writes `jrx` into the local profiles.
+    local profile, and `get-jrx.ps1` writes `jrx` into the local profiles.
 
 === "WSL2"
 
