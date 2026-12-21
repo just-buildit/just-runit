@@ -8,6 +8,12 @@ Most people want `jrx` (`just-runit`), which fetches a script by name or URL
 and runs it, leaving nothing behind. One line installs it, on each of the
 three supported operating systems:
 
+!!! warning "`jbx` is deprecated: use `jrx`"
+
+    `jbx` is just-runit's old name. It still works, and so does the
+    `just-bashit:` namespace, but both will be removed in a future release.
+    Write `jrx` and `just-runit:` in new scripts, docs and CI.
+
 === "Windows (native)"
 
     From PowerShell 5.1 or 7, with nothing else installed: no bash, no Git

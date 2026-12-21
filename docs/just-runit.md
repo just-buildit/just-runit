@@ -1,8 +1,14 @@
 # just-runit
 
-`just-runit` (alias: `jrx`; `jbx`, its old name, still works) is an ephemeral bash tool runner. Fetch a script from a
+`just-runit` (alias: `jrx`) is an ephemeral bash tool runner. Fetch a script from a
 URL or namespace, call a function it defines, then discard — no installation, no leftover
 environment pollution. The bash equivalent of `uvx`, for anything reachable over HTTPS.
+
+!!! warning "`jbx` is deprecated: use `jrx`"
+
+    `jbx` is just-runit's old name. It still works, and so does the
+    `just-bashit:` namespace, but both will be removed in a future release.
+    Write `jrx` and `just-runit:` in new scripts, docs and CI.
 
 !!! danger "You are responsible for what you run"
 
