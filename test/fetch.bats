@@ -199,7 +199,7 @@ _jbs_fixtures() {
 }
 
 # With no uv, a Python script installs it through a nested run of jbx --
-# `just-runit:pkg install-uv`, the installer get-jb.sh and setup-system
+# `just-runit:pkg install-uv`, the installer get-jrx.sh and setup-system
 # share (#171). That run must inherit -n, or the libraries land in the cache.
 # The fixtures are the real libraries, so the nested run executes the real
 # install-uv, which fetches astral's installer (a fixture here).

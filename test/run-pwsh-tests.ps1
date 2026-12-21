@@ -10,7 +10,7 @@
     is gone.
 
     'both' tests run under pwsh 7 AND Windows PowerShell 5.1, because the
-    script under test must work in both (get-jb.ps1 and just-runit.ps1
+    script under test must work in both (get-jrx.ps1 and just-runit.ps1
     bootstrap a bare machine from 5.1). '7' tests run under pwsh 7 only
     (their script says #Requires -Version 7.x).
 
@@ -33,7 +33,7 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 
 $Editions = [ordered]@{
-    'get-jb.Tests.ps1'           = 'both'
+    'get-jrx.Tests.ps1'           = 'both'
     'just-runit.Tests.ps1'       = 'both'
     'update-path.Tests.ps1'      = 'both'
     'windows-folders.windows.ps1' = 'both'

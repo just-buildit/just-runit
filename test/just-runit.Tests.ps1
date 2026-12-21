@@ -221,7 +221,7 @@ Check 'a URL whose last part is not a plain name is refused (traversal, query, f
 $ok = Resolve-JbSpec -Spec 'https://h/dir/tool.ps1'
 Check 'a plain URL still resolves to its base and name' ($ok.Name -eq 'tool.ps1' -and $ok.Base -eq 'https://h/dir')
 # Pipeline input reaches the script's stdin, through the same function text
-# get-jb.ps1 writes into a profile.
+# get-jrx.ps1 writes into a profile.
 "pipeline input"
 $script:enc0 = $OutputEncoding.WebName
 Write-TestScript 'stdin-echo.ps1' '[Console]::Out.WriteLine("got: " + [Console]::In.ReadToEnd().Trim())'

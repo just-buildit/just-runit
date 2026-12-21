@@ -38,13 +38,13 @@ hide:
     === "Windows (native)"
 
         ```powershell
-        irm https://just-buildit.github.io/get-jb.ps1 | iex   # jrx, in this shell
+        irm https://just-buildit.github.io/get-jrx.ps1 | iex   # jrx, in this shell
         ```
 
     === "Linux, macOS, WSL"
 
         ```bash
-        . <(curl -sSL https://just-buildit.github.io/get-jb.sh)   # jrx, in this shell
+        . <(curl -sSL https://just-buildit.github.io/get-jrx.sh)   # jrx, in this shell
         ```
 
 <div class="jb-cards">

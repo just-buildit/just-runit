@@ -65,7 +65,7 @@ fi
 
 ### From PowerShell
 
-PowerShell's `jrx` function (from `get-jb.ps1`) runs the native
+PowerShell's `jrx` function (from `get-jrx.ps1`) runs the native
 `just-runit.ps1`, which sets `JRX_RELOAD_MARKER` to a temp file of its own and
 exports `JRX_CALLER=pwsh`. The PowerShell script it runs is a child process, so
 it appends `path DIR` lines to the marker (`update-path.ps1` and
@@ -81,7 +81,7 @@ writer uses.
 
 ## Where it is installed
 
-`get-jb.sh` installs it and sources it at once, so the first
+`get-jrx.sh` installs it and sources it at once, so the first
 `jrx setup-system` on a new machine needs no restart. `setup-system`'s shell
 step installs it too, beside `bashrc.sh`, which sources it in every later
 shell. Both use the same directory (`JRX_CONFIG_DIR`, else

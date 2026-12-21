@@ -42,6 +42,20 @@ OLD='(^|[^A-Za-z0-9_])(jbx|JB_[A-Z][A-Z0-9_]*)([^A-Za-z0-9_-]|$)'
 	[[ -z ${bad} ]] || fail "write JRX_ in the docs:"$'\n'"${bad}"
 }
 
+@test "jrx names: no get-jb installer address outside the profile markers" {
+	local bad
+	bad="$(grep -rnE 'get-jb\.(sh|ps1)' "${PROJECT_ROOT}/README.md" "${PROJECT_ROOT}/docs" "${SRC}" \
+		--include='*.md' --include='*.sh' --include='*.ps1' --include='just-runit' |
+		grep -v '/docs/changelog.md:' | grep -v 'just-bashit get-jb\.ps1' || :)"
+	[[ -z ${bad} ]] || fail "write get-jrx:"$'\n'"${bad}"
+}
+
+# The markers must keep the old name: they find an existing install's block.
+@test "jrx names: get-jrx.ps1 keeps the profile markers earlier installs wrote" {
+	run grep -cE "^\\\$JbBlock(Begin|End) = '# (>>>|<<<) just-bashit get-jb\.ps1 (>>>|<<<)'\$" "${SRC}/get-jrx.ps1"
+	assert_output 2
+}
+
 # _help NAME CMD... -- append CMD's help to ${HELP}; it must print some.
 # Not run in a $(...): a fail there would end only the subshell.
 _help() {

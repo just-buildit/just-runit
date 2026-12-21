@@ -17,13 +17,13 @@ three supported operating systems:
 === "Windows (native)"
 
     From PowerShell 5.1 or 7, with nothing else installed: no bash, no Git
-    for Windows. `get-jb.ps1` installs a native `jrx` as a PowerShell
+    for Windows. `get-jrx.ps1` installs a native `jrx` as a PowerShell
     function (adding PowerShell 7 with winget when the machine only has 5.1)
     that runs PowerShell scripts. See
     [From PowerShell](just-runit.md#from-powershell-windows).
 
     ```powershell
-    irm https://just-buildit.github.io/get-jb.ps1 | iex
+    irm https://just-buildit.github.io/get-jrx.ps1 | iex
     jrx setup-system -DryRun     # the plan for this machine, no changes
     jrx setup-system             # set up this machine
     ```
@@ -31,7 +31,7 @@ three supported operating systems:
 === "Linux and WSL"
 
     ```bash
-    . <(curl -sSL https://just-buildit.github.io/get-jb.sh)
+    . <(curl -sSL https://just-buildit.github.io/get-jrx.sh)
     jrx setup-system --dry-run
     ```
 
@@ -44,7 +44,7 @@ three supported operating systems:
     [#272](https://github.com/just-buildit/just-bashit/issues/272).
 
     ```bash
-    . <(curl -sSL https://just-buildit.github.io/get-jb.sh)
+    . <(curl -sSL https://just-buildit.github.io/get-jrx.sh)
     jrx setup-system --dry-run
     ```
 

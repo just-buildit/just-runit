@@ -172,15 +172,15 @@ _stale_cache() {
 	assert_output 0
 }
 
-# get-jb.sh downloads just-runit itself; without --fail a 404 page would be
+# get-jrx.sh downloads just-runit itself; without --fail a 404 page would be
 # installed as jbx.
-@test 'get-jb.sh refuses an HTTP error instead of installing the page' {
+@test 'get-jrx.sh refuses an HTTP error instead of installing the page' {
 	_case get-jb
 	local home="${BATS_TEST_TMPDIR}/home"
 	mkdir -p "${home}"
 	# It is sourced, so its exit is the trailing unset's; the outcome is
 	# what it printed and what it left in ~/.local/bin.
-	HOME="${home}" run bash "${PROJECT_ROOT}/src/just_runit/get-jb.sh"
+	HOME="${home}" run bash "${PROJECT_ROOT}/src/just_runit/get-jrx.sh"
 	assert_output --partial 'failed to download jb'
 	refute [ -e "${home}/.local/bin/just-runit" ]
 }
@@ -189,23 +189,23 @@ _stale_cache() {
 # empty path used to reach curl -o, and the install blamed the download
 # (just-buildit.github.io#251). The fixture serves just-runit, so only the
 # temp directory can fail it.
-@test 'get-jb.sh names a TMPDIR it cannot write instead of a failed download' {
+@test 'get-jrx.sh names a TMPDIR it cannot write instead of a failed download' {
 	_case get-jb-tmpdir
 	local home="${BATS_TEST_TMPDIR}/home" missing="${BATS_TEST_TMPDIR}/no-such-dir"
 	mkdir -p "${home}"
 	cp "${PROJECT_ROOT}/src/just_runit/just-runit" "${CASE_FX}/"
 	HOME="${home}" TMPDIR="${missing}" \
-		run bash -c '. "$1"' _ "${PROJECT_ROOT}/src/just_runit/get-jb.sh"
+		run bash -c '. "$1"' _ "${PROJECT_ROOT}/src/just_runit/get-jrx.sh"
 	assert_output --partial "cannot create a temp file in ${missing} (TMPDIR)"
 	refute_output --partial 'failed to download jb'
 	refute_output --partial 'fetching jb from'
 	refute [ -e "${home}/.local/bin/just-runit" ]
 }
 
-# get-jb.sh persists ~/.local/bin through update-path.sh, the one
+# get-jrx.sh persists ~/.local/bin through update-path.sh, the one
 # implementation `jbx update-path` runs, co-fetched by the jbx it just
 # installed: ~/.bashrc gets the block, and a second install changes nothing.
-@test 'get-jb.sh persists PATH through update-path, once' {
+@test 'get-jrx.sh persists PATH through update-path, once' {
 	_case get-jb-path
 	local home="${BATS_TEST_TMPDIR}/home" uvbin="${BATS_TEST_TMPDIR}/uvbin"
 	mkdir -p "${home}" "${uvbin}"
@@ -216,7 +216,7 @@ _stale_cache() {
 	for _ in 1 2; do
 		HOME="${home}" JB_UNAME_S=Linux XDG_CACHE_HOME="${CASE_CACHE}" \
 			PATH="${BATS_TEST_TMPDIR}/fixture-curl:${uvbin}:$(_bin_without zsh)" \
-			run bash -c '. "$1"' _ "${PROJECT_ROOT}/src/just_runit/get-jb.sh"
+			run bash -c '. "$1"' _ "${PROJECT_ROOT}/src/just_runit/get-jrx.sh"
 		assert_success
 	done
 	assert_output --partial 'update-path: ~/.bashrc: already has the just-runit block -- unchanged'
