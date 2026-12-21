@@ -77,18 +77,18 @@ foreach ($repo in 'just-makeit', 'doppler') {
 
 # --- pkg.ps1 ----------------------------------------------------------------
 "pkg.ps1"
-# The flag list must equal pkg.sh's, and get-jb.ps1's copy: three spellings
-# of one list, held equal here because get-jb.ps1 cannot source this file.
+# The flag list must equal pkg.sh's, and get-jrx.ps1's copy: three spellings
+# of one list, held equal here because get-jrx.ps1 cannot source this file.
 $sh = Get-Content -Raw (Join-Path $Src 'pkg.sh')
 $shFlags = [regex]::Match($sh, '(?s)_WINGET_INSTALL_FLAGS=\((.*?)\)').Groups[1].Value
 $shList = $shFlags -split '\s+' | Where-Object { $_ }
 Check 'winget flags equal pkg.sh _WINGET_INSTALL_FLAGS' (
     ((Get-JbWingetFlag) -join ' ') -eq ($shList -join ' '))
-$gj = Get-Content -Raw (Join-Path $Src 'get-jb.ps1')
+$gj = Get-Content -Raw (Join-Path $Src 'get-jrx.ps1')
 $gjFlags = [regex]::Matches(
     [regex]::Match($gj, '(?s)function Get-JbWingetFlag.*?@\((.*?)\)\s*\}').Groups[1].Value,
     "'([^']+)'") | ForEach-Object { $_.Groups[1].Value }
-Check 'winget flags equal get-jb.ps1 Get-JbWingetFlag' (
+Check 'winget flags equal get-jrx.ps1 Get-JbWingetFlag' (
     ((Get-JbWingetFlag) -join ' ') -eq ($gjFlags -join ' '))
 $env:JB_WINGET = ''
 Check 'JB_WINGET set to empty means no winget' (-not (Get-JbWinget))
@@ -133,7 +133,7 @@ Remove-Item Function:\Install-JbWingetFromStore
 Remove-Item Env:JB_WINGET
 $gjStore = [regex]::Match($gj, '(?s)function Install-JbWingetFromStore \{.*?\r?\n\}\r?\n').Value
 $pkgStore = [regex]::Match((Get-Content -Raw (Join-Path $Src 'pkg.ps1')), '(?s)function Install-JbWingetFromStore \{.*?\r?\n\}\r?\n').Value
-Check 'Install-JbWingetFromStore in get-jb.ps1 equals pkg.ps1 (one body, two files)' (
+Check 'Install-JbWingetFromStore in get-jrx.ps1 equals pkg.ps1 (one body, two files)' (
     $gjStore.Length -gt 200 -and ($gjStore -replace '\r','') -eq ($pkgStore -replace '\r',''))
 
 # --- install-deps.ps1 -------------------------------------------------------

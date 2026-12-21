@@ -137,7 +137,7 @@ PSReadLine's defaults and are deliberately **not** re-bound — a binding
 restated is a binding that can drift from the default it was copying.
 
 The `jrx` and `just-runit` functions are not part of this template:
-[`get-jb.ps1`](just-runit.md#from-powershell-windows) writes them into a marked
+[`get-jrx.ps1`](just-runit.md#from-powershell-windows) writes them into a marked
 block of the same profile file and refreshes it on every run, so the two live
 side by side.
 

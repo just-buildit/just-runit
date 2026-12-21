@@ -631,7 +631,7 @@ winget packages (a repo that declares only Linux tables: not a failure for
 
 winget ships inside **App Installer** (`Microsoft.DesktopAppInstaller`), which
 a fresh image, a new profile or a sandbox can lack. When winget is not found,
-`install-deps.ps1`, `get-jb.ps1` and `setup-system`'s `tools` step add App
+`install-deps.ps1`, `get-jrx.ps1` and `setup-system`'s `tools` step add App
 Installer first, then carry on. Two routes, cheapest first:
 
 1. register the copy Windows already carries for the user

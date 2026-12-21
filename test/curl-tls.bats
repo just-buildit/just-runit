@@ -14,7 +14,7 @@ bats_require_minimum_version 1.5.0
 # --ssl-revoke-best-effort on a Schannel curl, in the _CURL_TLS array, and
 # nothing anywhere else. Every call expands that array; every file that runs
 # before pkg.sh can be sourced carries a byte-identical copy of the function.
-# get-jb.ps1 no longer calls curl at all (it is PowerShell, and downloads
+# get-jrx.ps1 no longer calls curl at all (it is PowerShell, and downloads
 # with Invoke-WebRequest), so it is not part of this decision.
 #
 # These tests hold that without a list of call sites: test_helper/
@@ -313,7 +313,7 @@ _decide() {
 
 @test '_curl_tls_init: a Schannel curl gets --ssl-revoke-best-effort, once, in every copy' {
 	local f
-	for f in pkg.sh just-runit setup-system.sh get-jb.sh; do
+	for f in pkg.sh just-runit setup-system.sh get-jrx.sh; do
 		run _decide "${SRC}/${f}" "${SCHANNEL}"
 		assert_success
 		assert_output "[${FLAG}] asked=1"
@@ -322,7 +322,7 @@ _decide() {
 
 @test '_curl_tls_init: an OpenSSL curl, or none, gets nothing' {
 	local f
-	for f in pkg.sh just-runit setup-system.sh get-jb.sh; do
+	for f in pkg.sh just-runit setup-system.sh get-jrx.sh; do
 		run _decide "${SRC}/${f}" "${OPENSSL}"
 		assert_success
 		assert_output "[] asked=1"
@@ -387,10 +387,10 @@ _logging_fixture_curl() {
 	assert_output 0
 }
 
-@test 'get-jb.sh on a Schannel curl: both fetches carry the flag, and nothing leaks' {
+@test 'get-jrx.sh on a Schannel curl: both fetches carry the flag, and nothing leaks' {
 	local home="${BATS_TEST_TMPDIR}/home" stub="${BATS_TEST_TMPDIR}/stub"
 	mkdir -p "${home}" "${stub}"
-	# uv is already there, so get-jb.sh runs no jbx after installing it.
+	# uv is already there, so get-jrx.sh runs no jbx after installing it.
 	printf '#!/usr/bin/env bash\necho "uv 0.0.0"\n' >"${stub}/uv"
 	chmod +x "${stub}/uv"
 	_logging_fixture_curl
@@ -399,7 +399,7 @@ _logging_fixture_curl() {
 		run bash -c '. "$1"
 		declare -F _curl_tls_init && echo LEAKED-FN
 		[[ -n ${_CURL_TLS+x}${_CURL_TLS_SET+x} ]] && echo LEAKED-VAR
-		true' _ "${SRC}/get-jb.sh"
+		true' _ "${SRC}/get-jrx.sh"
 	assert_success
 	refute_output --partial LEAKED
 	run _fetches

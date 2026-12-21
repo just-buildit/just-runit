@@ -91,7 +91,7 @@ ______________________________________________________________________
 ## install-uv
 
 Install [uv](https://docs.astral.sh/uv/) and print the directory it is in.
-This is the one uv installer in just-runit: `get-jb.sh`, `setup-system`'s
+This is the one uv installer in just-runit: `get-jrx.sh`, `setup-system`'s
 `tools` step and jrx's Python runner all call it.
 
 It runs astral's `install.sh`, which needs `curl` and `awk`; `install-uv`
