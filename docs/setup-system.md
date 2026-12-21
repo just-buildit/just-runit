@@ -270,7 +270,7 @@ placeholder, is never written: it is named in the summary instead. Quit
 OneDrive (or stop its folder backup) and clear the policy, then
 `jrx setup-system -s folders` moves the folders.
 
-With `JB_PS_PROFILE` set (you named your own profile), the step moves the
+With `JRX_PS_PROFILE` set (you named your own profile), the step moves the
 folders but leaves every profile alone. From WSL the step reports skipped:
 run it from Windows, through `jrx` in PowerShell.
 
@@ -370,18 +370,18 @@ of five paths this distro or Homebrew prefix uses.
 
 Set any of these in `~/.bashrc` *before* the source line:
 
-| Variable            | Effect                                            |
-| ------------------- | ------------------------------------------------- |
-| `JB_SSH_AGENT=0`    | Do not start or adopt an ssh-agent                |
-| `JB_SSH_AUTOADD=0`  | Agent yes, but do not add `~/.ssh` keys to it     |
-| `JB_PATH=0`         | Leave `PATH` alone                                |
-| `JB_PROMPT=0`       | Leave `PS1` alone                                 |
-| `JB_PROMPT_GIT=0`   | Prompt without the git branch                     |
-| `JB_PROMPT_COLOR=0` | Prompt without colour                             |
-| `JB_READLINE=0`     | No key bindings                                   |
-| `JB_ALIASES=0`      | No aliases                                        |
-| `JB_SAFE_ALIASES=0` | Aliases, but no interactive `rm`/`cp`/`mv` guards |
-| `JB_COMPLETION=0`   | Do not load bash-completion                       |
+| Variable             | Effect                                            |
+| -------------------- | ------------------------------------------------- |
+| `JRX_SSH_AGENT=0`    | Do not start or adopt an ssh-agent                |
+| `JRX_SSH_AUTOADD=0`  | Agent yes, but do not add `~/.ssh` keys to it     |
+| `JRX_PATH=0`         | Leave `PATH` alone                                |
+| `JRX_PROMPT=0`       | Leave `PS1` alone                                 |
+| `JRX_PROMPT_GIT=0`   | Prompt without the git branch                     |
+| `JRX_PROMPT_COLOR=0` | Prompt without colour                             |
+| `JRX_READLINE=0`     | No key bindings                                   |
+| `JRX_ALIASES=0`      | No aliases                                        |
+| `JRX_SAFE_ALIASES=0` | Aliases, but no interactive `rm`/`cp`/`mv` guards |
+| `JRX_COMPLETION=0`   | Do not load bash-completion                       |
 
 ______________________________________________________________________
 

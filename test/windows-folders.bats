@@ -188,7 +188,7 @@ False"
 	assert_success
 	assert_line --partial "Documents: left on OneDrive"
 	assert_line --partial "not moved: OneDrive is running"
-	assert_line "result: skipped (Documents, Pictures on OneDrive: OneDrive is running; jbx in the local profile; PowerShell loads it once Documents is local)"
+	assert_line "result: skipped (Documents, Pictures on OneDrive: OneDrive is running; jrx in the local profile; PowerShell loads it once Documents is local)"
 	assert_line "writes=0"
 	assert [ -f "${OD}/Documents/a.txt" ]
 	run cat "${HOME_DIR}/Documents/WindowsPowerShell/profile.ps1"
@@ -215,7 +215,7 @@ False"
 		function Read-JbProfile { param($Path) throw (New-Object IO.IOException("cloud", -2147024534)) }
 		Invoke-JbKnownFolderRestore'
 	assert_success
-	assert_line "result: skipped (Documents, Pictures on OneDrive: OneDrive is running; jbx in the local profile; PowerShell loads it once Documents is local)"
+	assert_line "result: skipped (Documents, Pictures on OneDrive: OneDrive is running; jrx in the local profile; PowerShell loads it once Documents is local)"
 	run cat "${OD}/Documents/WindowsPowerShell/profile.ps1"
 	assert_output "keep me"
 }
@@ -226,7 +226,7 @@ False"
 		$env:JB_ONEDRIVE_PROCESS = (Get-Process -Id $PID).ProcessName
 		Invoke-JbKnownFolderRestore'
 	assert_success
-	assert_line --partial "no jbx profile block to keep)"
+	assert_line --partial "no jrx profile block to keep)"
 	assert [ ! -e "${HOME_DIR}/Documents" ]
 	assert [ ! -e "${OD}/Documents/PowerShell" ]
 }

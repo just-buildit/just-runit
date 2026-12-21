@@ -23,7 +23,7 @@ ______________________________________________________________________
 jrx setup-system      # jrx: applied to this shell: profile.sh bashrc.sh
 ```
 
-It runs the real `jrx` with `JB_CALLER_APPLIES=1` and `JB_RELOAD_MARKER`
+It runs the real `jrx` with `JRX_CALLER_APPLIES=1` and `JRX_RELOAD_MARKER`
 (the marker's path) exported. When that run changed something a shell reads
 at startup, `setup-system` -- or any other script jrx ran -- appends to the
 marker what to apply, one directive per line:
@@ -54,8 +54,8 @@ way. Write `path` lines only, append rather than overwrite, and only when the
 variable is set:
 
 ```bash
-if [ -n "${JB_RELOAD_MARKER:-}" ]; then
-	printf 'path %s\n' "${HOME}/.local/bin" >>"${JB_RELOAD_MARKER}"
+if [ -n "${JRX_RELOAD_MARKER:-}" ]; then
+	printf 'path %s\n' "${HOME}/.local/bin" >>"${JRX_RELOAD_MARKER}"
 else
 	echo "open a new shell to use it"
 fi
@@ -66,8 +66,8 @@ fi
 ### From PowerShell
 
 PowerShell's `jrx` function (from `get-jb.ps1`) runs the native
-`just-runit.ps1`, which sets `JB_RELOAD_MARKER` to a temp file of its own and
-exports `JB_CALLER=pwsh`. The PowerShell script it runs is a child process, so
+`just-runit.ps1`, which sets `JRX_RELOAD_MARKER` to a temp file of its own and
+exports `JRX_CALLER=pwsh`. The PowerShell script it runs is a child process, so
 it appends `path DIR` lines to the marker (`update-path.ps1` and
 `setup-system.ps1` do), and once the script exits `jrx` puts each directory on
 `$env:PATH`; `profile` and `bashrc` lines are bash's and are ignored.
@@ -76,7 +76,7 @@ it appends `path DIR` lines to the marker (`update-path.ps1` and
 
 Print the marker's path:
 `${XDG_STATE_HOME:-$HOME/.local/state}/just-bashit/reload`. The one
-derivation: the `jrx` function exports it as `JB_RELOAD_MARKER`, which every
+derivation: the `jrx` function exports it as `JRX_RELOAD_MARKER`, which every
 writer uses.
 
 ## Where it is installed
@@ -84,5 +84,5 @@ writer uses.
 `get-jb.sh` installs it and sources it at once, so the first
 `jrx setup-system` on a new machine needs no restart. `setup-system`'s shell
 step installs it too, beside `bashrc.sh`, which sources it in every later
-shell. Both use the same directory (`JB_CONFIG_DIR`, else
+shell. Both use the same directory (`JRX_CONFIG_DIR`, else
 `$XDG_CONFIG_HOME/just-bashit`), and a test holds the two spellings equal.

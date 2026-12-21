@@ -38,7 +38,7 @@ Looked up in this order:
 
 `<C:>` is wherever the mount table says the `C:` drive is mounted, not an
 assumed `/mnt/c`: `[automount] root` in `/etc/wsl.conf` moves it.
-`JB_PROC_MOUNTS` points it at another mount table, which is how the test
+`JRX_PROC_MOUNTS` points it at another mount table, which is how the test
 suite fakes a Windows drive on a Linux runner.
 
 ______________________________________________________________________
@@ -61,7 +61,7 @@ fi
 
 The host is WSL's default gateway (NAT networking), then, when that does not
 answer, this machine's Windows tailnet address (`tailscale.exe ip -4`);
-`JB_WIN_HOST` names the one host to try instead. The gateway comes in through
+`JRX_WIN_HOST` names the one host to try instead. The gateway comes in through
 `jb-sshd-wsl`, a rule pinned to WSL's adapter: on a box set up before the task
 that re-pins it, the first reboot strands it, and the tailnet route is how the
 sshd step still reaches Windows to repair it (#218). Each host is trusted only
@@ -92,7 +92,7 @@ It asks PowerShell `WIN_ELEVATED_PS`, the one elevation check:
 `whoami.exe /groups` lists S-1-16-12288, the High Mandatory Level SID.
 `win-admin-channel` asks the far end the same expression. `whoami.exe` is
 named by its full path, because a PowerShell can inherit a `PATH` with Git for Windows'
-own `whoami` ahead of Windows', and that one refuses `/groups`. `JB_WIN_ELEVATED=1` or
+own `whoami` ahead of Windows', and that one refuses `/groups`. `JRX_WIN_ELEVATED=1` or
 `0` answers instead, for a test.
 
 ______________________________________________________________________

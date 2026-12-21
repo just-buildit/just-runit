@@ -110,7 +110,7 @@ dir="$(install-uv)" && PATH="${dir}:${PATH}"
 install-uv -n    # print the command it would run, and run nothing
 ```
 
-`JB_NO_VERIFY=1` adds `--insecure` to the `install.sh` download. This is
+`JRX_NO_VERIFY=1` adds `--insecure` to the `install.sh` download. This is
 how `jrx --no-verify` reaches it.
 
 On a Schannel-backed curl the download also passes

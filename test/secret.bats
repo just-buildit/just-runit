@@ -626,10 +626,10 @@ _roundtrip() {
 	PATH="$(_bin_without age gpg)"
 	run "${BASH}" "${runit}" secret set A --backend age <<<"${VALUE}"
 	assert_failure
-	assert_output 'just-runit secret: error: age is not installed: install age (jbx setup-system -s deps)'
+	assert_output 'just-runit secret: error: age is not installed: install age (jrx setup-system -s deps)'
 	run "${BASH}" "${runit}" secret set A --backend gpg <<<"${VALUE}"
 	assert_failure
-	assert_output 'just-runit secret: error: gpg is not installed: install gnupg (jbx setup-system -s deps)'
+	assert_output 'just-runit secret: error: gpg is not installed: install gnupg (jrx setup-system -s deps)'
 }
 
 @test 'no age recipients, or no identity, is one error line naming the config' {

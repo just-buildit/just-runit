@@ -151,6 +151,20 @@ _stub_exe() {
 	assert_output "/somewhere/winget.exe"
 }
 
+@test 'winget-bin honours JRX_WINGET, ahead of JB_WINGET (#14)' {
+	export JRX_WINGET="/new/winget.exe" JB_WINGET="/old/winget.exe"
+	run winget-bin
+	assert_success
+	assert_output "/new/winget.exe"
+}
+
+@test 'winget-bin: JRX_WINGET set to empty means none, whatever JB_WINGET says' {
+	export JRX_WINGET="" JB_WINGET="/old/winget.exe"
+	run winget-bin
+	assert_failure
+	assert_output ''
+}
+
 @test 'winget-bin reports none when JB_WINGET is empty' {
 	export JB_WINGET=""
 	run winget-bin
