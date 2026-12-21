@@ -138,21 +138,14 @@ jrx make-run mk-run -C ~/doppler docs
 
 ## Manage secrets securely
 
-=== "Windows (native)"
+```bash
+just-runit secret set GH_TOKEN                                # typed at a no-echo prompt
+just-runit secret run GH_TOKEN=GITHUB_TOKEN -- gh auth status # in that command only
+just-runit secret list                                        # names, never values
+```
 
-    ```powershell
-    jrx secret set GH_TOKEN                                  # typed at a no-echo prompt
-    jrx secret run GH_TOKEN=GITHUB_TOKEN -Exec gh auth status # in that command only
-    jrx secret list                                          # names, never values
-    ```
-
-=== "Linux, macOS, WSL"
-
-    ```bash
-    just-runit secret set GH_TOKEN                                # typed at a no-echo prompt
-    just-runit secret run GH_TOKEN=GITHUB_TOKEN -- gh auth status # in that command only
-    just-runit secret list                                        # names, never values
-    ```
+The same commands on every platform. On native Windows, `run` takes `-Exec`
+in place of `--`: PowerShell drops a bare `--` before the command sees it.
 
 Backends, the store and its config: [`secret`](just-runit.md#just-runit-secret).
 

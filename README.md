@@ -91,8 +91,8 @@ just-runit secret run GH_TOKEN=GITHUB_TOKEN -- gh auth status
 just-runit secret list                                       # names, never values
 ```
 
-On native Windows it is `jrx secret` (with `-Exec` in place of `--`:
-`jrx secret run GH_TOKEN=GITHUB_TOKEN -Exec gh auth status`).
+The same commands work on native Windows, where `run` takes `-Exec` in place
+of `--`, since PowerShell drops a bare `--` before the command sees it.
 [All of `secret`](https://just-buildit.github.io/just-runit/just-runit/#just-runit-secret)
 
 ## Reliably and repeatably
