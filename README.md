@@ -138,7 +138,7 @@ jrx work:deploy                               # your own namespace
 uv tool install just-runit   # or: pip install just-runit
 ```
 
-puts `jb`, `jrx` and `jb-inspect` on `PATH`. Nothing needs installing to
+puts `just-runit`, `jrx` and `jb-inspect` on `PATH`. Nothing needs installing to
 *use* a script: `jrx` fetches on demand.
 
 ## Build your own
