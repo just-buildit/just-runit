@@ -261,6 +261,25 @@ $r = Invoke-Installer -Arguments '-File', $evil, '-DryRun' -Environment @{ JB_WI
 Check 'vs_requires with shell metacharacters: refused, exit 1' (
     $r.Code -eq 1 -and $r.Out -match 'not a workload or component id')
 
+# Join-JbCommandLine: each argument reaches a real child process whole. The
+# Visual Studio modify step passes --installPath under "Program Files", which
+# Start-Process's own array joining split at the space (setup.exe then saw
+# "C:\Program" and exited 1).
+$echo = Join-Path $root 'echo-args.ps1'
+'foreach ($a in $args) { "[$a]" }' | Set-Content -LiteralPath $echo
+$cases = @('modify', '--installPath', 'C:\Program Files (x86)\Microsoft Visual Studio\2026\BuildTools',
+    'C:\dir with space\', 'say "hi"', 'plain', 'a\\b', 'back\"slash')
+$echoed = Join-Path $root 'echoed.txt'
+Start-Process -FilePath (Get-Process -Id $PID).Path -Wait -RedirectStandardOutput $echoed `
+    -ArgumentList ("-NoProfile -File `"$echo`" " + (Join-JbCommandLine $cases))
+Check 'Join-JbCommandLine: a path with spaces, quotes and trailing \ arrive whole' (
+    ((Get-Content -LiteralPath $echoed) -join "`n") -eq (($cases | ForEach-Object { "[$_]" }) -join "`n"))
+Check 'Join-JbCommandLine: a bare word stays bare' (
+    (Join-JbCommandLine 'modify', '--quiet') -eq 'modify --quiet')
+# And the modify step uses it: setup.exe gets the joined string, not the array.
+Check 'Visual Studio modify passes Join-JbCommandLine to Start-Process' (
+    (Get-Content -Raw -LiteralPath $Installer) -match 'ArgumentList = \(Join-JbCommandLine \$setupArgs\)')
+
 Remove-Item -Recurse -Force $root
-"`n$pass passed, $fail failed"
+"`n$pass passed, $fail failed\"
 exit $fail
