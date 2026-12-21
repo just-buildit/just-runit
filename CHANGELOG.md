@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **`install-deps` can add a Visual Studio component to an existing install**
+    (#17). Its `setup.exe modify` call passed `--installPath` through
+    `Start-Process`'s argument array, which splits at spaces, so a Visual
+    Studio under `Program Files` was looked up as `C:\Program` and the modify
+    exited 1. The arguments now go as one command line quoted by the new
+    `Join-JbCommandLine` (`pkg.ps1`), tested on a real child process.
+
 ### Changed
 
 - **`just-runit secret` is the one documented form, on every platform.** The
