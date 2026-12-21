@@ -11,7 +11,14 @@ def _exec(script: str) -> None:
     os.execvp("bash", ["bash", str(path)] + sys.argv[1:])
 
 
+def just_runit() -> None:
+    _exec("just-runit")
+
+
 def jb() -> None:
+    # Not an entry point of this package: `jb` names the just-buildit build
+    # backend. The just-bashit 0.19.0 shim still declares `jb` pointing here,
+    # and that release is frozen, so this function must stay.
     _exec("just-runit")
 
 
