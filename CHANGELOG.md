@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Deprecated
+
+- **`jbx` and the `just-bashit:` namespace.** `jrx` and `just-runit:` are
+    the names the docs use and promote. The old ones keep working for now,
+    and will be removed in a future release, announced here first.
+
 ### Added
 
 - **just-bashit is now just-runit, and `jrx` is the runner's name**

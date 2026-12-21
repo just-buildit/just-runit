@@ -32,7 +32,11 @@ irm https://just-buildit.github.io/get-jb.ps1 | iex
 ```
 
 That gives you `jrx`. Everything below is one `jrx` command away.
-(`jbx`, its name before just-runit, still works.)
+
+> **`jbx` is deprecated: use `jrx`.** `jbx` is just-runit's old name. It
+> still works, and so does the `just-bashit:` namespace, but both will be
+> removed in a future release. Write `jrx` and `just-runit:` in new scripts,
+> docs and CI.
 
 ## Set up a machine
 
