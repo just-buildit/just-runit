@@ -10,6 +10,11 @@
     Windows accepts `just-runit secret` too; only `run`'s separator differs
     there (`-Exec` for `--`). A lint gate keeps `jrx secret` and `jbx secret`
     out of the README, the docs and the scripts' help.
+- **pip and uv install `just-runit`, and no longer `jb`** (#14). The wheel
+    never installed a `just-runit` command, so its subcommands (`secret`,
+    `cache`, `install`) had no name to run under. It did install `jb`, which
+    names the just-buildit build backend, not this runner. A test holds the
+    list, and keeps every function the just-bashit 0.19.0 shim points at.
 
 ## [0.19.0] - 2026-12-21
 

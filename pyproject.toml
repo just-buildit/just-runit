@@ -27,7 +27,7 @@ classifiers = [
 ]
 
 [project.scripts]
-jb     = "just_runit._launcher:jb"
+just-runit = "just_runit._launcher:just_runit"
 jrx    = "just_runit._launcher:jrx"
 jbx    = "just_runit._launcher:jbx"
 jb-inspect = "just_runit._launcher:jb_inspect"
