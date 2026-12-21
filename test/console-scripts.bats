@@ -1,6 +1,8 @@
 #!/usr/bin/env bats
+# bats file_tags=lint
 # The commands the wheel installs, from pyproject.toml's [project.scripts]
-# (#14). `just-runit` must be one: the docs' `just-runit secret` needs it.
+# (#14). A lint gate: it reads metadata, and the distro images have no
+# Python. `just-runit` must be one: the docs' `just-runit secret` needs it.
 # `jb` must not be: it names the just-buildit build backend, and the docs
 # say so. Every target must exist in _launcher.py, and so must every
 # function the frozen just-bashit 0.19.0 shim points at, or its commands
