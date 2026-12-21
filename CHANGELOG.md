@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **`just-runit secret` is the one documented form, on every platform.** The
+    docs showed `jrx secret` for native Windows, and the bash `jrx` takes no
+    subcommands, so the same line failed on Linux, macOS and WSL. Native
+    Windows accepts `just-runit secret` too; only `run`'s separator differs
+    there (`-Exec` for `--`). A lint gate keeps `jrx secret` and `jbx secret`
+    out of the README, the docs and the scripts' help.
+
 ## [0.19.0] - 2026-12-21
 
 ### Deprecated

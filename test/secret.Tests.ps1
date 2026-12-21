@@ -1,5 +1,5 @@
 #Requires -Version 7.0
-# Behaviour tests for secret.ps1, the native Windows `jbx secret`.
+# Behaviour tests for secret.ps1, the native Windows `just-runit secret`.
 #
 # Real age and (when present) real gpg run, in a sandbox: JB_SECRETS_DIR and
 # JB_SECRETS_CONFIG point inside it, GNUPGHOME is its own, and every case that
