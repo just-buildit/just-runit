@@ -39,6 +39,10 @@
 
 ### Changed
 
+- **The bats download's container fallback is pinned**
+    (just-bashit#316): just-bashit v0.18.0's
+    `ghcr.io/just-buildit/bats-pinned` image, by digest. CI's
+    `--check-pinned` now checks that image against the pins on every run.
 - **bats is a pinned download, not three submodules.** `scripts/fetch-bats.sh`
     puts bats-core, bats-support and bats-assert in a gitignored
     `.cache/bats`, each at the commit the submodule pinned, and refuses any
