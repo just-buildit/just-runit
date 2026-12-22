@@ -110,7 +110,10 @@ make ship VERSION=0.3.0
 
 `ship` is `tag-release` (which refuses to tag anything that is not exactly
 `origin/main`, and re-runs `version-check` first) followed by
-`release-watch`.
+`release-watch`. `release-watch` then waits until the site the installers
+download from serves the new version of each runner
+(`scripts/wait-live-site.py`, up to 30 minutes); the site's mirror PR lands
+a few minutes after the release.
 
 ______________________________________________________________________
 

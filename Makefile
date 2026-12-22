@@ -315,8 +315,14 @@ endef
 # one. just-makeit hit exactly that on v0.74.0 (2026-09-01) and canonical now
 # matches on the tag's COMMIT as well as its name
 # (just-buildit.github.io#36).
+#
+# Then the live site: the installers download the runners from it, not from
+# PyPI, and its mirror PR lands minutes after the release. v0.21.0 was called
+# shipped while the site still served 0.20.0. The files checked come from the
+# bump config, so there is no second list (scripts/wait-live-site.py).
 RELEASE_WATCH_CMD = REPO=just-buildit/just-runit RW_PKG=just-runit \
-                        scripts/release-watch.sh "$(VERSION)"
+                        scripts/release-watch.sh "$(VERSION)" && \
+                    python3 -I scripts/wait-live-site.py "$(VERSION)"
 
 # ── Vendored from canonical ──────────────────────────────────────────────────
 # Verbatim copies the drift gate holds to canonical, alongside standard.mk
