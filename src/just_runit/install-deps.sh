@@ -497,10 +497,9 @@ _winget_entry() {
 	done
 }
 
-# _powershell_bin, _win_path, _local_path, _ps_literal, _vs_installer_dir
-# and _vswhere live in pkg.sh, sourced above: setup-system's installed report
-# probes the vs_requires ids through the same _vswhere (#180), and its claude
-# step quotes a path through the same _ps_literal (#189).
+# _powershell_bin, _win_path, _local_path, _ps_literal, _vs_installer_dir,
+# _vswhere and _vs_product live in pkg.sh, sourced above; setup-system's
+# claude step quotes a path through the same _ps_literal (#189).
 
 # ---------------------------------------------------------------------------
 # _win_exit [--runas | --ssh DEST] EXE ARG... -- run Windows program EXE and set _WIN_RC
