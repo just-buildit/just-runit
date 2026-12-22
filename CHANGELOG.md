@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-22
+
 ### Changed
 
 - **Environment variables are `JRX_*`; the `JB_*` names still work** (#14).
