@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **`make ship` waits for the live site.** It called v0.21.0 shipped once
+    PyPI and the GitHub Release had it, while the site the installers
+    download from still served 0.20.0, so a re-run `get-jrx` installed the
+    old runner. `release-watch` now also waits until the site serves the new
+    version of every runner the version bump writes.
+
+### Docs
+
+- **The docs header links to the GitHub repository**, with its latest
+    release, stars and forks.
+
 ## [0.21.0] - 2026-12-22
 
 ### Changed
