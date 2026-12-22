@@ -526,13 +526,32 @@ irm https://just-buildit.github.io/scripts/msvc-env.ps1 -OutFile msvc-env.ps1
 ```
 
 That one list is both the probe and the install, so the two cannot disagree.
-The probe replaces the id probe for that package:
+The probe replaces the id probe for that package, and it asks about **the
+product the winget id installs**, never any instance: the probe and the
+modify both run `vswhere -products <product>`. A Visual Studio Enterprise
+that has the ids does not answer for a Build Tools table that lacks them.
+On a Windows on Arm CI image it did, and nothing was installed (#34).
 
-| `vswhere -products * -requires <ids>` | `winget list` | What runs                                                                                                                                                  |
-| ------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| finds an instance                     | —             | nothing                                                                                                                                                    |
-| finds none                            | absent        | `winget install --id <id> ... --override "--quiet --wait --norestart --add <id>... --includeRecommended"`                                                  |
-| finds none                            | present       | the installed VS Installer's `setup.exe modify --installPath <path> --add <id>... --includeRecommended --quiet --norestart`, elevated through a UAC prompt |
+| winget id                                      | vswhere product                               |
+| ---------------------------------------------- | --------------------------------------------- |
+| `Microsoft.VisualStudio[.<year>].BuildTools`   | `Microsoft.VisualStudio.Product.BuildTools`   |
+| `Microsoft.VisualStudio[.<year>].Community`    | `Microsoft.VisualStudio.Product.Community`    |
+| `Microsoft.VisualStudio[.<year>].Professional` | `Microsoft.VisualStudio.Product.Professional` |
+| `Microsoft.VisualStudio[.<year>].Enterprise`   | `Microsoft.VisualStudio.Product.Enterprise`   |
+
+`vs_requires` on any other id is an error: there is no instance to probe.
+
+| `vswhere -products <product> -requires <ids>` | `winget list` | What runs                                                                                                                                                  |
+| --------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| finds an instance                             | —             | nothing                                                                                                                                                    |
+| finds none                                    | absent        | `winget install --id <id> ... --override "--quiet --wait --norestart --add <id>... --includeRecommended"`                                                  |
+| finds none                                    | present       | the installed VS Installer's `setup.exe modify --installPath <path> --add <id>... --includeRecommended --quiet --norestart`, elevated through a UAC prompt |
+
+Each line names the instance it means, by product and installation path:
+
+```text
+install-deps: Microsoft.VisualStudio.BuildTools already installed (with Microsoft.VisualStudio.Workload.VCTools): Microsoft.VisualStudio.Product.BuildTools at C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools
+```
 
 The modify needs admin, and how it gets it is `win-admin-route` in
 [`windows.sh`](libraries/windows.md), the ladder `setup-system`'s sshd step
@@ -567,7 +586,7 @@ installer runs, a progress line shows the elapsed time and its latest
 activity:
 
 ```text
-install-deps: Microsoft.VisualStudio.BuildTools is present without Microsoft.VisualStudio.Component.VC.Llvm.Clang; modifying C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools, already elevated, no prompt
+install-deps: Microsoft.VisualStudio.BuildTools is present without Microsoft.VisualStudio.Component.VC.Llvm.Clang; modifying Microsoft.VisualStudio.Product.BuildTools at C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools, already elevated, no prompt
 install-deps: Microsoft.VisualStudio.BuildTools (setup.exe modify): installer output: /tmp/jb-vs-install.Xa81Qz
     installing Microsoft.VisualStudio.VC.Llvm.Clang ... 3m12s
 install-deps: Microsoft.VisualStudio.BuildTools (setup.exe modify): done, reboot required (exit 3010)
@@ -581,6 +600,43 @@ caching or removing -- that the VS Installer wrote to its main log,
 That log carries no percentage, so none is shown. When neither can be read
 (an admin ssh channel that logs in as another user writes to that user's
 `%TEMP%`), the line shows the elapsed time alone.
+
+#### Per architecture
+
+`vs_requires` applies on every host. Beside it, `vs_requires_x64` and
+`vs_requires_arm64` are added to it only on a host of that architecture,
+and `arch = [...]` on a package's table installs the whole package only on
+those hosts. So one `install-deps` is right on x64 and on Windows on Arm,
+and an x64 machine is not sent through a 400 MB elevated modify for ARM64
+libraries it never uses (#31):
+
+```toml
+[dev.winget]
+packages = ["Microsoft.VisualStudio.BuildTools", "Some.Arm64Tool"]
+
+[dev.winget."Microsoft.VisualStudio.BuildTools"]
+vs_requires = ["Microsoft.VisualStudio.Workload.VCTools"]
+vs_requires_arm64 = ["Microsoft.VisualStudio.Component.VC.Tools.ARM64"]
+
+[dev.winget."Some.Arm64Tool"]
+arch = ["arm64"]
+```
+
+The names are `x64` and `arm64`; any other, in `arch` or in a key, is an
+error rather than an entry that silently matches no host. The host's
+architecture is the **operating system's**, not the process's: an x64
+PowerShell emulated on Windows on Arm still reads `arm64`.
+`install-deps.ps1` reads the machine environment's `PROCESSOR_ARCHITECTURE`
+(the runtime's `OSArchitecture` where there is none); from WSL,
+`install-deps.sh` reads the kernel's `uname -m`, which WSL runs on the
+machine's own architecture. `JRX_HOST_ARCH` overrides both, for a test.
+
+Every entry left out is named, with why, in the dry run and the real run:
+
+```text
+install-deps: skip Microsoft.VisualStudio.Component.VC.Tools.ARM64 for Microsoft.VisualStudio.BuildTools: arm64 only; this host is x64
+install-deps: skip Some.Arm64Tool: arm64 only; this host is x64
+```
 
 !!! warning "winget ignores `http_proxy`"
 
@@ -639,6 +695,13 @@ Installer first, then carry on. Two routes, cheapest first:
 1. download the bundle from `https://aka.ms/getwinget` and add it.
 
 A machine that has winget is never touched, and a dry run only says it would.
+A real run says which winget it uses, in one line either way (#37):
+
+```text
+winget: found at C:\Users\me\AppData\Local\Microsoft\WindowsApps\winget.exe
+winget: not on PATH; installed App Installer; using C:\Users\me\AppData\Local\Microsoft\WindowsApps\winget.exe
+```
+
 Windows Server and LTSC have no Store, and the second route can also fail
 behind a proxy or without the VC++ runtime package; the run then stops with
 the manual route (`Install "App Installer" from the Microsoft Store`), as it

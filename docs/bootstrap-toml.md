@@ -27,6 +27,12 @@ packages = ["build-essential", "cmake"]
 packages = ["clang-format", "shellcheck"]
 ```
 
+A `[GROUP.winget]` package can carry a table of its own, keyed by its id:
+`vs_requires` for the Visual Studio workloads and components it must provide,
+`vs_requires_x64` / `vs_requires_arm64` for those needed on one architecture
+only, and `arch = ["arm64"]` to install the package on those hosts only. See
+[install-deps](install-deps.md#per-architecture).
+
 ______________________________________________________________________
 
 ## Why it is not called `jb.toml`

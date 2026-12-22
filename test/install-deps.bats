@@ -1045,6 +1045,9 @@ _winget_toml() {
 # ---------------------------------------------------------------------------
 
 _VS_WL="Microsoft.VisualStudio.Workload.VCTools"
+# The vswhere product the Build Tools winget id installs: the only one its
+# probe and its modify may look at (#34).
+_VS_BT="Microsoft.VisualStudio.Product.BuildTools"
 
 # _vs_stubs [SHELL] [WORKLOAD] -- the fake installer directory. vswhere
 # prints SHELL as the installation path when asked with no -requires, and
@@ -1154,7 +1157,7 @@ _vs_toml() {
 	assert_success
 	assert_output --partial "Microsoft.VisualStudio.BuildTools already installed (with ${_VS_WL})"
 	run cat "${VS_LOG}"
-	assert_output "vswhere -products * -requires ${_VS_WL} -property installationPath"
+	assert_output "vswhere -products ${_VS_BT} -requires ${_VS_WL} -property installationPath"
 	# Decided by the probe: winget is not even asked whether the id is there.
 	run grep -c 'Microsoft.VisualStudio.BuildTools' "${WINGET_LOG}"
 	assert_output 0
@@ -1218,7 +1221,7 @@ _vs_toml() {
 	run env JB_WINGET="${stub}" JB_VS_INSTALLER="${vs}" JB_WIN_EXIT="${win}" \
 		install-deps.sh -s winget "${f}"
 	assert_failure
-	assert_output --partial "(setup.exe modify): failed, exit code 0; vswhere finds no instance with ${_VS_WL}"
+	assert_output --partial "(setup.exe modify): failed, exit code 0; vswhere finds no ${_VS_BT} instance with ${_VS_WL}"
 }
 
 @test 'vs_requires: no exit code at all (a declined UAC prompt) fails' {
@@ -1284,7 +1287,7 @@ _vs_toml() {
 		install-deps.sh -s winget "${f}"
 	assert_success
 	run cat "${VS_LOG}"
-	assert_line "vswhere -products * -requires ${_VS_WL} ${comp} -property installationPath"
+	assert_line "vswhere -products ${_VS_BT} -requires ${_VS_WL} ${comp} -property installationPath"
 	assert_line "setup.exe modify --installPath C:\\BuildTools --add ${_VS_WL} --add ${comp} --includeRecommended --quiet --norestart"
 }
 
@@ -1418,7 +1421,7 @@ _vs_toml2() {
 	run env JB_WINGET="${stub}" JB_VS_INSTALLER="${vs}" JB_WIN_EXIT="${win}" \
 		JB_WIN_ELEVATED=1 install-deps.sh -s winget "${f}"
 	assert_success
-	assert_line "install-deps: Microsoft.VisualStudio.BuildTools is present without ${_VS_CLANG}; modifying C:\\BuildTools, already elevated, no prompt"
+	assert_line "install-deps: Microsoft.VisualStudio.BuildTools is present without ${_VS_CLANG}; modifying ${_VS_BT} at C:\\BuildTools, already elevated, no prompt"
 	refute_output --partial "without ${_VS_WL}"
 	# Every id is still added: the verdict probes them all together.
 	run cat "${VS_LOG}"
@@ -1446,7 +1449,7 @@ _vs_toml2() {
 	run env JB_WINGET="${stub}" JB_VS_INSTALLER="${vs}" JB_WIN_EXIT="${win}" \
 		install-deps.sh -s winget "${f}"
 	assert_success
-	assert_line "install-deps: Microsoft.VisualStudio.BuildTools already installed (with ${_VS_WL}, ${_VS_CLANG})"
+	assert_line "install-deps: Microsoft.VisualStudio.BuildTools already installed (with ${_VS_WL}, ${_VS_CLANG}): ${_VS_BT} at C:\\BuildTools"
 }
 
 @test 'vs_requires: the installer output goes to a log file, not the console' {
@@ -1477,7 +1480,7 @@ _vs_toml2() {
 	run env JB_WINGET="${stub}" JB_VS_INSTALLER="${vs}" JB_WIN_EXIT="${win}" \
 		JB_WIN_ELEVATED=1 install-deps.sh -s winget "${f}"
 	assert_failure
-	assert_output --partial "failed, exit code 1; vswhere finds no instance with ${_VS_WL}, ${_VS_CLANG}"
+	assert_output --partial "failed, exit code 1; vswhere finds no ${_VS_BT} instance with ${_VS_WL}, ${_VS_CLANG}"
 	assert_line --regexp "^install-deps: the last 20 lines of ${TMPDIR}/jb-vs-install\."
 	assert_line "    Telemetry: VS-NOISE-OUT session started"
 	assert_line "    System.OperationCanceledException: VS-NOISE-ERR The operation was canceled."
@@ -1548,6 +1551,194 @@ _vs_toml2() {
 	run env JB_WINGET="${stub}" install-deps.sh -n -s winget "${f}"
 	assert_failure
 	assert_output --partial "not a workload or component id: A B; rm"
+}
+
+# ---------------------------------------------------------------------------
+# The table's product, not any instance (#34)
+#
+# A Windows on Arm CI image ships Visual Studio Enterprise with the ARM64
+# tools. A Build Tools table requiring them was satisfied by that Enterprise
+# instance ("already installed") and nothing was installed. The probe and
+# the modify must look at Build Tools only, and say which instance they
+# mean.
+# ---------------------------------------------------------------------------
+
+_VS_ARM="Microsoft.VisualStudio.Component.VC.Tools.ARM64"
+
+# _vs_two_stubs [BT_HAS] -- the fake installer directory, with a vswhere
+# holding two instances, newest first as -latest picks: Enterprise at
+# C:\VS\Enterprise with the workload and the ARM64 tools, and Build Tools at
+# C:\VS\BuildTools with the workload and BT_HAS (space-separated) -- and,
+# once an install has provided them, every id. Honors -products.
+_vs_two_stubs() {
+	local d="${BATS_TEST_TMPDIR}/vs-installer"
+	mkdir -p "${d}"
+	cat >"${d}/vswhere.exe" <<-EOF
+		#!/usr/bin/env bash
+		printf 'vswhere %s\n' "\$*" >>"${VS_LOG}"
+		products='*' want=() mode=
+		for a in "\$@"; do
+			case "\$a" in
+			-products) mode=p ;;
+			-requires) mode=r ;;
+			-*) mode= ;;
+			*) if [ "\$mode" = p ]; then products="\$a"; elif [ "\$mode" = r ]; then want+=("\$a"); fi ;;
+			esac
+		done
+		has() { case " \$1 " in *" \$2 "*) return 0 ;; esac; return 1; }
+		inst() {
+			[ "\$products" = '*' ] || [ "\$products" = "\$1" ] || return 1
+			for w in \${want[@]+"\${want[@]}"}; do has "\$3" "\$w" || return 1; done
+			printf '%s\r\n' "\$2"
+		}
+		bt="${_VS_WL} ${1:-}"
+		[ -e "${d}/provided" ] && bt="\$bt ${_VS_ARM} ${_VS_CLANG}"
+		inst Microsoft.VisualStudio.Product.Enterprise 'C:\VS\Enterprise' "${_VS_WL} ${_VS_ARM}" ||
+			inst ${_VS_BT} 'C:\VS\BuildTools' "\$bt" || true
+	EOF
+	cat >"${d}/setup.exe" <<-EOF
+		#!/usr/bin/env bash
+		printf 'setup.exe %s\n' "\$*" >>"${VS_LOG}"
+	EOF
+	chmod +x "${d}"/*.exe
+	printf '%s\n' "${d}"
+}
+
+# Build Tools requiring the workload and the ARM64 tools, on every host.
+_vs_arm_toml() {
+	local f="${BATS_TEST_TMPDIR}/vs-arm.toml"
+	printf '[runtime.winget]\npackages = ["Microsoft.VisualStudio.BuildTools"]\n\n[runtime.winget."Microsoft.VisualStudio.BuildTools"]\nvs_requires = ["%s", "%s"]\n' \
+		"${_VS_WL}" "${_VS_ARM}" >"${f}"
+	printf '%s\n' "${f}"
+}
+
+@test 'vs_requires: an Enterprise with the ids does not satisfy Build Tools; Build Tools is modified' {
+	local stub vs win f
+	stub="$(_winget_stub 0)"
+	vs="$(_vs_two_stubs)"
+	win="$(_win_exit_stub 0)"
+	f="$(_vs_arm_toml)"
+	run env JB_WINGET="${stub}" JB_VS_INSTALLER="${vs}" JB_WIN_EXIT="${win}" \
+		JB_WIN_ELEVATED=1 install-deps.sh -s winget "${f}"
+	assert_success
+	refute_output --partial "already installed (with"
+	assert_line "install-deps: Microsoft.VisualStudio.BuildTools is present without ${_VS_ARM}; modifying ${_VS_BT} at C:\\VS\\BuildTools, already elevated, no prompt"
+	run cat "${VS_LOG}"
+	assert_line "setup.exe modify --installPath C:\\VS\\BuildTools --add ${_VS_WL} --add ${_VS_ARM} --includeRecommended --quiet --norestart"
+	refute_output --partial "Enterprise"
+	# Every probe names the product; none asks of every product.
+	refute_output --partial "-products *"
+}
+
+@test 'vs_requires: the already-installed line names the instance, product and path' {
+	local stub vs win f
+	stub="$(_winget_stub 0)"
+	vs="$(_vs_two_stubs "${_VS_ARM}")"
+	win="$(_win_exit_stub 0)"
+	f="$(_vs_arm_toml)"
+	run env JB_WINGET="${stub}" JB_VS_INSTALLER="${vs}" JB_WIN_EXIT="${win}" \
+		install-deps.sh -s winget "${f}"
+	assert_success
+	assert_line "install-deps: Microsoft.VisualStudio.BuildTools already installed (with ${_VS_WL}, ${_VS_ARM}): ${_VS_BT} at C:\\VS\\BuildTools"
+}
+
+@test 'vs_requires: --yes names the instance it would have modified' {
+	local stub vs win f
+	stub="$(_winget_stub 0)"
+	vs="$(_vs_two_stubs)"
+	win="$(_win_exit_stub 0)"
+	f="$(_vs_arm_toml)"
+	run env JB_WINGET="${stub}" JB_VS_INSTALLER="${vs}" JB_WIN_EXIT="${win}" \
+		install-deps.sh --yes -s winget "${f}"
+	assert_failure
+	assert_output --partial "(it would modify ${_VS_BT} at C:\\VS\\BuildTools)"
+}
+
+@test 'vs_requires: a winget id with a year maps to its product' {
+	# shellcheck disable=SC1091
+	run bash -c "source '${PROJECT_ROOT}/src/just_runit/pkg.sh' && _vs_product Microsoft.VisualStudio.2022.Enterprise"
+	assert_success
+	assert_output "Microsoft.VisualStudio.Product.Enterprise"
+}
+
+@test 'vs_requires on an id that is no Visual Studio edition is refused' {
+	local stub f="${BATS_TEST_TMPDIR}/notvs.toml"
+	stub="$(_winget_stub 20)"
+	printf '[runtime.winget]\npackages = ["X.Y"]\n\n[runtime.winget."X.Y"]\nvs_requires = ["A.B"]\n' >"${f}"
+	run env JB_WINGET="${stub}" install-deps.sh -n -s winget "${f}"
+	assert_failure
+	assert_output --partial "X.Y: not a Visual Studio edition's winget id"
+}
+
+# ---------------------------------------------------------------------------
+# Per-architecture entries (#31)
+# ---------------------------------------------------------------------------
+
+_arch_toml() {
+	local f="${BATS_TEST_TMPDIR}/arch.toml"
+	cat >"${f}" <<-EOF
+		[runtime.winget]
+		packages = ["Microsoft.VisualStudio.BuildTools", "Arm.Only"]
+
+		[runtime.winget."Microsoft.VisualStudio.BuildTools"]
+		vs_requires = ["${_VS_WL}"]
+		vs_requires_arm64 = ["${_VS_ARM}"]
+
+		[runtime.winget."Arm.Only"]
+		arch = ["arm64"]
+	EOF
+	printf '%s\n' "${f}"
+}
+
+@test 'per-arch: on arm64, vs_requires_arm64 and an arm64 package are installed' {
+	local stub f
+	stub="$(_winget_stub 20)"
+	f="$(_arch_toml)"
+	run env JB_WINGET="${stub}" JRX_HOST_ARCH=arm64 install-deps.sh -n -s winget "${f}"
+	assert_success
+	assert_output --partial "--add ${_VS_WL} --add ${_VS_ARM} --includeRecommended"
+	assert_output --partial "install --id Arm.Only "
+	refute_output --partial "skip"
+}
+
+@test 'per-arch: on x64, both are left out and the dry run names each, with why' {
+	local stub f
+	stub="$(_winget_stub 20)"
+	f="$(_arch_toml)"
+	run env JB_WINGET="${stub}" JRX_HOST_ARCH=x64 install-deps.sh -n -s winget "${f}"
+	assert_success
+	assert_output --partial "--add ${_VS_WL} --includeRecommended"
+	refute_output --partial "--add ${_VS_ARM}"
+	refute_output --partial "install --id Arm.Only"
+	assert_line "install-deps: skip ${_VS_ARM} for Microsoft.VisualStudio.BuildTools: arm64 only; this host is x64"
+	assert_line "install-deps: skip Arm.Only: arm64 only; this host is x64"
+}
+
+@test 'per-arch: the host is the OS architecture, not a process environment' {
+	local stub f
+	stub="$(_winget_stub 20)"
+	f="$(_arch_toml)"
+	# The kernel says aarch64; an emulated x64 process's environment says
+	# AMD64. The kernel wins.
+	printf '#!/bin/bash\necho aarch64\n' >"${BATS_TEST_TMPDIR}/winbin/uname"
+	chmod +x "${BATS_TEST_TMPDIR}/winbin/uname"
+	run env -u JRX_HOST_ARCH JB_WINGET="${stub}" PROCESSOR_ARCHITECTURE=AMD64 \
+		install-deps.sh -n -s winget "${f}"
+	assert_success
+	assert_output --partial "install --id Arm.Only "
+	refute_output --partial "this host is"
+}
+
+@test 'per-arch: an unknown architecture name is refused, in arch and in a key' {
+	local stub f="${BATS_TEST_TMPDIR}/badarch.toml" bad
+	stub="$(_winget_stub 20)"
+	for bad in 'arch = ["amd64"]' 'vs_requires_amd64 = ["A.B"]'; do
+		printf '[runtime.winget]\npackages = ["Microsoft.VisualStudio.BuildTools"]\n\n[runtime.winget."Microsoft.VisualStudio.BuildTools"]\n%s\n' \
+			"${bad}" >"${f}"
+		run env JB_WINGET="${stub}" JRX_HOST_ARCH=x64 install-deps.sh -n -s winget "${f}"
+		assert_failure
+		assert_output --partial "unknown architecture 'amd64' (known: x64, arm64)"
+	done
 }
 
 # ---------------------------------------------------------------------------
