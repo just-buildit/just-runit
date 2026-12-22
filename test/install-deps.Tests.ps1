@@ -244,7 +244,17 @@ function Invoke-Installer {
         $out = & pwsh -NoProfile -File $Installer @Arguments 2>&1 | Out-String
         [pscustomobject]@{ Code = $LASTEXITCODE; Out = $out }
     } finally {
-        foreach ($k in $saved.Keys) { [Environment]::SetEnvironmentVariable($k, $saved[$k]) }
+        # A variable that was unset must come back unset. Passed to .NET,
+        # PowerShell turns $null into '', and on Windows that leaves the
+        # variable SET and empty: an empty JRX_WINGET then means "no
+        # winget" to every later run.
+        foreach ($k in $saved.Keys) {
+            if ($null -eq $saved[$k]) {
+                Remove-Item -LiteralPath "Env:$k" -ErrorAction SilentlyContinue
+            } else {
+                [Environment]::SetEnvironmentVariable($k, $saved[$k])
+            }
+        }
     }
 }
 
@@ -323,6 +333,8 @@ vs_requires = ["Microsoft.VisualStudio.Workload.VCTools",
                "Microsoft.VisualStudio.Component.VC.Tools.ARM64"]
 '@ | Set-Content -LiteralPath $armToml
 $twoVs = @{ JRX_WINGET = $wgStub; JRX_VSWHERE = $vsStub; JRX_WIN_ELEVATED = '0'; T_BT_HAS = '' }
+$null = Invoke-Installer -Arguments '-File', (Join-Path $root 'nope.toml') -Environment @{ JRX_WINGET = 'x' }
+Check 'Invoke-Installer leaves a variable that was unset, unset' (-not (Test-Path Env:JRX_WINGET))
 # Output as one line: an error record is wrapped to the console width, each
 # continuation starting with "|".
 function Join-Out([string]$Text) { ($Text -replace '\s*\n\s*\|?\s*', ' ') -replace '\s+', ' ' }
