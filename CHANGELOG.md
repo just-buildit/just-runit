@@ -32,6 +32,12 @@ Lint gates (`scripts/jrx_env_check.py`, `test/jrx-names.bats`) fail on a
 
 ### Fixed
 
+- **winget's spinner no longer prints a line per frame** in native
+    `setup-system` and `install-deps`. winget redraws its spinner and
+    progress bar with a bare carriage return, and PowerShell ends a native
+    program's output line there, so each redraw became a line of its own.
+    Every winget install now goes through `Invoke-JbWinget`, which drops
+    those redraws; the deps step drops them from `install-deps`' output too.
 - **Native Windows `setup-system` no longer waits on a UAC prompt for every
     sshd re-run** (#29). `setup-system.ps1` now takes the ladder the bash
     side always had: already elevated, then the admin ssh channel to the
