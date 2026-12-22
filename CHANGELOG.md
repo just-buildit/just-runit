@@ -2,7 +2,29 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Per-architecture winget entries** (#31). Beside `vs_requires`,
+    `vs_requires_x64` and `vs_requires_arm64` are added only on a host of
+    that architecture, and `arch = ["arm64"]` on a winget package's table
+    installs it only there. The host is the OS's architecture, so an x64
+    PowerShell emulated on ARM64 still reads `arm64`. Each skipped entry is
+    named with why; an unknown architecture name is an error. Read alike by
+    `install-deps.ps1` and, from WSL, `install-deps.sh -s winget`.
+- **`install-deps.ps1` says which winget it uses** (#37), in one line:
+    `winget: found at <path>`, or
+    `winget: not on PATH; installed App Installer; using <path>`.
+
 ### Fixed
+
+- **The Visual Studio probe and modify look at the table's product only**
+    (#34). A Build Tools table was satisfied by any instance
+    (`vswhere -products *`): on a Windows on Arm CI image, an Enterprise
+    holding the ARM64 tools made it say "already installed" and install
+    nothing. Both now run `vswhere -products <the id's product>`, and the
+    "already installed" and "modifying" lines name that instance's product
+    and path.
+    `vs_requires` on an id that is not a Visual Studio edition is refused.
 
 - **`make ship` waits for the live site.** It called v0.21.0 shipped once
     PyPI and the GitHub Release had it, while the site the installers

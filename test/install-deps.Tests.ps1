@@ -124,6 +124,18 @@ $env:JB_WINGET = ''
 $r = Install-JbWinget -Installer { $script:ranInstaller++ }
 Check 'Install-JbWinget: a fresh registration is found at the WindowsApps alias' ($r -eq (Join-Path $aliasDir 'winget.exe'))
 $env:LOCALAPPDATA = $realLad
+# Which winget, said in one line either way (#37).
+$env:JB_WINGET = $fakeWinget
+$null = Install-JbWinget -Installer { $script:ranInstaller++ } -InformationVariable said
+Check 'Install-JbWinget: says where it found winget' (
+    @($said | Where-Object { "$_" -eq "winget: found at $fakeWinget" }).Count -eq 1)
+$env:JB_WINGET = ''
+$null = Install-JbWinget -Installer { $env:JB_WINGET = $fakeWinget } -InformationVariable said
+Check 'Install-JbWinget: says it installed App Installer, and which winget it uses' (
+    @($said | Where-Object { "$_" -eq "winget: not on PATH; installed App Installer; using $fakeWinget" }).Count -eq 1)
+$env:JB_WINGET = ''
+$null = Install-JbWinget -Installer { throw 'no store here' } -InformationVariable said 3>$null
+Check 'Install-JbWinget: says nothing about a winget it could not get' (@($said).Count -eq 0)
 function Install-JbWingetFromStore { $script:ranStore++ }
 $script:ranStore = 0
 $env:JB_WINGET = ''
@@ -135,6 +147,75 @@ $gjStore = [regex]::Match($gj, '(?s)function Install-JbWingetFromStore \{.*?\r?\
 $pkgStore = [regex]::Match((Get-Content -Raw (Join-Path $Src 'pkg.ps1')), '(?s)function Install-JbWingetFromStore \{.*?\r?\n\}\r?\n').Value
 Check 'Install-JbWingetFromStore in get-jrx.ps1 equals pkg.ps1 (one body, two files)' (
     $gjStore.Length -gt 200 -and ($gjStore -replace '\r','') -eq ($pkgStore -replace '\r',''))
+
+# The Visual Studio editions and the architecture names: two spellings of
+# each list, pkg.ps1's and pkg.sh's, held equal here like the flags above.
+function Get-ShArray([string]$Name) {
+    [regex]::Match($sh, "(?s)\n$Name=\((.*?)\)").Groups[1].Value -split '\s+' | Where-Object { $_ }
+}
+Check 'VS editions equal pkg.sh _JB_VS_EDITIONS' (
+    ($JbVsEdition -join ' ') -eq ((Get-ShArray _JB_VS_EDITIONS) -join ' ') -and $JbVsEdition.Count -eq 4)
+Check 'architecture names equal pkg.sh _JB_ARCHES' (
+    ($JbArch -join ' ') -eq ((Get-ShArray _JB_ARCHES) -join ' ') -and $JbArch.Count -eq 2)
+
+# Get-JbVsProduct: the winget id names the one product to probe (#34).
+Check 'Get-JbVsProduct: Build Tools, no year' (
+    (Get-JbVsProduct Microsoft.VisualStudio.BuildTools) -eq 'Microsoft.VisualStudio.Product.BuildTools')
+Check 'Get-JbVsProduct: Enterprise, with a year' (
+    (Get-JbVsProduct Microsoft.VisualStudio.2022.Enterprise) -eq 'Microsoft.VisualStudio.Product.Enterprise')
+Check 'Get-JbVsProduct: not a Visual Studio edition gives nothing' (
+    -not (Get-JbVsProduct Kitware.CMake) -and -not (Get-JbVsProduct Microsoft.VisualStudio.BuildToolsX))
+
+# A vswhere holding two instances, the newest first as -latest picks: an
+# Enterprise with the ARM64 tools, and Build Tools with only the workload
+# (plus T_BT_HAS, comma-separated). The shape of a Windows on Arm CI image
+# whose Enterprise satisfied a requirement placed on Build Tools (#34).
+# A .ps1, so it runs wherever pwsh does; every call is logged.
+$vsLog = Join-Path $root 'vswhere.log'
+$vsStub = Join-Path $root 'vswhere.ps1'
+@"
+Add-Content -LiteralPath '$vsLog' -Value (`$args -join ' ')
+`$products = '*'; `$req = @(); `$mode = ''
+foreach (`$a in `$args) {
+    if (`$a -eq '-products') { `$mode = 'p' }
+    elseif (`$a -eq '-requires') { `$mode = 'r' }
+    elseif (`$a -like '-*') { `$mode = '' }
+    elseif (`$mode -eq 'p') { `$products = `$a }
+    elseif (`$mode -eq 'r') { `$req += `$a }
+}
+`$wl = 'Microsoft.VisualStudio.Workload.VCTools'
+`$arm = 'Microsoft.VisualStudio.Component.VC.Tools.ARM64'
+`$bt = @(`$wl) + @(if (`$env:T_BT_HAS) { `$env:T_BT_HAS -split ',' })
+`$inst = @(
+    @{ P = 'Microsoft.VisualStudio.Product.Enterprise'; Path = 'C:\VS\Enterprise'; Has = @(`$wl, `$arm) },
+    @{ P = 'Microsoft.VisualStudio.Product.BuildTools'; Path = 'C:\VS\BuildTools'; Has = `$bt }
+)
+foreach (`$i in `$inst) {
+    if (`$products -ne '*' -and `$products -ne `$i.P) { continue }
+    if (@(`$req | Where-Object { `$_ -notin `$i.Has }).Count) { continue }
+    `$i.Path
+    break
+}
+exit 0
+"@ | Set-Content -LiteralPath $vsStub
+$env:JRX_VSWHERE = $vsStub
+$armId = 'Microsoft.VisualStudio.Component.VC.Tools.ARM64'
+$btProduct = 'Microsoft.VisualStudio.Product.BuildTools'
+Check 'Get-JbVsInstance: an Enterprise with the component does not answer for Build Tools' (
+    -not (Get-JbVsInstance -Product $btProduct -Require $armId))
+Check 'Get-JbVsInstance: the modify target is the Build Tools instance' (
+    (Get-JbVsInstance -Product $btProduct) -eq 'C:\VS\BuildTools')
+Remove-Item Env:JRX_VSWHERE
+
+# Get-JbHostArch: the OS's architecture, not this process's (#31). An x64
+# PowerShell emulated on Windows on Arm has PROCESSOR_ARCHITECTURE=AMD64 in
+# its own environment; the machine environment says ARM64.
+$savedPa = $env:PROCESSOR_ARCHITECTURE
+$env:PROCESSOR_ARCHITECTURE = 'AMD64'
+Check 'Get-JbHostArch: an emulated x64 process on ARM64 reports arm64' (
+    (Get-JbHostArch -Machine 'ARM64') -eq 'arm64')
+Check 'Get-JbHostArch: x64 is x64' ((Get-JbHostArch -Machine 'AMD64') -eq 'x64')
+$env:PROCESSOR_ARCHITECTURE = $savedPa
 
 # --- install-deps.ps1 -------------------------------------------------------
 "install-deps.ps1"
@@ -186,6 +267,85 @@ Check 'no winget packages: exit 2, says so' ($r.Code -eq 2 -and $r.Out -match 'n
 
 $r = Invoke-Installer -Arguments '-File', $deps -Environment @{ JB_WINGET = ''; JB_VSWHERE = '' }
 Check 'no winget, real run: exit 1, names the fix' ($r.Code -eq 1 -and $r.Out -match 'winget not found')
+
+# Per-architecture entries (#31): vs_requires_<arch> merged on that host
+# only, `arch` skips a whole package elsewhere, each skip named in the dry
+# run, an unknown name refused.
+$perArch = Join-Path $root 'per-arch.toml'
+@'
+[dev.winget]
+packages = ["Microsoft.VisualStudio.BuildTools", "Arm.Only"]
+
+[dev.winget."Microsoft.VisualStudio.BuildTools"]
+vs_requires = ["Microsoft.VisualStudio.Workload.VCTools"]
+vs_requires_arm64 = ["Microsoft.VisualStudio.Component.VC.Tools.ARM64"]
+
+[dev.winget."Arm.Only"]
+arch = ["arm64"]
+'@ | Set-Content -LiteralPath $perArch
+$noTools = @{ JB_WINGET = ''; JB_VSWHERE = '' }
+$r = Invoke-Installer -Arguments '-File', $perArch, '-DryRun' -Environment ($noTools + @{ JRX_HOST_ARCH = 'arm64' })
+Check 'per-arch: on arm64, vs_requires_arm64 is added' (
+    $r.Code -eq 0 -and $r.Out -match "--add Microsoft\.VisualStudio\.Workload\.VCTools --add $([regex]::Escape($armId)) --includeRecommended")
+Check 'per-arch: on arm64, an arch = ["arm64"] package is installed' (
+    $r.Out -match 'install --id Arm\.Only ' -and $r.Out -notmatch 'skip')
+$r = Invoke-Installer -Arguments '-File', $perArch, '-DryRun' -Environment ($noTools + @{ JRX_HOST_ARCH = 'x64' })
+Check 'per-arch: on x64, vs_requires_arm64 is not added' (
+    $r.Code -eq 0 -and $r.Out -match '--add Microsoft\.VisualStudio\.Workload\.VCTools --includeRecommended' -and
+    $r.Out -notmatch "--add $([regex]::Escape($armId))")
+Check 'per-arch: on x64, an arch = ["arm64"] package is not installed' ($r.Out -notmatch 'install --id Arm\.Only')
+Check 'per-arch: the dry run names the skipped id, with why' (
+    $r.Out -match "skip $([regex]::Escape($armId)) for Microsoft\.VisualStudio\.BuildTools: arm64 only; this host is x64")
+Check 'per-arch: the dry run names the skipped package, with why' (
+    $r.Out -match 'skip Arm\.Only: arm64 only; this host is x64')
+foreach ($bad in @('arch = ["amd64"]', 'vs_requires_amd64 = ["A.B"]')) {
+    $f = Join-Path $root 'bad-arch.toml'
+    "[dev.winget]`npackages = [`"Microsoft.VisualStudio.BuildTools`"]`n[dev.winget.`"Microsoft.VisualStudio.BuildTools`"]`n$bad" |
+        Set-Content -LiteralPath $f
+    $r = Invoke-Installer -Arguments '-File', $f, '-DryRun' -Environment ($noTools + @{ JRX_HOST_ARCH = 'x64' })
+    Check "per-arch: an unknown architecture is refused ($bad)" (
+        $r.Code -eq 1 -and $r.Out -match "unknown architecture 'amd64' \(known: x64, arm64\)")
+}
+
+# The Visual Studio probe and modify aim at the table's product (#34): the
+# two-instance vswhere above, a winget that lists every id, -Yes and not
+# elevated, so the modify is named and skipped rather than run.
+$wgLog = Join-Path $root 'winget-ps.log'
+$wgStub = Join-Path $root 'winget-stub.ps1'
+"Add-Content -LiteralPath '$wgLog' -Value (`$args -join ' ')`nexit 0" | Set-Content -LiteralPath $wgStub
+$armToml = Join-Path $root 'arm-bt.toml'
+@'
+[dev.winget]
+packages = ["Microsoft.VisualStudio.BuildTools"]
+
+[dev.winget."Microsoft.VisualStudio.BuildTools"]
+vs_requires = ["Microsoft.VisualStudio.Workload.VCTools",
+               "Microsoft.VisualStudio.Component.VC.Tools.ARM64"]
+'@ | Set-Content -LiteralPath $armToml
+$twoVs = @{ JRX_WINGET = $wgStub; JRX_VSWHERE = $vsStub; JRX_WIN_ELEVATED = '0'; T_BT_HAS = '' }
+# Output as one line: an error record is wrapped to the console width, each
+# continuation starting with "|".
+function Join-Out([string]$Text) { ($Text -replace '\s*\n\s*\|?\s*', ' ') -replace '\s+', ' ' }
+if (Test-Path $vsLog) { Remove-Item -LiteralPath $vsLog }
+$r = Invoke-Installer -Arguments '-File', $armToml, '-Yes' -Environment $twoVs
+$flat = Join-Out $r.Out
+Check 'two instances: Enterprise with the component is not "already installed"' (
+    $r.Code -eq 1 -and $flat -notmatch 'already installed')
+Check 'two instances: the modify targets Build Tools, by product and path' (
+    $flat -match 'skipped the modify of Microsoft\.VisualStudio\.Product\.BuildTools at C:\\VS\\BuildTools')
+Check 'two instances: vswhere is only ever asked about Build Tools' (
+    @(Get-Content -LiteralPath $vsLog | Where-Object { $_ -notmatch "-products $([regex]::Escape($btProduct)) " }).Count -eq 0)
+$withArm = $twoVs.Clone(); $withArm.T_BT_HAS = $armId
+$r = Invoke-Installer -Arguments '-File', $armToml, '-Yes' -Environment $withArm
+Check 'two instances: "already installed" names the Build Tools instance, product and path' (
+    $r.Code -eq 0 -and (Join-Out $r.Out) -match
+    "Microsoft\.VisualStudio\.BuildTools already installed \(with [^)]*\): $([regex]::Escape($btProduct)) at C:\\VS\\BuildTools")
+Check 'install-deps: says where it found winget' ($r.Out -match "winget: found at $([regex]::Escape($wgStub))")
+$notVs = Join-Path $root 'not-vs.toml'
+"[dev.winget]`npackages = [`"X.Y`"]`n[dev.winget.`"X.Y`"]`nvs_requires = [`"A.B`"]" | Set-Content -LiteralPath $notVs
+$r = Invoke-Installer -Arguments '-File', $notVs, '-DryRun' -Environment $noTools
+Check 'vs_requires on an id that is no Visual Studio edition: refused, exit 1' (
+    $r.Code -eq 1 -and $r.Out -match "X\.Y is not a Visual Studio edition's winget id")
 
 # A stub winget: `list` says "installed" only once `install` has run for that
 # id (a marker file per id), and every call is logged. It answers the way the
