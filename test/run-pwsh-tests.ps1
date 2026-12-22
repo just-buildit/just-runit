@@ -34,6 +34,7 @@ $ErrorActionPreference = 'Stop'
 
 $Editions = [ordered]@{
     'admin-route.Tests.ps1'      = '7'
+    'winget-output.Tests.ps1'    = '7'
     'get-jrx.Tests.ps1'           = 'both'
     'just-runit.Tests.ps1'       = 'both'
     'update-path.Tests.ps1'      = 'both'
