@@ -52,6 +52,8 @@ function Invoke-Setup {
         USERPROFILE = $Sandbox; HOME = $Sandbox
         GIT_CONFIG_GLOBAL = (Join-Path $Sandbox 'gitconfig'); GIT_CONFIG_NOSYSTEM = '1'
         JB_SSH_GITHUB_CHECK = '0'
+        # Never the admin ssh channel: the sshd step must not really run (#29).
+        JRX_WIN_ADMIN_SSH = '0'
         # The harness exports GIT_EDITOR=true; a test must not depend on the
         # caller's environment either way.
         GIT_EDITOR = $null; VISUAL = $null; EDITOR = $null
@@ -193,13 +195,23 @@ $r = Invoke-Setup -Arguments '-Steps', 'sshd', '-DryRun', '-GitHubUser', 'someon
     '-SshdAllow', '100.64.0.0/10,fd7a:115c:a1e0::/48'
 Check 'sshd: addresses are joined into -RemoteAddress' (
     $r.Out -match "-RemoteAddress '100\.64\.0\.0/10,fd7a:115c:a1e0::/48'")
-if (-not (Test-JbElevated)) {
-    $r = Invoke-Setup -Arguments '-Steps', 'sshd', '-Yes', '-GitHubUser', 'someone'
-    Check 'sshd: -Yes and not elevated: skipped, never prompts, exit 0' (
-        $r.Code -eq 0 -and $r.Out -match 'skipped \(not elevated')
-} else {
-    "  skip  sshd -Yes case: this shell is elevated, where the step would really run"
-}
+# JRX_WIN_ELEVATED pins the answer, so this runs on CI's elevated runners too.
+$r = Invoke-Setup -Arguments '-Steps', 'sshd', '-Yes', '-GitHubUser', 'someone' -Environment @{ JRX_WIN_ELEVATED = '0' }
+Check 'sshd: -Yes and not elevated: skipped, never prompts, exit 0' (
+    $r.Code -eq 0 -and $r.Out -match 'skipped \(not elevated')
+$r = Invoke-Setup -Arguments '-Steps', 'sshd', '-DryRun', '-GitHubUser', 'someone' -Environment @{ JRX_WIN_ELEVATED = '0' }
+Check 'sshd: not elevated, no channel: the plan is one UAC prompt' (
+    $r.Out -match 'would raise a UAC prompt')
+
+# The elevated body runs in System32 Windows PowerShell 5.1, never in this
+# process's own exe: from the Store PowerShell that lost DISM (#29).
+$src = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\just_runit\setup-system.ps1') -Raw
+# The step's own text, whatever the checkout's line endings.
+$step = ($src -split '(?m)^function ' | Where-Object { $_ -like 'Invoke-SshdStep*' })
+Check 'sshd: the UAC hop elevates System32 powershell.exe' (
+    $step -match 'Start-Process \$ps51 -Verb RunAs' -and
+    $step -match "WindowsPowerShell\\v1\.0\\powershell\.exe" -and
+    $step -notmatch 'Get-Process -Id \$PID')
 
 # core.sshCommand goes to a shell inside git: a path with a space is quoted.
 $sb = Initialize-Sandbox

@@ -608,7 +608,8 @@ ladder, `win-admin-route` in [`windows.sh`](libraries/windows.md), which the
     runs elevated because you are; the rest of the run writes your files as
     usual.
 - **With an admin ssh channel — every run after the first:** it runs the
-    script over ssh to this machine's own sshd, from WSL. An admin logged in by
+    script over ssh to this machine's own sshd, from WSL or from native
+    Windows (`setup-system.ps1` takes the same ladder). An admin logged in by
     key gets an elevated session with no UAC prompt, so this works from
     anywhere, including a session you reached the box through remotely, and the
     output streams back live. The channel is `win-admin-channel` in
@@ -618,8 +619,12 @@ ladder, `win-admin-route` in [`windows.sh`](libraries/windows.md), which the
     reported `skipped (needs admin -- re-run from an admin PowerShell)`, so an
     unattended run cannot sit on a hidden UAC prompt.
 - **Otherwise — the first run:** it raises **one UAC prompt on the Windows
-    desktop**, waits, and relays the script's log. Declining the prompt is
-    reported as a failure, not a success.
+    desktop**, waits, and relays the script's log as it is written. If no
+    dialog appears, Windows has put the request on the taskbar as a flashing
+    shield: click it. Declining the prompt is reported as a failure, not a
+    success. On native Windows, the elevated script runs in Windows
+    PowerShell 5.1, whichever PowerShell you started from: its DISM cmdlets
+    are not available in the Microsoft Store PowerShell.
 
 The dry run says which of these it would use. Relaunching the whole run
 elevated is deliberately not one of them: files it created in your profile

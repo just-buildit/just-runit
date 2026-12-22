@@ -30,6 +30,19 @@ Lint gates (`scripts/jrx_env_check.py`, `test/jrx-names.bats`) fail on a
 `JB_` read with no `JRX_` first, on a `JB_` name in the docs, and on `jbx` or
 `JB_` in any command's help output.
 
+### Fixed
+
+- **Native Windows `setup-system` no longer waits on a UAC prompt for every
+    sshd re-run** (#29). `setup-system.ps1` now takes the ladder the bash
+    side always had: already elevated, then the admin ssh channel to the
+    machine's own sshd (proved to be this machine and elevated before it is
+    trusted), then, under `-Yes`, skip, and only then one UAC prompt. The
+    elevated script runs in Windows PowerShell 5.1, not in whichever
+    PowerShell started the run: from the Microsoft Store PowerShell, DISM's
+    cmdlets failed with "Class not registered". Its log is relayed while it
+    runs, not only at the end. The prompt line says where a prompt goes when
+    no dialog appears.
+
 ## [0.20.0] - 2026-12-21
 
 ### Fixed
