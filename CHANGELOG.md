@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-22
+
 ### Added
 
 - **Per-architecture winget entries** (#31). Beside `vs_requires`,
