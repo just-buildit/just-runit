@@ -2010,7 +2010,7 @@ C:\\Users\\tester\\AppData\\Local\\Temp\\jb-windows-sshd\\launch.ps1"
 }
 
 # An installed jbx co-fetches the libraries on ITS OWN list, and nothing
-# updates an install: zen-ai445's 0.4.1 jbx fetched no windows.sh, and
+# updates an install: a test machine's 0.4.1 jbx fetched no windows.sh, and
 # setup-system died sourcing it (#75). The script now fetches a missing
 # library from the mirror, so an old client still runs it.
 @test 'a library missing beside setup-system is fetched from the mirror (old jbx)' {
@@ -2687,7 +2687,7 @@ _mac_stubs() {
 		"--get HostName")
 			[[ -n \${MAC_HOSTNAME:-} ]] || { echo "HostName: not set"; exit 1; }
 			echo "\${MAC_HOSTNAME}" ;;
-		"--get LocalHostName") echo Matthews-Mac-mini ;;
+		"--get LocalHostName") echo My-Mac-mini ;;
 		"--set HostName") echo "scutil \$*" >>"${MAC}/calls" ;;
 		*) exit 1 ;;
 		esac
@@ -2989,8 +2989,8 @@ _mac_stubs() {
 	_mac_stubs
 	run env HOSTNAME=mac-mini.lan setup-system.sh -y -s ssh
 	assert_success
-	grep -qx "scutil --set HostName matthews-mac-mini" "${MAC}/calls"
-	[[ -r "${HOME}/.ssh/matthews-mac-mini.pub" ]]
+	grep -qx "scutil --set HostName my-mac-mini" "${MAC}/calls"
+	[[ -r "${HOME}/.ssh/my-mac-mini.pub" ]]
 	[[ ! -e "${HOME}/.ssh/mac-mini" ]]
 }
 
@@ -3021,11 +3021,11 @@ _mac_stubs() {
 	local cfg="${HOME}/.ssh/config"
 	run setup-system.sh -y -s ssh
 	assert_success
-	grep -qxF "    IdentityFile \"${HOME}/.ssh/matthews-mac-mini\"" "${cfg}"
+	grep -qxF "    IdentityFile \"${HOME}/.ssh/my-mac-mini\"" "${cfg}"
 	run setup-system.sh -y -s ssh
 	assert_success
 	assert_equal "$(grep -c '^Host github.com$' "${cfg}")" 1
-	grep -qxF "    IdentityFile \"${HOME}/.ssh/matthews-mac-mini\"" "${cfg}"
+	grep -qxF "    IdentityFile \"${HOME}/.ssh/my-mac-mini\"" "${cfg}"
 	grep -qx 'Host box' "${cfg}"
 	# MSYS has no Unix modes to read back.
 	case "${OSTYPE:-}" in
@@ -3044,11 +3044,11 @@ _mac_stubs() {
 	# Named once, not again as a default.
 	assert_equal "$(grep -c IdentityFile "${HOME}/.ssh/config")" 1
 	# The box key arriving later replaces the line in place.
-	touch "${HOME}/.ssh/matthews-mac-mini" "${HOME}/.ssh/matthews-mac-mini.pub"
+	touch "${HOME}/.ssh/my-mac-mini" "${HOME}/.ssh/my-mac-mini.pub"
 	run setup-system.sh -s ssh
 	assert_success
 	run grep -m1 IdentityFile "${HOME}/.ssh/config"
-	assert_output "    IdentityFile \"${HOME}/.ssh/matthews-mac-mini\""
+	assert_output "    IdentityFile \"${HOME}/.ssh/my-mac-mini\""
 	assert_equal "$(grep -c '^Host github.com$' "${HOME}/.ssh/config")" 1
 }
 
@@ -3071,7 +3071,7 @@ _mac_stubs() {
 	touch "${HOME}/.ssh/id_ed25519" "${HOME}/.ssh/id_ed25519.pub"
 	run setup-system.sh -n -s ssh
 	assert_success
-	assert_output --partial "scutil --set HostName matthews-mac-mini"
+	assert_output --partial "scutil --set HostName my-mac-mini"
 	[[ ! -e "${HOME}/.ssh/config" ]]
 	run grep -q 'scutil --set' "${MAC}/calls"
 	assert_failure
@@ -3085,12 +3085,12 @@ _mac_stubs() {
 	mkdir -p "${HOME}/.ssh"
 	touch "${HOME}/.ssh/id_ed25519" "${HOME}/.ssh/id_ed25519.pub" \
 		"${HOME}/.ssh/id_rsa" "${HOME}/.ssh/id_rsa.pub" \
-		"${HOME}/.ssh/matthews-mac-mini" "${HOME}/.ssh/matthews-mac-mini.pub"
+		"${HOME}/.ssh/my-mac-mini" "${HOME}/.ssh/my-mac-mini.pub"
 	STUB_GH=denied run setup-system.sh -s ssh
 	assert_success
 	run grep IdentityFile "${HOME}/.ssh/config"
 	assert_output "$(printf '    IdentityFile "%s"\n' \
-		"${HOME}/.ssh/matthews-mac-mini" "${HOME}/.ssh/id_rsa" "${HOME}/.ssh/id_ed25519")"
+		"${HOME}/.ssh/my-mac-mini" "${HOME}/.ssh/id_rsa" "${HOME}/.ssh/id_ed25519")"
 }
 
 # A dotfile manager's link stays a link: mv would put a plain file there.

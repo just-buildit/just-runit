@@ -425,7 +425,7 @@ Lint gates (`scripts/jrx_env_check.py`, `test/jrx-names.bats`) fail on a
     task that re-pins it existed, the first reboot stranded the rule, and
     `setup-system -s sshd` -- the step that registers that task -- reported
     "needs admin" though `ssh <box>-win` reached the same Windows, elevated
-    (measured on yoga-x2p, 2026-11-07). The tailnet address
+    (measured on a WSL test machine, 2026-11-07). The tailnet address
     (`tailscale.exe ip -4`) is tried next, with the same computer-name and
     elevation check; `JB_WIN_HOST` still names the only host tried.
     `win-exe` now also looks in `Program Files\Tailscale`.
@@ -438,7 +438,7 @@ Lint gates (`scripts/jrx_env_check.py`, `test/jrx-names.bats`) fail on a
     distro is kept running (#215).** The "mirror" of `github.com/<user>.keys`
     was a one-time copy, so a machine registered later was refused by every
     box set up before it (measured 2026-11-07: three boxes refused
-    zen-x2elite-x's key, which GitHub listed). A SYSTEM task,
+    a test machine's key, which GitHub listed). A SYSTEM task,
     `\just-bashit\jb-sshd-key-refresh`, now re-reads it at startup and every
     4 h (`windows-sshd.ps1 -RefreshKeys`). A failed or empty fetch changes
     nothing. When the user has a WSL distro, `\just-bashit\jb-wsl-keepalive`
@@ -955,7 +955,7 @@ Lint gates (`scripts/jrx_env_check.py`, `test/jrx-names.bats`) fail on a
     interactive shell would close the terminal on the first error.)
 - **On WSL, one ssh key per box, not per distro.** Distros do not share a
     filesystem, so every distro's ssh step generated its own key under the
-    same name and comment (three different `matt@swiftgo-ultra7` keys on one
+    same name and comment (three different `user@laptop` keys on one
     machine). The step now keeps a key the distro already has; otherwise it
     adopts `%USERPROFILE%\.ssh\<host>` from Windows; only then generates,
     and publishes the new key to Windows (through ssh-to-windows) so the
@@ -1033,12 +1033,12 @@ Lint gates (`scripts/jrx_env_check.py`, `test/jrx-names.bats`) fail on a
 
 - **`windows-sshd.ps1` no longer prints a stray `False`.** The winget
     attempt's return value was not captured, so a first run that fell back
-    to the MSI printed it (seen on swiftgo-ultra7).
+    to the MSI printed it (seen on a Windows test machine).
 
 - **`jbx setup-system` runs under an older `jbx`.** An installed `jbx`
     co-fetches the libraries on its own built-in list, and nothing updates
     an install, so a 0.4.1 `jbx` fetched no `windows.sh` and `setup-system`
-    died sourcing it (seen on zen-ai445, #75). `setup-system` now loads its
+    died sourcing it (seen on a test machine, #75). `setup-system` now loads its
     libraries through `_asset`, which uses the sibling copy when there is
     one and otherwise fetches it from the mirror, the way it already
     fetched `windows-sshd.ps1`.
@@ -1065,7 +1065,7 @@ Lint gates (`scripts/jrx_env_check.py`, `test/jrx-names.bats`) fail on a
     elevated. `windows-sshd.ps1` adds a firewall rule admitting the
     machine's own WSL (by its virtual interface), installs pwsh with winget
     and falls back to the MSI only in a first UAC-elevated run, and counts
-    an `InstallPending` capability as installed. Proven on zen-ai445: the
+    an `InstallPending` capability as installed. Proven on a test machine: the
     documented command, from a remote session, zero clicks.
 
 - **`windows.sh`: `win-exe`, one lookup for a Windows program from WSL.**

@@ -132,7 +132,7 @@ ordinary `[GROUP.PM]` groups, which the deps step hands to
 [tools.setup-system]
 steps       = ["deps", "shell", "ssh", "git", "tools", "claude"]
 skip        = ["pwsh"]
-key_name    = "yoga-mini"      # ssh key; default: this hostname
+key_name    = "my-laptop"      # ssh key; default: this hostname
 github_user = "you"            # sshd authorizes github.com/you.keys
 sshd_allow  = "100.64.0.0/10"  # addresses the firewall admits to port 22
 
@@ -403,9 +403,9 @@ jrx setup-system -s ssh
 
 On macOS the step first pins the host's name. A Mac with no `HostName` set
 takes its name from the network it is on (`mac-mini.lan` one hour,
-`Matthews-Mac-mini.local` the next), so a key named after it, and ssh's `%l`,
+`My-Mac-mini.local` the next), so a key named after it, and ssh's `%l`,
 stop agreeing. When `HostName` is unset the step sets it to the lowercased
-`LocalHostName` (`sudo scutil --set HostName matthews-mac-mini`), the name
+`LocalHostName` (`sudo scutil --set HostName my-mac-mini`), the name
 Tailscale gives the node too; a `HostName` already set is left alone. It
 then points `github.com` at the key in `~/.ssh/config`, between
 `# >>> just-bashit` markers: zsh, a Mac's login shell, never reads

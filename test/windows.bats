@@ -105,7 +105,7 @@ _channel_stubs() {
 }
 
 # #218: with no JB_WIN_HOST, the gateway first, then this machine's Windows
-# tailnet address. On yoga-x2p the gateway timed out (its WSL rule pinned to
+# tailnet address. On a WSL test machine the gateway timed out (its WSL rule pinned to
 # a stale adapter) while the tailnet address answered, elevated.
 _route_stubs() {
 	_channel_stubs
