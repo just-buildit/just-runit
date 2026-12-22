@@ -378,7 +378,19 @@ $plain = Join-Path $root 'plain.toml'
 '[dev.winget]' + "`n" + 'packages = ["Kitware.CMake", "Git.Git"]' | Set-Content -LiteralPath $plain
 $envStub = @{ JB_WINGET = $stub; JB_VSWHERE = '' }
 $r = Invoke-Installer -Arguments '-File', $plain -Environment $envStub
-$calls = @(Get-Content -LiteralPath $log)
+# @(...) around the if: an if that yields nothing is $null, not an empty
+# array, and strict mode refuses .Count on $null.
+$calls = @(if (Test-Path $log) { Get-Content -LiteralPath $log })
+Check 'real run: the stub winget was called' ($calls.Count -gt 0)
+if ($calls.Count -eq 0) {
+    # Without this the reason is lost: show what install-deps said.
+    foreach ($v in 'JRX_WINGET', 'JB_WINGET') {
+        $set = Test-Path "Env:$v"
+        "    | before the run, $v is $(if ($set) { "set to '$([Environment]::GetEnvironmentVariable($v))'" } else { 'unset' })"
+    }
+    "    | install-deps (exit $($r.Code)) said:"
+    $r.Out -split "`r?`n" | ForEach-Object { "    | $_" }
+}
 Check 'real run, absent ids: exit 0' ($r.Code -eq 0)
 Check 'real run: one install per id' (@($calls | Where-Object { $_ -match '^install ' }).Count -eq 2)
 Check 'real run: install carries --disable-interactivity' (
