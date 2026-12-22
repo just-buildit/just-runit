@@ -205,9 +205,9 @@ Check 'sshd: not elevated, no channel: the plan is one UAC prompt' (
 
 # The elevated body runs in System32 Windows PowerShell 5.1, never in this
 # process's own exe: from the Store PowerShell that lost DISM (#29).
-$src = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\just_runit\setup-system.ps1') -Raw
+$sshdText = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\just_runit\setup-system.ps1') -Raw
 # The step's own text, whatever the checkout's line endings.
-$step = ($src -split '(?m)^function ' | Where-Object { $_ -like 'Invoke-SshdStep*' })
+$step = ($sshdText -split '(?m)^function ' | Where-Object { $_ -like 'Invoke-SshdStep*' })
 Check 'sshd: the UAC hop elevates System32 powershell.exe' (
     $step -match 'Start-Process \$ps51 -Verb RunAs' -and
     $step -match "WindowsPowerShell\\v1\.0\\powershell\.exe" -and

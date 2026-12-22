@@ -128,5 +128,5 @@ Check 'relay: no log written -> no lines, exit code still returned' (
     (Wait-JbLoggedProcess -Process $p2 -Log (Join-Path $tmp 'never.txt') -PollMs 100 -OnLine { throw 'no' }) -eq 0)
 
 Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
-"admin-route: $pass passed, $fail failed"
+"$pass passed, $fail failed"
 exit $fail
