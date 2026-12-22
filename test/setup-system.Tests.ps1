@@ -302,6 +302,8 @@ function Get-Command { param($Name) if ($Name -eq 'claude') { return $null }; Mi
 $wingetStub = { Log "winget $($args -join ' ')" }
 function Get-JbWinget { if ($env:T_WINGET -eq '1') { $wingetStub } }
 function Get-JbWingetFlag { @('--silent') }
+# The relay itself is tested in winget-output.Tests.ps1; here it only runs the stub.
+function Invoke-JbWinget { param($Winget, [string[]]$Arguments) & $Winget @Arguments | Out-Host }
 function Test-JbWingetInstalled { param($Winget, $Id) $env:T_WINGET_OK -eq '1' }
 function Add-JbWingetLinkDir { Log 'linkdir' }
 function Get-PwshExe { $env:T_PWSH }
@@ -328,6 +330,8 @@ if ($env:T_HAVE_EXE -eq '1') {
 }
 function Get-JbWinget { if ($env:T_WINGET -eq '1') { $wingetStub } }
 function Get-JbWingetFlag { @('--silent') }
+# The relay itself is tested in winget-output.Tests.ps1; here it only runs the stub.
+function Invoke-JbWinget { param($Winget, [string[]]$Arguments) & $Winget @Arguments | Out-Host }
 function Get-JbRegistryPathEntry { @() }
 function Add-JbNewPathEntry { param([string[]]$Before) Log 'newpath' }
 function Get-JbPythonExe { if (Test-Path -LiteralPath $env:T_EXE) { $env:T_EXE } }
