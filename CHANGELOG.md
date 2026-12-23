@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-22
+
 ### Added
 
 - **runner-host can unlock the login keychain after a restart.** Name a
