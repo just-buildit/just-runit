@@ -2036,6 +2036,52 @@ C:\\Users\\tester\\AppData\\Local\\Temp\\jb-windows-sshd\\launch.ps1"
 	done
 }
 
+# A jrx cache as jrx leaves it: this script and its libraries, each with a
+# .meta, all written now. pkg.sh stands in for a file _asset fetched on an
+# earlier run: no .meta, and old. MIRROR holds the current one.
+_jrx_cache_with_old_asset() {
+	CACHE="${BATS_TEST_TMPDIR}/cache/jbs"
+	MIRROR="${BATS_TEST_TMPDIR}/mirror"
+	mkdir -p "${CACHE}" "${MIRROR}"
+	local f
+	for f in setup-system toml file windows jbx-shell; do
+		cp "${PROJECT_ROOT}/src/just_runit/${f}.sh" "${CACHE}/"
+		: >"${CACHE}/${f}.meta"
+	done
+	cp "${PROJECT_ROOT}/src/just_runit/pkg.sh" "${MIRROR}/"
+	{
+		cat "${MIRROR}/pkg.sh"
+		echo 'echo OLD-ASSET-USED'
+	} >"${CACHE}/pkg.sh"
+	touch -t 202601010000 "${CACHE}/pkg.sh"
+}
+
+@test 'assets: one fetched on an earlier run is fetched again, not kept forever' {
+	_jrx_cache_with_old_asset
+	JRX_JBS_BASE="file://${MIRROR}" run bash "${CACHE}/setup-system.sh" -n -s git
+	assert_success
+	refute_output --partial OLD-ASSET-USED
+	run cmp "${CACHE}/pkg.sh" "${MIRROR}/pkg.sh"
+	assert_success
+	# Now newer than the script, it is reused: no mirror, no failure.
+	JRX_JBS_BASE="file:///nonexistent" run bash "${CACHE}/setup-system.sh" -n -s git
+	assert_success
+}
+
+@test 'assets: a library jrx refreshes, and a checkout, are left alone' {
+	_jrx_cache_with_old_asset
+	# With a .meta, its age is jrx's business.
+	: >"${CACHE}/pkg.meta"
+	JRX_JBS_BASE="file:///nonexistent" run bash "${CACHE}/setup-system.sh" -n -s git
+	assert_success
+	assert_output --partial OLD-ASSET-USED
+	# No .meta at all: a checkout, whose files may be any age.
+	rm "${CACHE}"/*.meta
+	JRX_JBS_BASE="file:///nonexistent" run bash "${CACHE}/setup-system.sh" -n -s git
+	assert_success
+	assert_output --partial OLD-ASSET-USED
+}
+
 # An admin ssh channel to this machine's own sshd: answers the probe as
 # TESTHOST, elevated, and records (then plays) the one real command sent.
 _admin_channel_stub() {
