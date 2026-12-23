@@ -233,7 +233,10 @@ try {
         @{ Tag = 'V8.6.0.0p1-Beta'; Sha = '9f9215dc0b823264d52603f4767d8531880ddfa9aedf16404923814c0ab086b7' })
     foreach ($o in $old) {
         $zip = Join-Path $Work "$($o.Tag).zip"
-        Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/PowerShell/Win32-OpenSSH/releases/download/$($o.Tag)/OpenSSH-Win64.zip" -OutFile $zip
+        # Retried: one 5xx "Unicorn" timeout page from GitHub failed a whole CI
+        # run. A wrong file is not: the hash check below fails on it.
+        Invoke-WebRequest -UseBasicParsing -MaximumRetryCount 4 -RetryIntervalSec 15 `
+            -Uri "https://github.com/PowerShell/Win32-OpenSSH/releases/download/$($o.Tag)/OpenSSH-Win64.zip" -OutFile $zip
         $sha = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
         Check "the pinned $($o.Tag) zip matches its SHA-256 ($sha)" ($sha -eq $o.Sha)
         if ($sha -ne $o.Sha) { continue }
