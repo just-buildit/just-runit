@@ -17,6 +17,12 @@
     "did not come up within 300s". The log now carries Tart's error, and says
     to log in when the login keychain is locked. A `tart run` that has exited
     ends the wait at once instead of after `JRX_RUNNER_BOOT_TIMEOUT`.
+- **setup-system no longer reuses old copies of the files it fetches.** A
+    file it downloaded beside itself in jrx's cache, such as
+    `windows-sshd.ps1` or the shell templates, was kept forever. A box set up
+    before the WSL keep-alive existed never got it, however often it was set
+    up again, and each run said "ok". Such a file is now fetched again once
+    it is older than the setup-system beside it.
 
 ## [0.22.0] - 2026-12-22
 
