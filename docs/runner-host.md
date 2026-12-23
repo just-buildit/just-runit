@@ -91,6 +91,26 @@ That gate treats a label shaped like a GitHub-hosted image name (`ubuntu-*`,
 label, after trimming spaces: a runner carrying `macos-latest` would take fork
 jobs.
 
+## After a restart, someone has to log in
+
+Since macOS 15, a VM cannot start until the login keychain is unlocked, and
+that happens when someone logs in at the screen
+([Tart's FAQ](https://tart.run/faq/#headless-machines)). The daemon itself
+starts at boot, so after a restart it runs but no VM comes up, and no runner
+registers. Jobs planned by `make ci-runner` go to GitHub's machines meanwhile.
+
+Log in at the Mac or by Screen Sharing, and stay logged in. The next attempt,
+at most 10 minutes later, succeeds. To survive restarts unattended, turn on
+automatic login. It needs FileVault off, and anyone at the Mac then has that
+account's desktop after a restart.
+
+The log names this case:
+
+```text
+did not come up: tart run exited 1: Error Domain=VZErrorDomain Code=-9 ...
+The login keychain looks locked. Log in at this Mac's screen, ...
+```
+
 ## Network
 
 A job can reach the internet and nothing private. Measured from inside a job
