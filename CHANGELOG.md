@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **runner-host says why a VM did not start.** Tart's error was thrown away,
+    so a Mac restarted with nobody logged in failed every attempt with only
+    "did not come up within 300s". The log now carries Tart's error, and says
+    to log in when the login keychain is locked. A `tart run` that has exited
+    ends the wait at once instead of after `JRX_RUNNER_BOOT_TIMEOUT`.
+
 ## [0.22.0] - 2026-12-22
 
 ### Added

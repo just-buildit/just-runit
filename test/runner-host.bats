@@ -67,11 +67,13 @@ setup() {
 		run)
 			# Which softnet tart would find: the first on its PATH.
 			printf 'tart-softnet %s\n' "$(command -v softnet)" >>"${LOG}"
-			sleep 0.1 ;;
+			[ -z "${TART_RUN_ERR:-}" ] || { printf '%s\n' "${TART_RUN_ERR}" >&2; }
+			[ -z "${TART_RUN_RC:-}" ] || exit "${TART_RUN_RC}"
+			sleep "${TART_RUN_SLEEP:-0.1}" ;;
 		exec)
 			shift
-			# The boot probe always answers; only the job can fail.
-			[ "$1" = -i ] || exit 0
+			# The boot probe answers unless a test says otherwise.
+			[ "$1" = -i ] || exit "${TART_PROBE_RC:-0}"
 			shift
 			printf 'stdin %s\n' "$(cat)" >>"${LOG}"
 			# The runner registers with GitHub, which outlives the VM.
@@ -688,4 +690,37 @@ _org_b_token() {
 	assert_failure
 	run ls "${STATE}"
 	assert_output jb-base
+}
+
+# What Tart 2.41.1 printed on a Mac restarted with nobody logged in.
+KEYCHAIN_ERR='Error Domain=VZErrorDomain Code=-9 "The virtual machine encountered a security error." UserInfo={NSLocalizedFailure=Unable to access security information., NSLocalizedFailureReason=The virtual machine encountered a security error., NSUnderlyingError=0x9f7280810 {Error Domain=NSPOSIXErrorDomain Code=22 "Invalid argument" UserInfo={NSLocalizedFailureReason=Failed to get current host key., NSUnderlyingError=0x9f7280450 {Error Domain=NSPOSIXErrorDomain Code=22 "Invalid argument" UserInfo={NSLocalizedFailureReason=Failed to create new HostKey.}}}}}'
+
+@test 'boot: a tart run that exits ends the wait at once, and says why' {
+	# Long enough to tell an early end from a timeout, short enough that a
+	# wait that goes on fails here rather than hanging the suite.
+	JRX_RUNNER_BOOT_TIMEOUT=15 TART_PROBE_RC=1 TART_RUN_RC=1 \
+		TART_RUN_ERR='no space left on device' \
+		run runner-host.sh run --once
+	assert_failure
+	assert_output --partial 'did not come up: tart run exited 1: no space left on device'
+	refute_output --partial 'keychain'
+	# The VM is still deleted.
+	run ls "${STATE}"
+	assert_output 'jb-base'
+}
+
+@test 'boot: a locked login keychain is named, with what to do' {
+	TART_PROBE_RC=1 TART_RUN_RC=1 TART_RUN_ERR="${KEYCHAIN_ERR}" \
+		run runner-host.sh run --once
+	assert_failure
+	assert_output --partial 'Failed to get current host key'
+	assert_output --partial 'The login keychain looks locked. Log in at this Mac'
+}
+
+@test 'boot: a VM that runs but never answers times out, with its output' {
+	JRX_RUNNER_BOOT_TIMEOUT=5 TART_PROBE_RC=1 TART_RUN_SLEEP=20 \
+		TART_RUN_ERR='a warning' \
+		run runner-host.sh run --once
+	assert_failure
+	assert_output --partial 'did not come up: no answer within 5s: a warning'
 }
