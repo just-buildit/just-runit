@@ -117,7 +117,16 @@ setup() {
 		[ "$1" = install ] && cp "${@: -2:1}" "${@: -1}"
 		exit 0
 	EOF
-	printf '#!/bin/bash\nexit 0\n' >"${STUBS}/launchctl"
+	# A daemon that stays loaded for DAEMON_LINGERS more looks, as a real one
+	# does while it deletes its VMs.
+	cat >"${STUBS}/launchctl" <<-'EOF'
+		#!/bin/bash
+		[ "$1" = print ] || exit 0
+		n="$(cat "${LOG}.lingers" 2>/dev/null || echo "${DAEMON_LINGERS:-0}")"
+		printf 'launchctl print: %s left\n' "${n}" >>"${LOG}"
+		[ "${n}" -gt 0 ] || exit 113
+		echo "$((n - 1))" >"${LOG}.lingers"
+	EOF
 	# Its own directory, as /usr/local/bin is. Only its owner and mode are
 	# checked; tart, which would run it, is a stub. The tests cannot make
 	# root-owned files, so this uid is trusted beside root, and the
@@ -814,4 +823,14 @@ _stub_keychain() {
 	assert_success
 	run grep -F 'MARK' "${JRX_RUNNER_PLIST}"
 	assert_failure
+}
+
+@test 'install: waits for the old daemon to go before starting the new one' {
+	DAEMON_LINGERS=2 \
+		JRX_RUNNER_PLIST="${BATS_TEST_TMPDIR}/daemon.plist" \
+		JRX_RUNNER_INSTALL_DIR="${BATS_TEST_TMPDIR}/libexec" \
+		run runner-host.sh install
+	assert_success
+	run grep -oE 'bootout|bootstrap|[0-9] left' "${LOG}"
+	assert_output $'bootout\n2 left\n1 left\n0 left\nbootstrap'
 }

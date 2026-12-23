@@ -23,6 +23,10 @@
     before the WSL keep-alive existed never got it, however often it was set
     up again, and each run said "ok". Such a file is now fetched again once
     it is older than the setup-system beside it.
+- **runner-host `install` over a running daemon starts the new one.** It
+    started it while the old one was still deleting its VMs, so launchd
+    failed with "Bootstrap failed: 5: Input/output error" and no daemon ran.
+    It now waits for the old one to go.
 
 ## [0.22.0] - 2026-12-22
 
