@@ -724,3 +724,94 @@ KEYCHAIN_ERR='Error Domain=VZErrorDomain Code=-9 "The virtual machine encountere
 	assert_failure
 	assert_output --partial 'did not come up: no answer within 5s: a warning'
 }
+
+# A keychain that is a file: there when unlocked. `security -i` unlocks it on
+# exactly the line a real one accepts, and just-runit holds one secret.
+# shellcheck disable=SC2016,SC2089  # literal: what a shell would mangle
+KEYCHAIN_PW='pa"ss\word $x `y` MARK'
+# shellcheck disable=SC2016,SC2089  # literal, with security's own escapes
+KEYCHAIN_LINE='unlock-keychain -p "pa\"ss\\word $x `y` MARK" '
+_stub_keychain() {
+	export UNLOCKED="${BATS_TEST_TMPDIR}/unlocked"
+	# shellcheck disable=SC2090  # the stubs compare them, quoted
+	export KEYCHAIN_PW KEYCHAIN_LINE
+	cat >"${STUBS}/security" <<-'EOF'
+		#!/bin/bash
+		printf 'security %s\n' "$*" >>"${LOG}"
+		case "$1" in
+		show-keychain-info) [ -e "${UNLOCKED}" ] || exit 36 ;;
+		-i)
+			IFS= read -r line
+			[ "${line}" = "${KEYCHAIN_LINE}\"${HOME}/Library/Keychains/login.keychain-db\"" ] ||
+				exit 51
+			touch "${UNLOCKED}" ;;
+		esac
+	EOF
+	cat >"${STUBS}/just-runit" <<-'EOF'
+		#!/bin/bash
+		printf 'just-runit %s\n' "$*" >>"${LOG}"
+		[ "$*" = 'secret get kc' ] || { echo "just-runit: error: no secret '$3'" >&2; exit 1; }
+		printf '%s\n' "${KEYCHAIN_PW}"
+	EOF
+	chmod +x "${STUBS}/security" "${STUBS}/just-runit"
+}
+
+@test 'keychain: a named secret unlocks it before the VM boots' {
+	_stub_keychain
+	JRX_RUNNER_KEYCHAIN_SECRET=kc run runner-host.sh run --once
+	assert_success
+	assert_output --partial 'unlocked the login keychain with secret kc'
+	# On stdin only: not in the output, nor in any command's arguments.
+	refute_output --partial 'MARK'
+	run grep -F 'MARK' "${LOG}"
+	assert_failure
+	# Before tart runs the VM.
+	run bash -c 'grep -nE "^(security -i|tart run)" "${LOG}" | cut -d: -f2 | cut -d" " -f1'
+	assert_output $'security\ntart'
+}
+
+@test 'keychain: left alone when unlocked, and when no secret is named' {
+	_stub_keychain
+	touch "${UNLOCKED}"
+	JRX_RUNNER_KEYCHAIN_SECRET=kc run runner-host.sh run --once
+	assert_success
+	run grep -E '^(security -i|just-runit)' "${LOG}"
+	assert_failure
+	rm "${UNLOCKED}"
+	: >"${LOG}"
+	run runner-host.sh run --once
+	assert_success
+	run grep -E '^(security|just-runit)' "${LOG}"
+	assert_failure
+}
+
+@test 'keychain: a refused password or an unreadable secret says so, and boots nothing' {
+	_stub_keychain
+	KEYCHAIN_PW=wrong JRX_RUNNER_KEYCHAIN_SECRET=kc run runner-host.sh run --once
+	assert_failure
+	assert_output --partial 'the password was refused; store it again with: just-runit secret set kc'
+	JRX_RUNNER_KEYCHAIN_SECRET=other run runner-host.sh run --once
+	assert_failure
+	assert_output --partial "with secret other: just-runit: error: no secret 'other'"
+	run grep '^tart run' "${LOG}"
+	assert_failure
+	# The clones are still deleted.
+	run ls "${STATE}"
+	assert_output jb-base
+}
+
+@test 'keychain: install refuses an unreadable secret, and names a good one to the daemon' {
+	_stub_keychain
+	export JRX_RUNNER_PLIST="${BATS_TEST_TMPDIR}/daemon.plist"
+	export JRX_RUNNER_INSTALL_DIR="${BATS_TEST_TMPDIR}/libexec"
+	JRX_RUNNER_KEYCHAIN_SECRET=other run runner-host.sh install
+	assert_failure
+	assert_output --partial 'cannot read secret other'
+	[[ ! -e ${JRX_RUNNER_PLIST} ]] || fail 'installed anyway'
+	JRX_RUNNER_KEYCHAIN_SECRET=kc run runner-host.sh install
+	assert_success
+	run grep -F '<key>JRX_RUNNER_KEYCHAIN_SECRET</key><string>kc</string>' "${JRX_RUNNER_PLIST}"
+	assert_success
+	run grep -F 'MARK' "${JRX_RUNNER_PLIST}"
+	assert_failure
+}
