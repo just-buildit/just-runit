@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- **runner-host can unlock the login keychain after a restart.** Name a
+    `just-runit secret` holding its password in `JRX_RUNNER_KEYCHAIN_SECRET`,
+    and `run` unlocks the keychain before each VM boots, so a Mac restarted
+    with nobody logged in takes jobs again. The password goes to `security`
+    on stdin, never as an argument. Off by default.
+
 ### Fixed
 
 - **runner-host says why a VM did not start.** Tart's error was thrown away,

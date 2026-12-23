@@ -99,10 +99,46 @@ that happens when someone logs in at the screen
 starts at boot, so after a restart it runs but no VM comes up, and no runner
 registers. Jobs planned by `make ci-runner` go to GitHub's machines meanwhile.
 
-Log in at the Mac or by Screen Sharing, and stay logged in. The next attempt,
-at most 10 minutes later, succeeds. To survive restarts unattended, turn on
-automatic login. It needs FileVault off, and anyone at the Mac then has that
-account's desktop after a restart.
+Either log in at the Mac or by Screen Sharing, and stay logged in, or have
+`run` unlock the keychain itself.
+
+### Unlock it from a stored secret
+
+Store the account's login password with
+[`just-runit secret`](just-runit.md#just-runit-secret), then name that secret
+when installing:
+
+```bash
+just-runit secret set login-keychain --backend age   # asks, without echo
+JRX_RUNNER_KEYCHAIN_SECRET=login-keychain jb-runner-host install
+```
+
+Before each VM boots, `run` checks the keychain. If it is locked, `run` reads
+the secret and passes it to `security` on stdin. The password is never on a
+command line or in the log. `install` refuses a secret it cannot read.
+
+The secret must decrypt with nobody there, so use the **age** backend with an
+identity that has no passphrase, such as this Mac's own SSH key. In
+`~/.config/jb/secrets/recipients` (mode 600):
+
+```text
+age ~/.ssh/id_ed25519.pub
+identity ~/.ssh/id_ed25519
+default_backend age
+```
+
+**What this protects.** The secret's file is useless alone. But the key that
+opens it is on the same Mac, so anyone who gets into this account, or takes a
+disk without FileVault, can recover the login password. Jobs cannot: they run
+in VMs with no view of the host. FileVault does not combine with this, since
+it stops a restarted Mac before the daemon starts.
+
+**Restart once to prove it.** After one correct unlock, macOS accepts any
+password for the login keychain while the Mac stays up. So a mistyped secret
+shows only after a restart.
+
+After a password change, store the secret again. The log says so when the
+keychain refuses it.
 
 The log names this case:
 
