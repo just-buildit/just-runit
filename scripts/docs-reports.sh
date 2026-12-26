@@ -13,9 +13,13 @@
 # pure version bump) the reports come from, in order:
 #
 #   1. the merged PR's head run, if it ran the matrix and kept the artifacts;
-#   2. else the most recent successful `main` run that has both artifacts
-#      unexpired. A release PR is a pure version bump, so its own run took
-#      the fast path too and has nothing to offer (gh-151).
+#   2. else, newest first, each recent successful `main` run and the head run
+#      of the PR it merged, the first that has both artifacts unexpired. A
+#      release PR is a pure version bump, so its own run took the fast path
+#      too and has nothing to offer (gh-151). `main` runs alone are not
+#      enough: a merge of a tested PR skips the matrix as well, so after a
+#      release the reports are on an EARLIER PR's run. Looking at `main` only
+#      published the site without its coverage badge.
 #
 # Finding NO run is not a failure: a missing report must never block
 # publishing the docs or the Pages mirror refresh. It emits `run-id=` (empty)
@@ -58,53 +62,60 @@ if [ "${TESTED:-}" = success ]; then
 	exit 0
 fi
 
-pr_run=""
-candidates=""
-head="$("$gh" api "repos/$repo/commits/$sha/pulls" \
-	--jq '[.[] | select(.merged_at != null)][0].head.sha // empty')" || {
-	echo "::error::cannot list the PRs for $sha"
-	exit 1
-}
-if [ -n "$head" ]; then
+# pr_run_of SHA -- set `head` and `pr_run` to the head commit of the merged PR
+# that SHA came from and its CI run; either may be empty.
+pr_run_of() {
+	pr_run=""
+	head="$("$gh" api "repos/$repo/commits/$1/pulls" \
+		--jq '[.[] | select(.merged_at != null)][0].head.sha // empty')" || {
+		echo "::error::cannot list the PRs for $1"
+		exit 1
+	}
+	[ -n "$head" ] || return 0
 	pr_run="$("$gh" run list -R "$repo" --workflow ci.yml --commit "$head" \
 		--status success --json databaseId \
 		--jq '.[0].databaseId // empty')" || {
 		echo "::error::cannot list the CI runs for PR head $head"
 		exit 1
 	}
-	candidates="$pr_run"
-fi
-main_runs="$("$gh" run list -R "$repo" --workflow ci.yml --branch main \
-	--status success --limit "$scan" --json databaseId \
-	--jq '.[].databaseId')" || {
-	echo "::error::cannot list recent main CI runs"
-	exit 1
 }
-candidates="$candidates $main_runs"
 
-for run in $candidates; do
-	has_reports "$run"
-	rc=$?
+# use_if_reports RUN WHY -- publish RUN's reports and stop, when it has them.
+use_if_reports() {
+	local rc=0
+	[ -n "$1" ] || return 0
+	has_reports "$1" || rc=$?
 	case "$rc" in
 	0)
-		if [ "$run" = "$pr_run" ]; then
-			echo "reports from the merged PR's head $head, run $run"
-		else
-			echo "the PR's own run kept no reports (a version bump" \
-				"skips the matrix); reusing the most recent main run" \
-				"that has them: $run"
-		fi
-		emit "$run"
+		echo "$2, run $1"
+		emit "$1"
 		exit 0
 		;;
 	2)
-		echo "::error::cannot list the artifacts of run $run"
+		echo "::error::cannot list the artifacts of run $1"
 		exit 1
 		;;
 	esac
-done
+}
+
+pr_run_of "$sha"
+use_if_reports "$pr_run" "reports from the merged PR's head $head"
+
+main_runs="$("$gh" run list -R "$repo" --workflow ci.yml --branch main \
+	--status success --limit "$scan" --json databaseId,headSha \
+	--jq '.[] | "\(.databaseId) \(.headSha)"')" || {
+	echo "::error::cannot list recent main CI runs"
+	exit 1
+}
+older="the PR's own run kept no reports (a version bump skips the matrix);"
+while read -r run commit; do
+	use_if_reports "$run" "$older reusing the most recent main run that has them"
+	if [ -z "$commit" ] || [ "$commit" = "$sha" ]; then continue; fi
+	pr_run_of "$commit"
+	use_if_reports "$pr_run" "$older reusing those of the PR merged as $commit"
+done <<<"$main_runs"
 
 echo "::warning::no CI run among the PR's and the last $scan successful" \
-	"main runs has test-report-xml and coverage-report; deploying the" \
+	"main runs or their PRs has test-report-xml and coverage-report; deploying the" \
 	"docs WITHOUT the test and coverage reports"
 emit ""
