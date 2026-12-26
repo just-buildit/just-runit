@@ -10,6 +10,15 @@
     `jrx setup-system` once on such a machine; the key-refresh task then
     keeps it current.
 
+### Changed
+
+- **The Windows tasks, firewall rule and folder are named just-runit.**
+    `\just-bashit\jb-*` is now `\just-runit\sshd-key-refresh`,
+    `sshd-wsl-rescope` and `wsl-keepalive`, the rule `jb-sshd-wsl` is
+    `just-runit-sshd-wsl`, and `%ProgramData%\just-bashit` is
+    `%ProgramData%\just-runit`. `jrx setup-system` moves a machine over, and
+    removes an old one only when its replacement is in place.
+
 ## [0.24.1] - 2026-12-26
 
 ### Fixed
