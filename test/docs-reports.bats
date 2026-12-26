@@ -20,15 +20,23 @@ setup() {
 	mkdir -p "${STUB}/arts"
 	cat >"${STUB}/gh" <<'SH'
 #!/usr/bin/env bash
-# api .../commits/SHA/pulls        -> $STUB/pr_head
-# run list ... --commit H          -> $STUB/pr_run
-# run list ... --branch main       -> $STUB/main_runs
+# api .../commits/SHA/pulls        -> $STUB/pr_head; for a SHA other than the
+#                                     pushed one, $STUB/pr_head.SHA if it exists
+# run list ... --commit H          -> $STUB/pr_run.H if it exists, else pr_run
+# run list ... --branch main       -> $STUB/main_runs ("ID SHA" a line)
 # api .../actions/runs/ID/artifacts -> $STUB/arts/ID (a count; "err" fails)
 args="$*"
 fail() { echo "gh: HTTP 500" >&2; exit 1; }
 case "$args" in
-*"/pulls"*) [ -e "$STUB/fail_pulls" ] && fail; cat "$STUB/pr_head" ;;
-*"run list"*"--commit"*) cat "$STUB/pr_run" ;;
+*"/pulls"*)
+	[ -e "$STUB/fail_pulls" ] && fail
+	c="${args#*commits/}"
+	c="${c%%/*}"
+	if [ "$c" = abc123 ]; then cat "$STUB/pr_head"; elif [ -e "$STUB/pr_head.$c" ]; then cat "$STUB/pr_head.$c"; fi ;;
+*"run list"*"--commit"*)
+	h="${args#*--commit }"
+	h="${h%% *}"
+	if [ -e "$STUB/pr_run.$h" ]; then cat "$STUB/pr_run.$h"; else cat "$STUB/pr_run"; fi ;;
 *"run list"*"--branch main"*) cat "$STUB/main_runs" ;;
 *"/artifacts"*)
 	id="${args#*actions/runs/}"
@@ -77,9 +85,28 @@ _step() { run bash "${PROJECT_ROOT}/scripts/docs-reports.sh"; }
 	echo 2 >"${STUB}/arts/200"
 	_step
 	assert_success
-	assert_output --partial "most recent main run that has them: 300"
+	assert_output --partial "most recent main run that has them, run 300"
 	run cat "${GITHUB_OUTPUT}"
 	assert_output "run-id=300"
+}
+
+# What every release looks like: the release PR and every main run skipped the
+# matrix, and the reports are on the PR merged before it. Without this the
+# site was published with no coverage badge.
+@test "skipped, no main run has any: uses the newest earlier PR that has them" {
+	echo relhead >"${STUB}/pr_head"
+	echo 500 >"${STUB}/pr_run.relhead"
+	printf '400 abc123\n300 sha300\n200 sha200\n100 sha100\n' >"${STUB}/main_runs"
+	echo h300 >"${STUB}/pr_head.sha300" && echo 310 >"${STUB}/pr_run.h300"
+	echo h200 >"${STUB}/pr_head.sha200" && echo 210 >"${STUB}/pr_run.h200"
+	echo h100 >"${STUB}/pr_head.sha100" && echo 110 >"${STUB}/pr_run.h100"
+	for r in 500 400 300 200 100 310; do echo 0 >"${STUB}/arts/${r}"; done
+	echo 2 >"${STUB}/arts/210" && echo 2 >"${STUB}/arts/110"
+	_step
+	assert_success
+	assert_output --partial "the PR merged as sha200, run 210"
+	run cat "${GITHUB_OUTPUT}"
+	assert_output "run-id=210"
 }
 
 @test "skipped, no PR found at all: still falls back to main" {
