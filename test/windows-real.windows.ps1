@@ -130,7 +130,7 @@ $usr0 = if (Test-Path -LiteralPath $userKeys) { [IO.File]::ReadAllBytes($userKey
 $shell0 = (Get-ItemProperty -LiteralPath $regShellKey -ErrorAction SilentlyContinue |
         Select-Object -ExpandProperty DefaultShell -ErrorAction SilentlyContinue)
 $rule0 = [bool](Get-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -ErrorAction SilentlyContinue)
-$wslRule0 = [bool](Get-NetFirewallRule -Name 'jb-sshd-wsl' -ErrorAction SilentlyContinue)
+$wslRule0 = [bool](Get-NetFirewallRule -Name 'just-runit-sshd-wsl' -ErrorAction SilentlyContinue)
 
 # The WSL rule is only written when a WSL adapter exists, and a hosted runner
 # has none. Give it one when Hyper-V allows: an internal switch named WSL
@@ -146,7 +146,7 @@ if ((Get-Command New-VMSwitch -ErrorAction SilentlyContinue) -and -not (Get-VMSw
 }
 $wslAdapter = [bool](Get-NetAdapter -IncludeHidden -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'vEthernet (WSL*' })
 if ($env:GITHUB_ACTIONS -eq 'true') {
-    Check 'on CI a WSL adapter exists, so the jb-sshd-wsl rule-creation path is exercised (no silent degrade)' $wslAdapter
+    Check 'on CI a WSL adapter exists, so the just-runit-sshd-wsl rule-creation path is exercised (no silent degrade)' $wslAdapter
 }
 "    | WSL adapter present for the rule: $wslAdapter"
 
@@ -155,7 +155,22 @@ $key = Join-Path $Work 'k'
 Check 'a throwaway ed25519 key was generated' ((Test-Path $key) -and (Test-Path "$key.pub"))
 $blob = ((Get-Content -LiteralPath "$key.pub" -Raw).Trim() -split ' ')[1]
 
+# A machine an earlier release set up: its tasks, its script copy and its WSL
+# firewall rule, all under their old names.
+$oldDir = Join-Path $env:ProgramData 'just-bashit'
+function Test-OldTask { param([string]$Name) [bool](Get-ScheduledTask -TaskPath '\just-bashit\' -TaskName $Name -ErrorAction SilentlyContinue) }
+function Test-OldRule { [bool](Get-NetFirewallRule -Name 'jb-sshd-wsl' -ErrorAction SilentlyContinue) }
+
 try {
+    New-Item -ItemType Directory -Force $oldDir | Out-Null
+    Set-Content -LiteralPath (Join-Path $oldDir 'windows-sshd.ps1') -Value '# old copy'
+    $noop = New-ScheduledTaskAction -Execute (Join-Path $env:SystemRoot 'System32\cmd.exe') -Argument '/c exit 0'
+    foreach ($t in 'jb-sshd-key-refresh', 'jb-sshd-wsl-rescope') {
+        Register-ScheduledTask -TaskPath '\just-bashit\' -TaskName $t -Action $noop -User 'SYSTEM' | Out-Null
+    }
+    New-NetFirewallRule -Name 'jb-sshd-wsl' -DisplayName 'old name' -Direction Inbound -Protocol TCP -LocalPort 22 -Action Allow | Out-Null
+    Check 'setup: the old tasks and rule are there before the run' ((Test-OldTask 'jb-sshd-key-refresh') -and (Test-OldTask 'jb-sshd-wsl-rescope') -and (Test-OldRule))
+
     # A clean start: stopped and NOT automatic, so Running and Automatic after
     # the run are windows-sshd.ps1's doing (a sabotage run found the
     # Automatic check passing with the script's Set-Service removed, because
@@ -196,10 +211,23 @@ try {
     Check "the key is in the authorized-keys file sshd reads ($authFile)" (
         (Test-Path -LiteralPath $authFile) -and ((Get-Content -LiteralPath $authFile -Raw) -match [regex]::Escape($blob)))
     Check 'the rescope task was registered' (
-        [bool](Get-ScheduledTask -TaskPath '\just-bashit\' -TaskName 'jb-sshd-wsl-rescope' -ErrorAction SilentlyContinue))
-    $ruleNow = [bool](Get-NetFirewallRule -Name 'jb-sshd-wsl' -ErrorAction SilentlyContinue)
-    Check "the jb-sshd-wsl firewall rule exists exactly when a WSL adapter does (adapter=$wslAdapter, rule=$ruleNow)" (
+        [bool](Get-ScheduledTask -TaskPath '\just-runit\' -TaskName 'sshd-wsl-rescope' -ErrorAction SilentlyContinue))
+    $ruleNow = [bool](Get-NetFirewallRule -Name 'just-runit-sshd-wsl' -ErrorAction SilentlyContinue)
+    Check "the just-runit-sshd-wsl firewall rule exists exactly when a WSL adapter does (adapter=$wslAdapter, rule=$ruleNow)" (
         $ruleNow -eq $wslAdapter)
+    Check 'the old rescope task is gone' (-not (Test-OldTask 'jb-sshd-wsl-rescope'))
+    Check 'the old WSL rule is gone exactly when the new one exists' ((Test-OldRule) -eq (-not $ruleNow))
+    # -KeysFile registers no key-refresh task, so the old one has no successor.
+    Check 'the old key-refresh task, not replaced by this run, is kept with the script it runs' (
+        (Test-OldTask 'jb-sshd-key-refresh') -and (Test-Path -LiteralPath (Join-Path $oldDir 'windows-sshd.ps1')))
+    Register-ScheduledTask -TaskPath '\just-runit\' -TaskName 'sshd-key-refresh' -Action $noop -User 'SYSTEM' | Out-Null
+    $clear = & $Pwsh -NoProfile -Command ". '$(Join-Path $Src 'windows-sshd.ps1')'; Clear-OldTask" 2>&1 | ForEach-Object { "$_" }
+    $clear | ForEach-Object { "    | $_" }
+    Check 'once it is replaced, no old task or script copy is left' (
+        -not (Test-OldTask 'jb-sshd-key-refresh') -and -not (Test-Path -LiteralPath $oldDir))
+    $sched = New-Object -ComObject Schedule.Service
+    $sched.Connect()
+    Check 'the old Task Scheduler folder is gone' ('just-bashit' -notin @($sched.GetFolder('\').GetFolders(0) | ForEach-Object { $_.Name }))
     Check 'the login shell is pwsh.exe' (
         (Get-ItemProperty -LiteralPath $regShellKey).DefaultShell -like '*\PowerShell\7\pwsh.exe')
 
@@ -265,9 +293,11 @@ try {
     if ($null -ne $shell0) { Set-ItemProperty -LiteralPath $regShellKey -Name DefaultShell -Value $shell0 }
     else { Remove-ItemProperty -LiteralPath $regShellKey -Name DefaultShell -ErrorAction SilentlyContinue }
     if (-not $rule0) { Remove-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -ErrorAction SilentlyContinue }
-    if (-not $wslRule0) { Remove-NetFirewallRule -Name 'jb-sshd-wsl' -ErrorAction SilentlyContinue }
+    if (-not $wslRule0) { Remove-NetFirewallRule -Name 'just-runit-sshd-wsl' -ErrorAction SilentlyContinue }
     if ($madeSwitch) { Remove-VMSwitch -Name WSL -Force -ErrorAction SilentlyContinue }
-    Get-ScheduledTask -TaskPath '\just-bashit\' -ErrorAction SilentlyContinue |
+    Remove-NetFirewallRule -Name 'jb-sshd-wsl' -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $oldDir -Recurse -Force -ErrorAction SilentlyContinue
+    Get-ScheduledTask -TaskPath '\just-bashit\', '\just-runit\' -ErrorAction SilentlyContinue |
         Unregister-ScheduledTask -Confirm:$false -ErrorAction SilentlyContinue
 }
 
@@ -280,14 +310,14 @@ if (-not $svcRun0) {
 Check 'after removal the key is gone from the authorized-keys files' (
     -not ((Test-Path -LiteralPath $adminKeys) -and ((Get-Content -LiteralPath $adminKeys -Raw) -match [regex]::Escape($blob))) -and
     -not ((Test-Path -LiteralPath $userKeys) -and ((Get-Content -LiteralPath $userKeys -Raw) -match [regex]::Escape($blob))))
-foreach ($t in 'jb-sshd-wsl-rescope', 'jb-sshd-key-refresh', 'jb-wsl-keepalive') {
+foreach ($t in 'sshd-wsl-rescope', 'sshd-key-refresh', 'wsl-keepalive') {
     Check "after removal the $t task is gone" (
-        -not (Get-ScheduledTask -TaskPath '\just-bashit\' -TaskName $t -ErrorAction SilentlyContinue))
+        -not (Get-ScheduledTask -TaskPath '\just-runit\' -TaskName $t -ErrorAction SilentlyContinue))
 }
 Check 'after removal no just-runit scheduled task is left' (
-    -not (Get-ScheduledTask -TaskPath '\just-bashit\' -ErrorAction SilentlyContinue))
-Check 'after removal the jb-sshd-wsl firewall rule is gone' (
-    $wslRule0 -or -not (Get-NetFirewallRule -Name 'jb-sshd-wsl' -ErrorAction SilentlyContinue))
+    -not (Get-ScheduledTask -TaskPath '\just-runit\' -ErrorAction SilentlyContinue))
+Check 'after removal the just-runit-sshd-wsl firewall rule is gone' (
+    $wslRule0 -or -not (Get-NetFirewallRule -Name 'just-runit-sshd-wsl' -ErrorAction SilentlyContinue))
 
 # ===========================================================================
 # 1b. install-deps.ps1: the winget list probe on a machine whose msstore

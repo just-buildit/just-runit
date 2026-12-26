@@ -96,7 +96,7 @@ again: True"
 }
 
 # ---------------------------------------------------------------------------
-# The jb-sshd-wsl rule and the task that keeps it current (#80). These
+# The just-runit-sshd-wsl rule and the task that keeps it current (#80). These
 # functions change the machine only through cmdlets, so each cmdlet is
 # replaced by a stub that records what it was asked to do; a PowerShell
 # function shadows a cmdlet of the same name. The adapters are this box's
@@ -128,6 +128,7 @@ _wsl_stubs() {
 		    \$global:calls.Add("set \$Name if=\$(\$InterfaceAlias -join ';') ra=\$(\$RemoteAddress -join ';')") }
 		function New-NetFirewallRule { param(\$Name, \$DisplayName, \$Direction, \$Protocol, \$LocalPort, \$Action, \$Profile, \$InterfaceAlias)
 		    \$global:rules[\$Name] = \$true; \$global:calls.Add("new \$Name if=\$(\$InterfaceAlias -join ';') port=\$LocalPort") }
+		function Remove-NetFirewallRule { param(\$Name) \$global:rules.Remove(\$Name); \$global:calls.Add("remove \$Name") }
 		function icacls.exe { \$global:LASTEXITCODE = 0 }
 		function New-ScheduledTaskAction { param(\$Execute, \$Argument) [pscustomobject]@{ Execute = \$Execute; Argument = \$Argument } }
 		function New-ScheduledTaskTrigger { param([switch]\$AtStartup, [switch]\$AtLogOn, \$User, [switch]\$Once, \$At, \$RepetitionInterval)
@@ -145,6 +146,30 @@ _wsl_stubs() {
 		    \$key = "\$TaskPath\$TaskName"
 		    if (\$global:tasks.ContainsKey(\$key) -and -not \$Force) { throw "task \$key already exists" }
 		    \$global:tasks[\$key] = [pscustomobject]@{ Action = \$Action; Trigger = \$Trigger; Principal = \$Principal; Settings = \$Settings } }
+		function Get-ScheduledTask { param(\$TaskPath, \$TaskName)
+		    foreach (\$k in @(\$global:tasks.Keys)) {
+		        if (\$TaskName) { if (\$k -ne "\$TaskPath\$TaskName") { continue } } elseif (-not \$k.StartsWith(\$TaskPath)) { continue }
+		        [pscustomobject]@{ TaskName = \$k; State = \$(if (\$k -in \$global:running) { 'Running' } else { 'Ready' }) } } }
+		# A task starts unless a test put it in \$global:dead.
+		function Start-ScheduledTask { param(\$TaskPath, \$TaskName) if ("\$TaskPath\$TaskName" -notin \$global:dead) { \$global:running += "\$TaskPath\$TaskName" } }
+		function Stop-ScheduledTask { param(\$TaskPath, \$TaskName) \$global:calls.Add("stop \$TaskName running=\$(\$global:running -join ';')") }
+		function Unregister-ScheduledTask { param(\$TaskPath, \$TaskName, [switch]\$Confirm) \$global:tasks.Remove("\$TaskPath\$TaskName") }
+		function Start-Sleep { param(\$Seconds, \$Milliseconds) }
+		function Clear-OldTaskFolder { \$global:calls.Add('folder removed') }
+		\$global:running = @(); \$global:dead = @()
+		# A machine as releases up to 0.24.1 left it.
+		function Set-OldBox {
+		    foreach (\$t in 'jb-sshd-key-refresh', 'jb-sshd-wsl-rescope', 'jb-wsl-keepalive') { \$global:tasks["\just-bashit\\\$t"] = 1 }
+		    \$global:rules['jb-sshd-wsl'] = \$true
+		    New-Item -ItemType Directory -Force (Join-Path \$env:ProgramData 'just-bashit') | Out-Null
+		    Set-Content -LiteralPath (Join-Path \$env:ProgramData 'just-bashit/windows-sshd.ps1') -Value 'old' }
+		function Set-NewBox { param([string[]]\$Task, [switch]\$Rule)
+		    foreach (\$t in \$Task) { \$global:tasks["\just-runit\\\$t"] = 1 }
+		    if (\$Rule) { \$global:rules['just-runit-sshd-wsl'] = \$true } }
+		function Show-Box {
+		    "tasks=\$((\$global:tasks.Keys | Sort-Object) -join ' ')"
+		    "rules=\$((\$global:rules.Keys | Sort-Object) -join ' ')"
+		    "copy=\$(Test-Path (Join-Path \$env:ProgramData 'just-bashit/windows-sshd.ps1')) dir=\$(Test-Path (Join-Path \$env:ProgramData 'just-bashit'))" }
 		Set-Content -LiteralPath (Join-Path \$env:ProgramData 'src.ps1') -Value '# the script'
 	EOF
 }
@@ -154,14 +179,14 @@ _psw() { _ps "$(_wsl_stubs); $1"; }
 @test "windows-sshd: the WSL rule is scoped to WSL's vEthernet adapter and nothing else" {
 	run _psw 'Sync-WslSshdRule | Out-Null; $global:calls -join "|"'
 	assert_success
-	assert_output "new jb-sshd-wsl if=vEthernet (WSL (Hyper-V firewall)) port=22"
+	assert_output "new just-runit-sshd-wsl if=vEthernet (WSL (Hyper-V firewall)) port=22"
 }
 
-@test 'windows-sshd: re-scoping rewrites jb-sshd-wsl, never the tailnet port-22 rule' {
-	run _psw '$global:rules["jb-sshd-wsl"] = $true; $global:rules["OpenSSH-Server-In-TCP"] = $true
+@test 'windows-sshd: re-scoping rewrites just-runit-sshd-wsl, never the tailnet port-22 rule' {
+	run _psw '$global:rules["just-runit-sshd-wsl"] = $true; $global:rules["OpenSSH-Server-In-TCP"] = $true
 		Sync-WslSshdRule | Out-Null; $global:calls -join "|"'
 	assert_success
-	assert_output "set jb-sshd-wsl if=vEthernet (WSL (Hyper-V firewall)) ra="
+	assert_output "set just-runit-sshd-wsl if=vEthernet (WSL (Hyper-V firewall)) ra="
 }
 
 # #219: a re-run that does not name the addresses keeps the rule's own. The
@@ -226,17 +251,17 @@ _psw() { _ps "$(_wsl_stubs); $1"; }
 @test 'windows-sshd: the re-scope task is registered once, and a re-run replaces it' {
 	run _psw 'Register-WslRescopeTask -Source (Join-Path $env:ProgramData "src.ps1")
 		Register-WslRescopeTask -Source (Join-Path $env:ProgramData "src.ps1")
-		$t = $global:tasks["\just-bashit\jb-sshd-wsl-rescope"]
+		$t = $global:tasks["\just-runit\sshd-wsl-rescope"]
 		"tasks=$($global:tasks.Count)"
 		"user=$($t.Principal.UserId) level=$($t.Principal.RunLevel)"
 		"args=$($t.Action.Argument)"
 		"triggers=$(($t.Trigger | % { $_.Kind }) -join ",")"
 		"event=$(@($t.Trigger)[1].Subscription)"
-		"copied=$(Test-Path (Join-Path $env:ProgramData "just-bashit/windows-sshd.ps1"))"'
+		"copied=$(Test-Path (Join-Path $env:ProgramData "just-runit/windows-sshd.ps1"))"'
 	assert_success
 	assert_line "tasks=1"
 	assert_line "user=S-1-5-18 level=Highest"
-	assert_line --regexp '^args=.*-File ".*just-bashit.windows-sshd\.ps1" -RescopeWslRule$'
+	assert_line --regexp '^args=.*-File ".*just-runit.windows-sshd\.ps1" -RescopeWslRule$'
 	assert_line "triggers=startup,MSFT_TaskEventTrigger"
 	assert_line --partial "Provider[@Name='Microsoft-Windows-Hyper-V-VmSwitch'] and EventID=9"
 	assert_line "copied=True"
@@ -466,7 +491,7 @@ _refresh_stubs() {
 @test 'windows-sshd: the key-refresh task runs the protected copy as SYSTEM, at startup and every 4 h' {
 	run _psw 'Register-KeyRefreshTask -Source (Join-Path $env:ProgramData "src.ps1") -GitHubUser u -User matt
 		Register-KeyRefreshTask -Source (Join-Path $env:ProgramData "src.ps1") -GitHubUser u -User matt
-		$t = $global:tasks["\just-bashit\jb-sshd-key-refresh"]
+		$t = $global:tasks["\just-runit\sshd-key-refresh"]
 		"tasks=$($global:tasks.Count)"
 		"user=$($t.Principal.UserId) level=$($t.Principal.RunLevel)"
 		"args=$($t.Action.Argument)"
@@ -475,7 +500,7 @@ _refresh_stubs() {
 	assert_success
 	assert_line "tasks=1"
 	assert_line "user=S-1-5-18 level=Highest"
-	assert_line --regexp '^args=.*-File ".*just-bashit.windows-sshd\.ps1" -RefreshKeys -GitHubUser u -User matt$'
+	assert_line --regexp '^args=.*-File ".*just-runit.windows-sshd\.ps1" -RefreshKeys -GitHubUser u -User matt$'
 	assert_line "triggers=startup,every:240m"
 	assert_line "multiple=IgnoreNew"
 }
@@ -487,7 +512,7 @@ _refresh_stubs() {
 	run _psw '$env:COMPUTERNAME = "BOX"
 		Register-WslKeepAliveTask -User matt
 		Register-WslKeepAliveTask -User matt
-		$t = $global:tasks["\just-bashit\jb-wsl-keepalive"]
+		$t = $global:tasks["\just-runit\wsl-keepalive"]
 		"tasks=$($global:tasks.Count)"
 		"user=$($t.Principal.UserId) logon=$($t.Principal.LogonType) level=$($t.Principal.RunLevel)"
 		"exe=$(Split-Path -Leaf $t.Action.Execute) args=$($t.Action.Argument)"
@@ -528,4 +553,62 @@ _refresh_stubs() {
 	assert_success
 	assert_line 'Register-KeyRefreshTask when $GitHubUser count=1'
 	assert_line 'Register-WslKeepAliveTask when Test-WslDistro count=1'
+}
+
+# ---------------------------------------------------------------------------
+# The names from before the rename. A machine is reached through these, so an
+# old one goes only when its replacement is there.
+# ---------------------------------------------------------------------------
+@test 'windows-sshd: with every replacement in place, nothing with an old name is left' {
+	run _psw 'Set-OldBox; Set-NewBox sshd-key-refresh, sshd-wsl-rescope, wsl-keepalive -Rule
+		Clear-OldTask; Show-Box; $global:calls -join "|"'
+	assert_success
+	assert_line 'tasks=\just-runit\sshd-key-refresh \just-runit\sshd-wsl-rescope \just-runit\wsl-keepalive'
+	assert_line 'rules=just-runit-sshd-wsl'
+	assert_line 'copy=False dir=False'
+	assert_line --regexp 'stop jb-wsl-keepalive running=.just-runit.wsl-keepalive\|'
+	assert_line --partial 'folder removed'
+}
+
+@test 'windows-sshd: an old task this run did not replace stays, with the script it runs' {
+	run _psw 'Set-OldBox; Set-NewBox sshd-wsl-rescope, wsl-keepalive -Rule
+		Clear-OldTask; Show-Box; $global:calls -join "|"'
+	assert_success
+	assert_line 'tasks=\just-bashit\jb-sshd-key-refresh \just-runit\sshd-wsl-rescope \just-runit\wsl-keepalive'
+	assert_line 'copy=True dir=True'
+	refute_output --partial 'folder removed'
+}
+
+@test 'windows-sshd: the old keep-alive stays when the new one does not run' {
+	run _psw 'Set-OldBox; Set-NewBox sshd-key-refresh, sshd-wsl-rescope, wsl-keepalive -Rule
+		$global:dead = @("\just-runit\wsl-keepalive"); Clear-OldTask; Show-Box; $global:calls -join "|"'
+	assert_success
+	assert_line --partial 'tasks=\just-bashit\jb-wsl-keepalive '
+	refute_output --partial 'stop jb-wsl-keepalive'
+}
+
+@test 'windows-sshd: the old WSL rule stays until the new one exists, then goes' {
+	run _psw 'Set-OldBox; Set-NewBox sshd-key-refresh, sshd-wsl-rescope, wsl-keepalive
+		Clear-OldTask; Show-Box
+		Sync-WslSshdRule | Out-Null; Show-Box; $global:calls -join "|"'
+	assert_success
+	assert_line 'rules=jb-sshd-wsl'
+	assert_line 'rules=just-runit-sshd-wsl'
+	assert_line --regexp 'new just-runit-sshd-wsl .*\|remove jb-sshd-wsl$'
+}
+
+@test 'windows-sshd: a file someone else put in the old folder keeps the folder' {
+	run _psw 'Set-OldBox; Set-NewBox sshd-key-refresh, sshd-wsl-rescope, wsl-keepalive -Rule
+		Set-Content (Join-Path $env:ProgramData "just-bashit/mine.txt") x; Clear-OldTask; Show-Box'
+	assert_success
+	assert_line 'copy=False dir=True'
+}
+
+@test 'windows-sshd: the main body clears the old names once, after sshd is listening' {
+	run _ps "\$ast = [System.Management.Automation.Language.Parser]::ParseFile('${PS1_FILE}', [ref]\$null, [ref]\$null)"'
+		$t = $ast.EndBlock.Statements | % { $_.Extent.Text }
+		$c = @(0..($t.Count-1) | ? { $t[$_] -eq "Clear-OldTask" }); $l = @(0..($t.Count-1) | ? { $t[$_] -like "if (-not `$listening)*" })
+		"calls=$($c.Count) after=$($c[0] -gt $l[0])"'
+	assert_success
+	assert_output 'calls=1 after=True'
 }
