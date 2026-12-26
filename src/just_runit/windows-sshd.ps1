@@ -150,7 +150,11 @@ $ErrorActionPreference = 'Stop'
 $InformationPreference = 'Continue'
 
 $BlockBegin = '# >>> managed by just-runit windows-sshd.ps1 >>>'
-$BlockEnd = '# <<< just-bashit <<<'
+$BlockEnd = '# <<< managed by just-runit windows-sshd.ps1 <<<'
+# The markers earlier releases wrote. A block between them is this script's
+# too: left alone, its keys would stay authorized after GitHub drops them.
+$OldBlockBegin = '# >>> managed by just-bashit windows-sshd.ps1 >>>'
+$OldBlockEnd = '# <<< just-bashit <<<'
 
 # ---------------------------------------------------------------------------
 # Pure functions: text in, text out, no system state. They are what the test
@@ -190,6 +194,13 @@ function Merge-ManagedBlock {
         blank lines are trimmed so repeated runs do not grow the file, and
         the block always ends the file. Keys added by hand live outside the
         markers and are never touched.
+
+        A block an earlier release wrote is replaced too. Releases 0.19 to
+        0.24.1 did not know its opening marker: they kept its keys and
+        dropped its closing marker, so where it ended is lost. In such a
+        block only what GitHub's list looks like is dropped, a bare
+        `type key` line; a line with a comment or options is kept, since
+        someone may have added it by hand after the block.
     .EXAMPLE
         Merge-ManagedBlock -Existing @('ssh-rsa BBBB mine') -Body @('ssh-ed25519 AAAA gh')
     #>
@@ -199,10 +210,20 @@ function Merge-ManagedBlock {
     )
     $kept = New-Object System.Collections.Generic.List[string]
     $skip = $false
-    foreach ($line in @($Existing)) {
-        if ($line -eq $BlockBegin) { $skip = $true; continue }
-        if ($line -eq $BlockEnd) { $skip = $false; continue }
-        if (-not $skip) { $kept.Add($line) }
+    # The lines of an old block that has not been seen to end yet.
+    $open = @()
+    $bareKey = '^(ssh-|ecdsa-|sk-)\S+\s+\S+$'
+    foreach ($line in @($Existing) + @($null)) {
+        if ($line -in $BlockEnd, $OldBlockEnd) { $skip = $false; $open = @(); continue }
+        if ($null -eq $line -or $line -in $BlockBegin, $OldBlockBegin) {
+            foreach ($l in $open) { if ($l.Trim() -and $l.Trim() -notmatch $bareKey) { $kept.Add($l) } }
+            $open = @()
+            if ($null -eq $line) { break }
+            $skip = if ($line -eq $OldBlockBegin) { 'old' } else { 'new' }
+            continue
+        }
+        if ($skip -eq 'old') { $open += $line }
+        elseif (-not $skip) { $kept.Add($line) }
     }
     while ($kept.Count -gt 0 -and $kept[$kept.Count - 1].Trim() -eq '') {
         $kept.RemoveAt($kept.Count - 1)

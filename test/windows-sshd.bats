@@ -42,7 +42,27 @@ _ps() {
 @test 'windows-sshd: the managed block replaces itself and keeps hand-added keys' {
 	run _ps '$a = Merge-ManagedBlock -Existing @("ssh-rsa MINE","") -Body @("k1"); (Merge-ManagedBlock -Existing $a -Body @("k2")) -join "|"'
 	assert_success
-	assert_output "ssh-rsa MINE||# >>> managed by just-runit windows-sshd.ps1 >>>|k2|# <<< just-bashit <<<"
+	assert_output "ssh-rsa MINE||# >>> managed by just-runit windows-sshd.ps1 >>>|k2|# <<< managed by just-runit windows-sshd.ps1 <<<"
+}
+
+# A key taken off GitHub must stop working. The rename changed the block's
+# markers and left the old block, with its keys, authorized for good.
+@test 'windows-sshd: a block written before the rename is replaced, hand-added keys kept' {
+	run _ps '(Merge-ManagedBlock -Existing @("ssh-rsa MINE","","# >>> managed by just-bashit windows-sshd.ps1 >>>","ssh-ed25519 GONE","ssh-ed25519 OLD c","# <<< just-bashit <<<","ssh-rsa AFTER") -Body @("k")) -join "|"'
+	assert_success
+	assert_output "ssh-rsa MINE||ssh-rsa AFTER||# >>> managed by just-runit windows-sshd.ps1 >>>|k|# <<< managed by just-runit windows-sshd.ps1 <<<"
+}
+
+@test 'windows-sshd: an old block that lost its end is dropped, a key with a comment or options kept' {
+	run _ps '$old = "# >>> managed by just-bashit windows-sshd.ps1 >>>"; $keys = "ssh-ed25519 GONE","ecdsa-sha2-nistp256 GONE2","ssh-ed25519 HAND me@laptop","from=`"10.0.0.1`" ssh-rsa OPT",""
+		$want = "ssh-rsa MINE|ssh-ed25519 HAND me@laptop|from=`"10.0.0.1`" ssh-rsa OPT||# >>> managed by just-runit windows-sshd.ps1 >>>|k|# <<< managed by just-runit windows-sshd.ps1 <<<"
+		$a = (Merge-ManagedBlock -Existing (@("ssh-rsa MINE", $old) + $keys + @("# >>> managed by just-runit windows-sshd.ps1 >>>","k0","# <<< just-bashit <<<")) -Body @("k")) -join "|"
+		$b = (Merge-ManagedBlock -Existing (@("ssh-rsa MINE", $old) + $keys) -Body @("k")) -join "|"
+		"before the new block: $($a -ceq $want)"; "at the end of the file: $($b -ceq $want)"; "again: $(((Merge-ManagedBlock -Existing ($a -split "\|") -Body @("k")) -join "|") -ceq $want)"'
+	assert_success
+	assert_output "before the new block: True
+at the end of the file: True
+again: True"
 }
 
 @test 'windows-sshd: refreshing the block is idempotent' {

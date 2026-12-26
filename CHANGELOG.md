@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **A key removed from GitHub stops working on Windows machines set up
+    before the rename.** Since 0.19 the old block of keys in the file sshd
+    reads was kept, unmanaged, beside the new one. It is now replaced. Run
+    `jrx setup-system` once on such a machine; the key-refresh task then
+    keeps it current.
+
 ## [0.24.1] - 2026-12-26
 
 ### Fixed
