@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-26
+
 ### Added
 
 - **jrx checks its own scripts before it runs them.** It carries the SHA-256
