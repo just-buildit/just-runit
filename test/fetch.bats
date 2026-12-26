@@ -149,6 +149,7 @@ _jbs_fixtures() {
 		>"${fx}/probe.sh"
 	printf '[aliases]\nprobe-alias = "https://just-buildit.github.io/jbs/probe.sh"\n' \
 		>"${fx}/aliases.toml"
+	_fixture_runner "${fx}"
 }
 
 @test '-n runs a just-runit: spec, then leaves nothing behind' {
@@ -179,12 +180,14 @@ _jbs_fixtures() {
 	local fx="${BATS_TEST_TMPDIR}/fixtures" cache="${BATS_TEST_TMPDIR}/cache"
 	_serve_fixtures "${fx}"
 	echo 'echo stale probe' >"${fx}/probe.sh"
+	_fixture_runner "${fx}"
 	XDG_CACHE_HOME="${cache}" run just-runit probe-alias
 	assert_output 'stale probe'
 	local before
 	before="$(cd "${cache}" && find . -type f -exec cksum {} + | sort)"
 
 	echo 'echo fresh probe' >"${fx}/probe.sh"
+	_fixture_runner "${fx}"
 	printf '[aliases]\nprobe-alias = "https://fixture.invalid/other.sh"\n' \
 		>"${fx}/aliases.toml"
 	echo 'echo fresh alias' >"${fx}/other.sh"

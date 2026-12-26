@@ -169,6 +169,18 @@ LOCAL_TARGETS += version-files-check
 version-files-check: ## Verify bumpversion covers every version-declaring line
 	@bash scripts/version_files_check.sh
 
+# ── script sums ───────────────────────────────────────────────────────────────
+# jrx carries the SHA-256 of every script it is released with and refuses to
+# run one that differs. A script edited without the table would ship a jrx
+# that refuses its own release, so `make lint` checks it.
+LOCAL_TARGETS += script-sums script-sums-check
+
+script-sums: ## Write the script hashes into just-runit and just-runit.ps1
+	@bash scripts/script-sums.sh --write
+
+script-sums-check: ## Verify the script hashes the runners carry
+	@bash scripts/script-sums.sh --check
+
 # ── workflow coverage ─────────────────────────────────────────────────────────
 # gates-home-check asks whether every gate is reached by a CI target. This
 # asks the same question of the workflow itself: does every artifact hand-off

@@ -212,8 +212,9 @@ jrx https://example.org/tools/x.ps1 -Flag  # a URL ending in .ps1
 - A script's siblings are fetched with it: every `Join-Path $PSScriptRoot 'x.ps1'` in the text (`setup-system.ps1` reads `toml.ps1` and `pkg.ps1`) is
     downloaded beside it. Only plain names are followed; a reference with a path in it is ignored (not fetched, not an error).
 - The cache is `%LOCALAPPDATA%\just-runit\jbs` (`JRX_CACHE_DIR`), one directory
-    per origin so a URL's `tool.ps1` is never served as the mirror's. It is
-    refetched after a day (`JRX_CACHE_TTL`, seconds), with `--refresh` (`-r` or
+    per origin so a URL's `tool.ps1` is never served as the mirror's.
+    just-runit's own scripts are [checked](#own-scripts) on every run; anything
+    else is refetched after a day (`JRX_CACHE_TTL`, seconds), with `--refresh` (`-r` or
     `-Refresh`) before the spec, or cleared with `jrx cache clear`. A failed
     refetch runs the cached copy and says so. `jrx --version` (`-V`) and
     `jrx --help` (`-h`) work as you expect.
@@ -271,6 +272,8 @@ ______________________________________________________________________
 
 **Resolution order for `NAME` / `NS:NAME`:**
 
+1. In the default namespace, `NAME` is one of just-runit's own scripts: run
+    this release's, [checked](#own-scripts)
 1. Look up `NAME` in the namespace's `aliases.toml` (cached)
 1. Probe `NS_BASE/NAME.sh` then `NS_BASE/NAME.py`
 1. Error if neither resolves
@@ -308,12 +311,24 @@ jrx https://gitlab.com/acme/tools//ci/deploy.sh@v1.4.0 run --env prod
     site's `aliases.toml` first, then the direct `NAME.sh` / `NAME.py` probe,
     and has no co-fetch bundle.
 
-!!! note "just-runit namespace co-fetch"
+### just-runit's own scripts { #own-scripts }
 
-    Libraries like `logging` and `network` depend on other just-runit
-    libraries. When you use `just-runit:NAME`, `jrx` co-fetches the entire `src/`
-    directory into a single cache folder so relative inter-source calls
-    resolve correctly — you don't have to manage this yourself.
+`jrx install-deps`, `jrx setup-system` and every `just-runit:NAME` are checked
+before they run, on every run:
+
+- **jrx carries the SHA-256 of every script it was released with.** If any of
+    them differs, on the site or in the cache, jrx names the file and runs
+    nothing.
+- **Each release has its own folder on the site, which never changes.** jrx
+    reads the folder of its own version, so a script changes only when you
+    update jrx. After the first run it needs no network.
+- **They are fetched together,** so a library like `network` finds the ones it
+    uses beside it. An install from PyPI has them already and fetches nothing.
+- **A redirect from `just-buildit.github.io` is refused.** Other sites may
+    redirect, over HTTPS only.
+
+This does not check the installer itself, or a script from anywhere else: for
+those, compare the hash yourself or pass `-k`.
 
 ### Your own namespaces
 
@@ -478,7 +493,7 @@ across all projects on the machine.
   <sha256>.sh          # cached script (key = SHA-256 of URL)
   <sha256>.meta        # sidecar: ts=<unix epoch>  url=<original URL>
   aliases-<sha256>.toml  # cached aliases.toml per namespace
-  jbs/                 # just-runit co-fetch bundle
+  jbs/v<version>/      # that release's own scripts, checked on every run
     logging.sh
     network.sh
     ...
@@ -495,7 +510,7 @@ return the same content get separate entries.
 
 Default TTL is 3600 s (1 hour). Override per-invocation with `-t SECONDS`.
 `-t 0` disables expiry — the entry is kept until manually removed or `-r` is
-used.
+used. just-runit's own scripts have no TTL: a release's never change.
 
 **Inspect a cached entry**
 
@@ -503,7 +518,7 @@ used.
 # See which URL a cache file came from and when it was fetched
 cat ~/.cache/just-runit/<sha256>.meta
 # ts=1779583354
-# url=https://raw.githubusercontent.com/just-buildit/just-runit/main/src/just_runit/install-deps.sh
+# url=https://example.com/tool.sh
 ```
 
 **Force a fresh fetch (keep the entry, overwrite it)**
@@ -521,13 +536,13 @@ jrx -n https://example.com/tool.sh run
 **Purge a single entry**
 
 ```bash
-just-runit cache clear https://raw.githubusercontent.com/just-buildit/just-runit/main/src/just_runit/install-deps.sh
+just-runit cache clear https://example.com/tool.sh
 ```
 
 Or manually — find the hash with `-v` then remove the pair:
 
 ```bash
-jrx -v install-deps 2>&1 | grep 'cache hit'
+jrx -v https://example.com/tool.sh 2>&1 | grep 'cache hit'
 # jrx: cache hit: /home/you/.cache/just-runit/1f6227a...sh
 
 rm ~/.cache/just-runit/1f6227a...{sh,meta}

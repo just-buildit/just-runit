@@ -24,6 +24,8 @@ setup() {
 serve() {
 	printf '_VERSION="%s"\n' "$1" >"${SITE}/just-runit"
 	printf "\$script:RunitVersion = '%s'\n" "$2" >"${SITE}/just-runit.ps1"
+	mkdir -p "${SITE}/v1.2.3"
+	cp "${SITE}/just-runit" "${SITE}/just-runit.ps1" "${SITE}/v1.2.3/"
 }
 
 @test 'passes once every runner on the site carries VERSION' {
@@ -32,6 +34,15 @@ serve() {
 		"${PROJECT_ROOT}/pyproject.toml"
 	assert_success
 	assert_output --partial 'live site serves 1.2.3: just-runit, just-runit.ps1'
+}
+
+@test 'fails when the release has no folder of its own yet' {
+	serve 1.2.3 1.2.3
+	rm -r "${SITE}/v1.2.3"
+	run python3 -I "${PROJECT_ROOT}/scripts/wait-live-site.py" 1.2.3 \
+		"${PROJECT_ROOT}/pyproject.toml"
+	assert_failure 1
+	assert_output --partial 'old v1.2.3/just-runit, v1.2.3/just-runit.ps1'
 }
 
 @test 'fails naming the runner the site still serves old' {
@@ -73,7 +84,8 @@ serve() {
 	run python3 -I "${PROJECT_ROOT}/scripts/wait-live-site.py" 1.2.3 "${cfg}"
 	assert_failure 1
 	assert_output --partial 'old newrunner'
-	echo 'NEW=1.2.3' >"${SITE}/newrunner"
+	mkdir "${SITE}/v1.2.3"
+	echo 'NEW=1.2.3' | tee "${SITE}/newrunner" >"${SITE}/v1.2.3/newrunner"
 	run python3 -I "${PROJECT_ROOT}/scripts/wait-live-site.py" 1.2.3 "${cfg}"
 	assert_success
 }

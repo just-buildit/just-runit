@@ -154,8 +154,9 @@ Backends, the store and its config: [`secret`](just-runit.md#just-runit-secret).
 - **Plans before changes**: `setup-system --dry-run`, `install-deps -n`.
 - **Only what is missing**: run it again and nothing changes.
 - **The same everywhere**: one `bootstrap.toml`, any OS and package manager.
-- **Pinned and checked**: a tag (`gh:user/repo/tool.sh@v2.1.0`) and a hash
-    (`-k sha256:…`) before anything runs.
+- **Pinned and checked**: jrx checks the SHA-256 of its own scripts before
+    running them; pin anyone else's with a tag
+    (`gh:user/repo/tool.sh@v2.1.0`) and a hash (`-k sha256:…`).
 - **Tested** on every change: shellcheck, shfmt, 900+ bats tests on five
     platforms, and a native PowerShell suite on Windows.
 

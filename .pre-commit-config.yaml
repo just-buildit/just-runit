@@ -70,6 +70,13 @@ repos:
         pass_filenames: false
         always_run: true
 
+      - id: script-sums-check
+        name: script-sums-check
+        entry: make -s script-sums-check
+        language: system
+        pass_filenames: false
+        always_run: true
+
       - id: workflow-check
         name: workflow-check
         entry: make -s workflow-check

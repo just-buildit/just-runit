@@ -104,6 +104,7 @@ _fetch_calls() {
 	echo 'echo probe ran' >"${fx}/probe.sh"
 	printf '[aliases]\nprobe-alias = "https://just-buildit.github.io/jbs/probe.sh"\n' \
 		>"${fx}/aliases.toml"
+	_fixture_runner "${fx}"
 	run --separate-stderr just-runit --no-verify probe-alias
 	assert_success
 	assert_output 'probe ran'

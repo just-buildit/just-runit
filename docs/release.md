@@ -22,6 +22,11 @@ ______________________________________________________________________
 - [ ] A new line the code reads the version from at runtime is listed in
     `[[tool.bumpversion.files]]` in `pyproject.toml`, so the next bump
     updates it automatically.
+- [ ] After changing any script in `src/just_runit/`, the hashes the runners
+    carry are rewritten (`make lint` fails until they are):
+    ```bash
+    make script-sums
+    ```
 - [ ] Every version string in the repo agrees:
     ```bash
     make version-check
@@ -124,6 +129,7 @@ ______________________________________________________________________
 - [ ] The package appears at `https://pypi.org/project/just-runit/`.
 - [ ] The docs site updated at
     `https://just-buildit.github.io/just-runit/`.
-- [ ] The Pages CDN mirror serves any new `src/just_runit/*.sh` at
-    `https://just-buildit.github.io/jbs/<name>.sh` — `jrx` fetches from there,
-    not from the repo.
+- [ ] The site serves the release's scripts from a folder of their own,
+    `https://just-buildit.github.io/jbs/v<version>/` — `jrx` fetches them from
+    there, not from the repo, and refuses any that differs from this release.
+    `make ship` waits for it.

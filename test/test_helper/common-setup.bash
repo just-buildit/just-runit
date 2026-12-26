@@ -121,6 +121,9 @@ _bin_without() {
 # curl to _curl_tls_init (test/curl-tls.bats). Every URL asked for is
 # appended to ${JB_FIXTURES_LOG}.
 #
+# One call may fetch several files, as jrx's bundle does: each -o goes with the
+# URL after it, and the first failure ends the call (--fail-early).
+#
 # just-runit fetches only https:// -- it refuses http:// and file:// -- so a
 # local server cannot stand in for the network; replacing curl is the seam
 # fetch.bats uses. The fixtures are keyed by the last segment alone and the
@@ -136,11 +139,12 @@ _serve_fixtures() {
 		echo '#!/usr/bin/env bash'
 		printf 'log=%q\n' "${JB_FIXTURES_LOG}"
 		cat <<-'EOF'
-			dest="" url="" fail=0 head=0
+			dest="" url="" fail=0 head=0 dests=() urls=()
 			while [[ $# -gt 0 ]]; do
 				case "${1}" in
 				-o)
 					dest="${2}"
+					dests+=("${2}")
 					shift 2
 					continue
 					;;
@@ -150,11 +154,17 @@ _serve_fixtures() {
 					;;
 				--fail) fail=1 ;;
 				--head) head=1 ;;
-				https://*) url="${1}" ;;
+				https://*) url="${1}" urls+=("${1}") ;;
 				esac
 				shift
 			done
 			[[ -n ${url} ]] || exit 0
+			if ((${#urls[@]} > 1)); then
+				for i in "${!urls[@]}"; do
+					"$0" --fail -o "${dests[i]}" "${urls[i]}" || exit
+				done
+				exit 0
+			fi
 			echo "${url}" >>"${log}"
 			f="${JB_FIXTURES}/${url##*/}"
 			if [[ -f "${f}.curl-exit" ]]; then
@@ -180,6 +190,21 @@ _serve_fixtures() {
 	} >"${bin}/curl"
 	chmod +x "${bin}/curl"
 	export JB_FIXTURES="${1}" PATH="${bin}:${PATH}"
+}
+
+# _fixture_runner DIR -- the just-runit on PATH becomes a copy, alone in its
+# folder, that was "released" with DIR's scripts: its table holds their
+# hashes, written by the generator the release uses. Call it again after
+# changing a script in DIR; not calling it is how a test tampers with one.
+_fixture_runner() {
+	local bin="${BATS_TEST_TMPDIR}/fixture-runner" rel
+	rel="$(mktemp -d "${BATS_TEST_TMPDIR}/release.XXXXXX")"
+	mkdir -p "${bin}"
+	cp "${PROJECT_ROOT}/src/just_runit/just-runit" "${1}"/*.sh "${rel}/"
+	bash "${PROJECT_ROOT}/scripts/script-sums.sh" --write "${rel}" >/dev/null
+	cp "${rel}/just-runit" "${bin}/just-runit"
+	chmod +x "${bin}/just-runit"
+	[[ :${PATH}: == *":${bin}:"* ]] || export PATH="${bin}:${PATH}"
 }
 
 # _tty CMD... -- run CMD with stdin and stdout on a real pseudo-terminal,
