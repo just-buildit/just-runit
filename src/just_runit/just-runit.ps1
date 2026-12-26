@@ -149,9 +149,16 @@ function Get-JbRemoteFile {
             [Net.ServicePointManager]::SecurityProtocol =
                 [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
             # The org's own pages never redirect, so one there is refused.
-            $redir = @{}
-            if ($Url.StartsWith("$($script:SiteRoot)/")) { $redir = @{ MaximumRedirection = 0 } }
-            Invoke-WebRequest -Uri $Url -OutFile $tmp -UseBasicParsing @redir
+            if ($Url.StartsWith("$($script:SiteRoot)/")) {
+                try {
+                    Invoke-WebRequest -Uri $Url -OutFile $tmp -UseBasicParsing -MaximumRedirection 0
+                } catch {
+                    # 5.1 says only "Operation is not valid" for a redirect.
+                    throw "could not fetch $Url (a redirect there is refused): $($_.Exception.Message)"
+                }
+            } else {
+                Invoke-WebRequest -Uri $Url -OutFile $tmp -UseBasicParsing
+            }
         } else {
             $src = $Url -replace '^file:///', ''
             Copy-Item -LiteralPath $src -Destination $tmp

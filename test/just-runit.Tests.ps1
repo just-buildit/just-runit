@@ -239,7 +239,10 @@ function Get-SetError {
     param([bool]$Refresh = $false)
     try { Get-JbScriptSet -Base $site -Name 'app-x.ps1' -Refresh $Refresh | Out-Null; '' } catch { $_.Exception.Message }
 }
-Check 'sums: a hash is what sha256 says' ((Get-JbSha256 -Path (Join-Path $site 'lib-x.ps1')) -eq (Get-FileHash -LiteralPath (Join-Path $site 'lib-x.ps1') -Algorithm SHA256).Hash.ToLowerInvariant())
+# The published SHA-256 of "abc". Not Get-FileHash: a 5.1 started from pwsh 7
+# inherits its module path and does not find that command.
+[IO.File]::WriteAllText((Join-Path $root 'abc'), 'abc')
+Check 'sums: a hash is what sha256 says' ((Get-JbSha256 -Path (Join-Path $root 'abc')) -eq 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
 $main = Get-JbScriptSet -Base $site -Name 'app-x.ps1'
 $lib = Join-Path (Split-Path -Parent $main) 'lib-x.ps1'
 Check 'sums: a script and its sibling that match are fetched' ((Test-Path -LiteralPath $main) -and (Test-Path -LiteralPath $lib))
