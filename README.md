@@ -104,9 +104,9 @@ of `--`, since PowerShell drops a bare `--` before the command sees it.
     same machine and nothing changes.
 - **The same everywhere.** One `bootstrap.toml`, one command, whichever OS
     and package manager.
-- **Pinned and checked.** A script can be pinned to a tag
-    (`gh:user/repo/tool.sh@v2.1.0`) and verified by hash before it runs
-    (`-k sha256:…`).
+- **Pinned and checked.** jrx checks the SHA-256 of each of its own scripts
+    before running it. Anyone else's can be pinned to a tag
+    (`gh:user/repo/tool.sh@v2.1.0`) and checked by hash (`-k sha256:…`).
 - **Tested.** shellcheck-clean, shfmt-formatted, 900+ bats tests on
     Debian, Arch, Fedora, Alpine and macOS, and a native PowerShell suite on
     Windows (pwsh 7 and Windows PowerShell 5.1), on every change. macOS

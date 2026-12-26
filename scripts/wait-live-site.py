@@ -14,6 +14,10 @@ set to VERSION is the line that proves the live copy is the new one. A
 runner that gains a version line in the bump config is checked with no
 change here.
 
+Each is looked for twice: under the base, where the installers read it, and
+in the release's own folder, ``<base>/v<VERSION>/``, where that release's
+jrx reads its scripts. The mirror writes both in one commit.
+
 Each fetch carries a throwaway query string, so a CDN copy cached before
 the deploy cannot answer for the new one.
 
@@ -41,7 +45,7 @@ Examples
 ...     'filename = "src/just_runit/r"\\n'
 ...     'search = "V={current_version}"\\n')
 >>> targets(d / "pyproject.toml", "1.2.3")
-[('r', 'V=1.2.3')]
+[('r', 'V=1.2.3'), ('v1.2.3/r', 'V=1.2.3')]
 """
 
 import os
@@ -71,7 +75,7 @@ def targets(pyproject: pathlib.Path, version: str) -> list[tuple[str, str]]:
             search = f.get("search", "{current_version}")
             out.append((name[len(SERVED):],
                         search.replace("{current_version}", version)))
-    return out
+    return out + [(f"v{version}/{n}", line) for n, line in out]
 
 
 def fetch(url: str) -> str:

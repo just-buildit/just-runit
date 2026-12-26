@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+### Added
+
+- **jrx checks its own scripts before it runs them.** It carries the SHA-256
+    of every script it was released with, bash and PowerShell, and refuses to
+    run any if one differs, on the site or in the cache. They come from a
+    folder of that release's own, which never changes, or from beside jrx in a
+    PyPI install.
+
+### Changed
+
+- **A script changes only when you update jrx.** `jrx setup-system` used to
+    run whatever `main` held within the hour. It now runs the release's.
+- **A redirect from `just-buildit.github.io` is refused.** Nothing there
+    redirects. Other sites still may, over HTTPS.
+
 ## [0.23.0] - 2026-12-22
 
 ### Added

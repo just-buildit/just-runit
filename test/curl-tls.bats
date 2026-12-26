@@ -387,7 +387,7 @@ _logging_fixture_curl() {
 	assert_output 0
 }
 
-@test 'get-jrx.sh on a Schannel curl: both fetches carry the flag, and nothing leaks' {
+@test 'get-jrx.sh on a Schannel curl: its fetch carries the flag, and nothing leaks' {
 	local home="${BATS_TEST_TMPDIR}/home" stub="${BATS_TEST_TMPDIR}/stub"
 	mkdir -p "${home}" "${stub}"
 	# uv is already there, so get-jrx.sh runs no jbx after installing it.
@@ -404,7 +404,8 @@ _logging_fixture_curl() {
 	refute_output --partial LEAKED
 	run _fetches
 	assert_line --partial 'jbs/just-runit'
-	assert_line --partial 'jbs/jbx-shell.sh'
+	# Its other file comes through the jrx it installed, which checks it.
+	refute_line --partial 'jbx-shell.sh'
 	while IFS= read -r call; do
 		[[ ${call} == *"${FLAG}"* ]] || fail "a fetch without ${FLAG}: ${call}"
 	done < <(_fetches)

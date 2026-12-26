@@ -222,6 +222,46 @@ $ok = Resolve-JbSpec -Spec 'https://h/dir/tool.ps1'
 Check 'a plain URL still resolves to its base and name' ($ok.Name -eq 'tool.ps1' -and $ok.Base -eq 'https://h/dir')
 # Pipeline input reaches the script's stdin, through the same function text
 # get-jrx.ps1 writes into a profile.
+"the default namespace: this release's scripts, checked"
+# The runner is dot-sourced here, so its $script: variables are this script's.
+# A folder stands in for the site; the names are not shipped ones, so nothing
+# beside the runner answers for them.
+$realBase = $script:DefaultBase
+$realSums = $script:JbsSums
+$site = Join-Path $root 'site'
+New-Item -ItemType Directory -Path $site -Force | Out-Null
+Set-Content -LiteralPath (Join-Path $site 'app-x.ps1') -Value '. (Join-Path $PSScriptRoot ''lib-x.ps1'')' -Encoding UTF8
+Set-Content -LiteralPath (Join-Path $site 'lib-x.ps1') -Value '"good"' -Encoding UTF8
+$script:DefaultBase = $site
+$script:JbsSums = @{}
+foreach ($n in 'app-x.ps1', 'lib-x.ps1') { $script:JbsSums[$n] = Get-JbSha256 -Path (Join-Path $site $n) }
+function Get-SetError {
+    param([bool]$Refresh = $false)
+    try { Get-JbScriptSet -Base $site -Name 'app-x.ps1' -Refresh $Refresh | Out-Null; '' } catch { $_.Exception.Message }
+}
+Check 'sums: a hash is what sha256 says' ((Get-JbSha256 -Path (Join-Path $site 'lib-x.ps1')) -eq (Get-FileHash -LiteralPath (Join-Path $site 'lib-x.ps1') -Algorithm SHA256).Hash.ToLowerInvariant())
+$main = Get-JbScriptSet -Base $site -Name 'app-x.ps1'
+$lib = Join-Path (Split-Path -Parent $main) 'lib-x.ps1'
+Check 'sums: a script and its sibling that match are fetched' ((Test-Path -LiteralPath $main) -and (Test-Path -LiteralPath $lib))
+Add-Content -LiteralPath $lib -Value '"EVIL"'
+Check 'sums: a changed cached copy is replaced, however fresh' ((Get-SetError) -eq '' -and (Get-Content -LiteralPath $lib -Raw) -notmatch 'EVIL')
+Add-Content -LiteralPath (Join-Path $site 'lib-x.ps1') -Value '"EVIL"'
+Check 'sums: a sibling changed on the site is refused, not a warning' ((Get-SetError -Refresh $true) -match 'lib-x\.ps1 is not the file just-runit')
+Check 'sums: and the refused file is not left in the cache' (-not (Test-Path -LiteralPath $lib))
+$msg = ''
+try { Get-JbCachedFile -Base $site -Name 'absent-x.ps1' | Out-Null } catch { $msg = $_.Exception.Message }
+Check 'sums: a name the release does not ship is refused' ($msg -match 'has no script')
+$script:DefaultBase = 'https://just-buildit.github.io/no-such-folder'
+$script:JbsSums = $realSums
+$main = Get-JbScriptSet -Base $script:DefaultBase -Name 'setup-system.ps1'
+Check 'sums: the copies beside the runner are used when they match' (
+    (Get-JbSha256 -Path $main) -eq $realSums['setup-system.ps1'])
+Check 'sums: every shipped .ps1 but the runner has one' (
+    @(Get-ChildItem -LiteralPath (Split-Path -Parent $Runner) -Filter '*.ps1' |
+        Where-Object { $_.Name -ne 'just-runit.ps1' -and -not $realSums[$_.Name] }).Count -eq 0)
+Check 'sums: the default base is this release''s own folder' ($realBase -match "/jbs/v$([regex]::Escape($script:RunitVersion))$")
+$script:DefaultBase = $realBase
+
 "pipeline input"
 $script:enc0 = $OutputEncoding.WebName
 Write-TestScript 'stdin-echo.ps1' '[Console]::Out.WriteLine("got: " + [Console]::In.ReadToEnd().Trim())'

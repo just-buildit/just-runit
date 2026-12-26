@@ -152,12 +152,13 @@ _stale_cache() {
 @test 'a just-runit script at the org root runs beside its libraries' {
 	_case root-copy
 	cp "${PROJECT_ROOT}"/src/just_runit/*.sh "${CASE_FX}/"
+	_fixture_runner "${CASE_FX}"
 	XDG_CACHE_HOME="${CASE_CACHE}" \
 		run just-runit https://just-buildit.github.io/install-deps.sh --help
 	assert_success
 	assert_output --partial 'Usage: install-deps.sh'
 	refute_output --partial 'No such file'
-	run grep -cx 'https://just-buildit.github.io/jbs/toml.sh' "${JB_FIXTURES_LOG}"
+	run grep -cE '^https://just-buildit[.]github[.]io/jbs/v[0-9.]+/toml[.]sh$' "${JB_FIXTURES_LOG}"
 	assert_output 1
 }
 
@@ -211,7 +212,7 @@ _stale_cache() {
 	mkdir -p "${home}" "${uvbin}"
 	printf '#!/bin/sh\necho "uv 0.13.6"\n' >"${uvbin}/uv"
 	chmod +x "${uvbin}/uv"
-	cp "${PROJECT_ROOT}"/src/just_runit/*.sh "${PROJECT_ROOT}/src/just_runit/just-runit" \
+	cp "${PROJECT_ROOT}"/src/just_runit/*.{sh,ps1} "${PROJECT_ROOT}/src/just_runit/just-runit" \
 		"${CASE_FX}/"
 	for _ in 1 2; do
 		HOME="${home}" JB_UNAME_S=Linux XDG_CACHE_HOME="${CASE_CACHE}" \
