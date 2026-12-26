@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-26
+
 ### Fixed
 
 - **A key removed from GitHub stops working on Windows machines set up
