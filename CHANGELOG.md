@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **`jrx setup-system` leaves a Windows PATH that is already right alone.** It
+    moved every winget package directory to the front on every run. It now
+    writes once, only when one is behind winget's Links, and drops the
+    directories that an upgrade removed.
+
 ## [0.24.0] - 2026-12-26
 
 ### Added

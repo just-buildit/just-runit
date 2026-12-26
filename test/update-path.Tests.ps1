@@ -101,6 +101,41 @@ try {
     $r = Invoke-Up -Dir $dir
     Check 'without -Front, present anywhere is still unchanged' ($r.Out -match 'unchanged' -and (Get-RawPath).Raw -eq "$dir;%USERPROFILE%\bin;C:\Tools")
 
+    # -Before: several directories, all ahead of one entry, in one write.
+    $pk = Join-Path ([IO.Path]::GetTempPath()) "jb-up-$PID-pk"
+    $a = "$pk\a-1"; $b = "$pk\b"; $gone = "$pk\a-0"; $ln = 'C:\Links'
+    New-Item -ItemType Directory -Force $a, $b | Out-Null
+    $start = "%USERPROFILE%\bin;$ln;$b;$gone;C:\Gone"
+    Write-RawPath $start
+    $r = Invoke-Up -Dir "$a;$b" -Before $ln -Prune $pk -DryRun
+    Check '-Before dry run: says what it would do, writes nothing' (
+        $r.Out -match 'would put 2 of 2 first' -and $r.Out -match 'would drop .*a-0' -and (Get-RawPath).Raw -eq $start)
+    $r = Invoke-Up -Dir "$a;$b" -Before $ln -Prune $pk
+    $p = Get-RawPath
+    Check '-Before: all go first together, the rest keep order and %VARS%, a dead one under -Prune goes' (
+        $r.Code -eq 0 -and $p.Raw -eq "$a;$b;%USERPROFILE%\bin;$ln;C:\Gone" -and $p.Kind -eq 'ExpandString')
+    $r = Invoke-Up -Dir "$b;$a" -Before $ln -Prune $pk
+    Check '-Before: a second run changes nothing, in either order' (
+        $r.Out -match 'all 2 already ahead' -and $r.Out -notmatch 'first' -and (Get-RawPath).Raw -eq $p.Raw)
+    Write-RawPath "C:\X;$a\;$ln;$b"
+    $r = Invoke-Up -Dir "$a;$b" -Before $ln
+    Check '-Before: only the one behind it moves, and without -Prune nothing is dropped' (
+        $r.Out -match 'put 1 of 2 first' -and (Get-RawPath).Raw -eq "$b;C:\X;$a\;$ln")
+    $r = Invoke-Up -Dir $a -Before $ln -Front
+    Check '-Before with -Front is refused' ($r.Code -ne 0 -and (Get-RawPath).Raw -eq "$b;C:\X;$a\;$ln")
+    $m2 = Join-Path ([IO.Path]::GetTempPath()) "jb-up-marker2-$PID"
+    $env:JB_RELOAD_MARKER = $m2; $keep = $env:PATH
+    $env:PATH = "$a;$keep"
+    $r = Invoke-Up -Dir "$a;$b" -Before $ln
+    Check '-Before: the session is told only of what its PATH lacks' ((@(Get-Content $m2) -join '|') -eq "path $b")
+    Remove-Item $m2
+    $env:PATH = "$b;$a;$keep"
+    $r = Invoke-Up -Dir "$a;$b" -Before $ln
+    Check '... and of nothing when it has them all' (-not (Test-Path $m2))
+    $env:PATH = $keep
+    Remove-Item Env:JB_RELOAD_MARKER
+    Remove-Item -Recurse -Force $pk
+
     # The calling session is told through the reload marker.
     $marker = Join-Path ([IO.Path]::GetTempPath()) "jb-up-marker-$PID"
     Remove-Item $marker -ErrorAction SilentlyContinue

@@ -681,8 +681,8 @@ if ($canSymlink) {
 Add-JbWingetSymlinkDir
 "FIRST: $(@($env:PATH -split ';')[0])"
 '@ -Environment @{ LOCALAPPDATA = $lad }
-    Check 'links: a symbolic link''s target directory goes first on the user Path (-Front)' (
-        $r.Log -match ('child update-path\.ps1 -Dir ' + [regex]::Escape($pkg) + ' -Front'))
+    Check 'links: a symbolic link''s target directory is kept ahead of Links on the user Path' (
+        $r.Log -match ('child update-path\.ps1 -Dir ' + [regex]::Escape($pkg) + ' -Before ' + [regex]::Escape($links) + ' -Prune '))
     Check '... and first on this PATH' ($r.Out -match ('FIRST: ' + [regex]::Escape($pkg)))
     Check '... and a hard link (uv) is left alone' ($r.Log -notmatch 'pkg\\uv')
 } elseif ($env:JB_REAL_WINDOWS_RUNS -eq '1') {
