@@ -238,6 +238,10 @@ written, every other entry is kept, and a `REG_EXPAND_SZ` value keeps its
 `%VARS%` unexpanded. Run through `jrx`, your current session gets the directory
 at once; otherwise open a new window. `-DryRun` says what it would do.
 
+`-Dir 'C:\a;C:\b' -Before C:\links` keeps several directories ahead of another
+entry, in one write, and writes nothing when they already are. `setup-system`
+uses it for the winget packages whose links Windows refuses to follow over ssh.
+
 ## How it works
 
 ```text
