@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.24.1] - 2026-12-26
+
 ### Fixed
 
 - **`jrx setup-system` leaves a Windows PATH that is already right alone.** It
