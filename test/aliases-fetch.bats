@@ -179,9 +179,8 @@ _stale_cache() {
 	_case get-jb
 	local home="${BATS_TEST_TMPDIR}/home"
 	mkdir -p "${home}"
-	# It is sourced, so its exit is the trailing unset's; the outcome is
-	# what it printed and what it left in ~/.local/bin.
 	HOME="${home}" run bash "${PROJECT_ROOT}/src/just_runit/get-jrx.sh"
+	assert_failure
 	assert_output --partial 'failed to download jb'
 	refute [ -e "${home}/.local/bin/just-runit" ]
 }
@@ -201,6 +200,45 @@ _stale_cache() {
 	refute_output --partial 'failed to download jb'
 	refute_output --partial 'fetching jb from'
 	refute [ -e "${home}/.local/bin/just-runit" ]
+}
+
+# JRX_VERSION and JRX_SHA256: that file, or no change.
+@test 'get-jrx.sh installs only the just-runit JRX_SHA256 names' {
+	_case get-jb-pin
+	local home="${BATS_TEST_TMPDIR}/home" get="${PROJECT_ROOT}/src/just_runit/get-jrx.sh" sum
+	local bin="${home}/.local/bin"
+	mkdir -p "${bin}"
+	cp "${PROJECT_ROOT}"/src/just_runit/*.{sh,ps1} "${PROJECT_ROOT}/src/just_runit/just-runit" "${CASE_FX}/"
+	sum="$(sha256sum <"${CASE_FX}/just-runit")"
+	sum="${sum%% *}"
+	# The same version number, but not the same file.
+	grep '^_VERSION=' "${CASE_FX}/just-runit" >"${bin}/just-runit"
+	echo '# old' >>"${bin}/just-runit"
+	chmod +x "${bin}/just-runit"
+	# shellcheck disable=SC2016  # the inner shell's own argument
+	_get() {
+		HOME="${home}" JB_UNAME_S=Linux XDG_CACHE_HOME="${CASE_CACHE}" \
+			run env "$@" bash -c '. "$1"' _ "${get}"
+	}
+
+	_get JRX_VERSION=9.8.7 JRX_SHA256="${sum/?/x}"
+	assert_failure
+	assert_output --partial 'is not a SHA-256'
+	_get JRX_VERSION=../evil
+	assert_failure
+	assert_output --partial 'is not a version'
+	_get JRX_VERSION=9.8.7 JRX_SHA256="$(printf '0%.0s' {1..64})"
+	assert_failure
+	assert_output --partial "/jbs/v9.8.7/just-runit is not the file JRX_SHA256 names (got ${sum})"
+	run tail -n 1 "${bin}/just-runit"
+	assert_output '# old'
+
+	: >"${JB_FIXTURES_LOG}"
+	_get JRX_VERSION=v9.8.7 JRX_SHA256="$(tr a-f A-F <<<"${sum}")"
+	assert_output --partial 'SHA-256 matches'
+	cmp "${CASE_FX}/just-runit" "${bin}/just-runit"
+	run head -n 1 "${JB_FIXTURES_LOG}"
+	assert_output 'https://just-buildit.github.io/jbs/v9.8.7/just-runit'
 }
 
 # get-jrx.sh persists ~/.local/bin through update-path.sh, the one

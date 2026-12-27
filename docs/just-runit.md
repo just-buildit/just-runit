@@ -86,6 +86,30 @@ To force reinstall even when already at the current version:
 JRX_REINSTALL=1 . <(curl -sSL https://just-buildit.github.io/get-jrx.sh)
 ```
 
+### Install one release, checked { #pinned-install }
+
+Name the release, the SHA-256 its `just-runit` must have, or both. If the
+download is anything else, nothing is installed and the command fails. This is
+the form for CI:
+
+=== "Windows (native)"
+
+    ```powershell
+    $env:JRX_VERSION = '1.2.3'
+    $env:JRX_SHA256 = '...'   # of just-runit.ps1
+    irm https://just-buildit.github.io/jbs/v1.2.3/get-jrx.ps1 | iex
+    ```
+
+=== "Linux, macOS, WSL"
+
+    ```bash
+    export JRX_VERSION=1.2.3
+    export JRX_SHA256=...   # of just-runit
+    . <(curl -sSL https://just-buildit.github.io/jbs/v1.2.3/get-jrx.sh)
+    ```
+
+The [quickstart](index.md) lists the current release's hashes.
+
 ### update-path
 
 ```bash

@@ -7,6 +7,15 @@
 - **The quickstart says what jrx checks before it runs a script**, and shows
     how to read the installer and check its SHA-256 before running it.
 
+- **The installers can be told which jrx to install.** `JRX_VERSION` names
+    the release and `JRX_SHA256` the hash it must have; anything else is
+    refused and what is installed is left as it was.
+
+### Fixed
+
+- **`get-jrx.sh` fails when it installs nothing.** It used to end with
+    success, so a script went on with the jrx already there.
+
 ## [0.26.2] - 2026-12-27
 
 ### Fixed
