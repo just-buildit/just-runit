@@ -8,7 +8,9 @@ All parse functions read from stdin.
 
 ______________________________________________________________________
 
-## toml_strings
+The names with underscores (`toml_strings`, `toml_get_array`, ...) still work.
+
+## toml-strings
 
 Extract each double-quoted string value from a TOML fragment, one per line.
 Skips empty quoted strings.
@@ -16,14 +18,14 @@ Skips empty quoted strings.
 ```bash
 . just-runit/src/just_runit/toml.sh
 
-toml_strings '"curl", "wget"'       # prints: curl\nwget
-toml_strings '"a", "", "b"'         # prints: a\nb  (empty string skipped)
+toml-strings '"curl", "wget"'       # prints: curl\nwget
+toml-strings '"a", "", "b"'         # prints: a\nb  (empty string skipped)
 ```
 
 ### Usage
 
 ```
-Usage: toml_strings TEXT
+Usage: toml-strings TEXT
 
   Extract each double-quoted string value from TEXT, one per line.
 
@@ -36,21 +38,21 @@ Arguments:
 
 ______________________________________________________________________
 
-## toml_get_array
+## toml-get-array
 
 Print each value in `KEY = [...]` under `[GROUP.SECTION]`, one per line.
 Handles both inline and multiline array syntax. Reads TOML from stdin.
 
 ```bash
 printf '[runtime.apt]\npackages = ["curl", "wget"]\n' \
-    | toml_get_array runtime apt packages
+    | toml-get-array runtime apt packages
 # prints: curl\nwget
 ```
 
 ### Usage
 
 ```
-Usage: toml_get_array GROUP SECTION KEY   (stdin: TOML content)
+Usage: toml-get-array GROUP SECTION KEY   (stdin: TOML content)
 
   Print each value in KEY = [...] under [GROUP.SECTION], one per line.
 
@@ -65,19 +67,19 @@ Arguments:
 
 ______________________________________________________________________
 
-## toml_get_packages
+## toml-get-packages
 
 Print `packages = [...]` values from `[GROUP.SECTION]`, one per line.
-Shorthand for `toml_get_array GROUP SECTION packages`.
+Shorthand for `toml-get-array GROUP SECTION packages`.
 
 ```bash
-cat deps.toml | toml_get_packages runtime apt
+cat deps.toml | toml-get-packages runtime apt
 ```
 
 ### Usage
 
 ```
-Usage: toml_get_packages GROUP SECTION   (stdin: TOML content)
+Usage: toml-get-packages GROUP SECTION   (stdin: TOML content)
 
 Options:
   -h  Show this message and exit.
@@ -89,19 +91,19 @@ Arguments:
 
 ______________________________________________________________________
 
-## toml_get_cmd
+## toml-get-cmd
 
 Print `cmd = [...]` values from `[GROUP.SECTION]`, one per line.
-Shorthand for `toml_get_array GROUP SECTION cmd`.
+Shorthand for `toml-get-array GROUP SECTION cmd`.
 
 ```bash
-cat deps.toml | toml_get_cmd runtime apt
+cat deps.toml | toml-get-cmd runtime apt
 ```
 
 ### Usage
 
 ```
-Usage: toml_get_cmd GROUP SECTION   (stdin: TOML content)
+Usage: toml-get-cmd GROUP SECTION   (stdin: TOML content)
 
 Options:
   -h  Show this message and exit.
@@ -113,20 +115,20 @@ Arguments:
 
 ______________________________________________________________________
 
-## toml_get_tool_groups
+## toml-get-tool-groups
 
 Print comma-separated group names from `[tools.TOOL].groups = [...]`.
 Returns nothing if the key is absent. Reads TOML from stdin.
 
 ```bash
-cat bootstrap.toml | toml_get_tool_groups install-deps
+cat bootstrap.toml | toml-get-tool-groups install-deps
 # prints e.g.: runtime,dev
 ```
 
 ### Usage
 
 ```
-Usage: toml_get_tool_groups TOOL   (stdin: TOML content)
+Usage: toml-get-tool-groups TOOL   (stdin: TOML content)
 
 Options:
   -h  Show this message and exit.
@@ -137,24 +139,24 @@ Arguments:
 
 ______________________________________________________________________
 
-## toml_discover_groups
+## toml-discover-groups
 
 Scan for `[group.pm]` headers where `pm` is a known package manager.
 Print comma-separated group names in file order, deduplicated.
 Pass custom PM names to override the built-in list. Reads TOML from stdin.
 
 ```bash
-cat deps.toml | toml_discover_groups
+cat deps.toml | toml-discover-groups
 # prints e.g.: runtime,dev
 
-cat deps.toml | toml_discover_groups apt pacman
+cat deps.toml | toml-discover-groups apt pacman
 # only recognises apt and pacman sections
 ```
 
 ### Usage
 
 ```
-Usage: toml_discover_groups [PM ...]   (stdin: TOML content)
+Usage: toml-discover-groups [PM ...]   (stdin: TOML content)
 
 Options:
   -h  Show this message and exit.

@@ -13,6 +13,10 @@
     your PowerShell profiles says just-runit. Running the installer again
     moves an older install over.
 
+- **The `toml` library's functions are spelled with dashes, like every other
+    library's:** `toml-get-packages`, `toml-discover-groups` and so on. The
+    names with underscores still work.
+
 ### Fixed
 
 - **`update-path` again recognizes `profile.sh` from an older setup**, and

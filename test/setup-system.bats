@@ -1012,17 +1012,17 @@ _expected_rows() {
 				echo "vs ${v}"
 				n=1
 			}
-		done < <(toml_get_array baseline "$1.\"${name}\"" vs_requires <<<"${toml}")
+		done < <(toml-get-array baseline "$1.\"${name}\"" vs_requires <<<"${toml}")
 		while IFS= read -r v; do
 			[[ -n ${v} ]] && {
 				echo "cmd ${v}"
 				n=1
 			}
-		done < <(toml_get_array baseline "$1.\"${name}\"" provides <<<"${toml}")
+		done < <(toml-get-array baseline "$1.\"${name}\"" provides <<<"${toml}")
 		if [[ ${n} -eq 0 && ${toml} != *"[baseline.$1.\"${name}\"]"* ]]; then
 			echo "cmd ${name}"
 		fi
-	done < <(toml_get_packages baseline "$1" <<<"${toml}")
+	done < <(toml-get-packages baseline "$1" <<<"${toml}")
 }
 
 # A package's own table must name a package of its section, and a package
@@ -1039,7 +1039,7 @@ _expected_rows() {
 		name="${sec#*.\"}"
 		name="${name%\"\]}"
 		sec="${sec%%.*}"
-		toml_get_packages baseline "${sec}" <<<"${toml}" | grep -qxF -- "${name}" ||
+		toml-get-packages baseline "${sec}" <<<"${toml}" | grep -qxF -- "${name}" ||
 			bad="${bad} [${sec}] has a table for ${name}, which it does not install;"
 	done < <(grep -E '^\[baseline\.[a-z0-9]+\."[^"]+"\]$' <<<"${toml}")
 	for sec in apt pacman dnf zypper apk brew winget msys2; do
@@ -1047,7 +1047,7 @@ _expected_rows() {
 			[[ ${name} =~ ^[a-z0-9][a-z0-9+_-]*$ ]] && continue
 			[[ ${toml} == *"[baseline.${sec}.\"${name}\"]"* ]] ||
 				bad="${bad} [${sec}] ${name} is no command name and has no table;"
-		done < <(toml_get_packages baseline "${sec}" <<<"${toml}")
+		done < <(toml-get-packages baseline "${sec}" <<<"${toml}")
 	done
 	assert_equal "${bad}" ""
 }
@@ -1344,7 +1344,7 @@ _win_pkg_stubs() {
 		# winget is native Windows' (and WSL's Windows side): its baseline
 		# is setup-system.ps1's, not this bash script's.
 		[ "${m}" = winget ] && continue
-		pkgs=$(toml_get_array baseline "${m}" packages <<<"${baseline}")
+		pkgs=$(toml-get-array baseline "${m}" packages <<<"${baseline}")
 		[ -n "${pkgs}" ] || {
 			echo "no [baseline.${m}] packages in setup-system.sh" >&2
 			return 1

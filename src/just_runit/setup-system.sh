@@ -1637,7 +1637,7 @@ _baseline_report_rows() {
 
 			while IFS= read -r v; do rows+=("cmd ${v}"); done < <(
 				printf '%s\n' "${_BASELINE_TOML}" |
-					toml_get_array baseline "${section}.\"${pkg}\"" provides
+					toml-get-array baseline "${section}.\"${pkg}\"" provides
 			)
 			# No table of its own: the package is its own command. A table
 			# naming nothing (ca-certificates) is a package with no row.
@@ -1649,7 +1649,7 @@ _baseline_report_rows() {
 				seen="${seen}${row} "
 				printf '%s\n' "${row}"
 			done
-		done < <(printf '%s\n' "${_BASELINE_TOML}" | toml_get_packages baseline "${section}")
+		done < <(printf '%s\n' "${_BASELINE_TOML}" | toml-get-packages baseline "${section}")
 	done < <(_baseline_sections)
 }
 
@@ -3016,7 +3016,7 @@ _machine_table() {
 # a flag has not. Exits on the first refusal, before any step has run.
 _machine_load() {
 	local file="$1" records t k kind v want where
-	records="$(toml_records <"${file}")" || {
+	records="$(toml-records <"${file}")" || {
 		echo "error: ${file} is not a bootstrap.toml this can read" >&2
 		exit 1
 	}
@@ -3164,7 +3164,7 @@ if [[ ${STEPS_EXPLICIT} -eq 0 ]]; then
 		while IFS= read -r _s; do
 			[[ -z ${_s} ]] && continue
 			_toml_steps="${_toml_steps:+${_toml_steps},}${_s}"
-		done < <(toml_get_array "tools" "setup-system" "steps" <"${_steps_toml}")
+		done < <(toml-get-array "tools" "setup-system" "steps" <"${_steps_toml}")
 	fi
 	if [[ -n ${_toml_steps} ]]; then
 		STEPS_STR="${_toml_steps}"
