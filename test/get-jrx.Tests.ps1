@@ -274,8 +274,35 @@ Check 'a runner that cannot be fetched: one error naming where' ($failure -match
 Check '... and the installed runner is untouched' ((Get-Sha $runnerFile) -eq $before)
 Check '... and no half-written file is left beside it' (-not (Test-Path ($runnerFile + '.new')))
 
+# A release and a hash that were asked for: that file, or no change.
+$pin = Join-Path $root 'pin'
+New-Item -ItemType Directory -Force (Join-Path $pin 'v9.8.7') | Out-Null
+$served = Join-Path $pin 'v9.8.7\just-runit.ps1'
+Copy-Item -LiteralPath (Join-Path $Src 'just-runit.ps1') -Destination $served
+Add-Content -LiteralPath $served -Value '# the pinned one'
+$want = (Get-Sha $served) -replace '-', ''
+$env:JB_JBS_BASE = $pin
+$env:JRX_VERSION = '9.8.7'
+foreach ($case in @(
+        @('another hash is refused', ('0' * 64), 'not the file JRX_SHA256 names'),
+        @('a hash that is not one is refused', 'abc', 'not a SHA-256'))) {
+    $env:JRX_SHA256 = $case[1]
+    $failure = ''
+    try { Get-Content -Raw -LiteralPath $GetJb | Invoke-Expression *>&1 | Out-Null } catch { $failure = $_.Exception.Message }
+    Check $case[0] ($failure -match $case[2])
+    Check '... and the installed runner is untouched' ((Get-Sha $runnerFile) -eq $before)
+    Check '... with nothing left beside it' (-not (Test-Path ($runnerFile + '.new')))
+}
+$env:JRX_SHA256 = $want.ToLowerInvariant()
+Get-Content -Raw -LiteralPath $GetJb | Invoke-Expression *>&1 | Out-Null
+Check 'the release and hash asked for are installed' ((Get-Sha $runnerFile) -eq (Get-Sha $served))
+$env:JRX_VERSION = '../evil'
+$failure = ''
+try { Get-Content -Raw -LiteralPath $GetJb | Invoke-Expression *>&1 | Out-Null } catch { $failure = $_.Exception.Message }
+Check 'a version that is not one is refused' ($failure -match 'not a version')
+
 foreach ($f in 'jrx', 'jbx', 'just-runit') { Remove-Item "Function:\$f" -ErrorAction SilentlyContinue }
-foreach ($e in 'JB_JBS_BASE', 'JB_RUNNER_DIR', 'JB_CACHE_DIR', 'JB_PS_PROFILE', 'JB_WINGET') {
+foreach ($e in 'JRX_VERSION', 'JRX_SHA256', 'JB_JBS_BASE', 'JB_RUNNER_DIR', 'JB_CACHE_DIR', 'JB_PS_PROFILE', 'JB_WINGET') {
     Remove-Item "Env:$e" -ErrorAction SilentlyContinue
 }
 Remove-Item -Recurse -Force $root

@@ -35,7 +35,7 @@ _JBS_BASE="${_JBS_ROOT}/v${_VERSION}"
 # `make script-sums`; `make lint` fails when a script changed and this did not.
 # just-runit and just-runit.ps1 are not here: a file cannot hold its own hash.
 # script-sums: begin
-_JBS_SUMS='72b27cfd94be407585d9d4e9fc23047268f501a8c79559961bd3ae1591b49b7d  get-jrx.ps1
+_JBS_SUMS='7172ebb3767f40a4d6e49f0b676881210feb7aefe897ef17641395e48c5db09a  get-jrx.ps1
 d8ad71cf200d7947a0cc0f138e4930437093aedb9236c6a76a248cd3628b05fd  install-deps.ps1
 55974e2865782acfbabc0036d17069b2acc7564b322656c2880a5226ff7dfb96  pkg.ps1
 462622c3b7383d8de3e10e09240556cea4a2f685a6561db99cbf3123ead99f89  profile-template.ps1
@@ -51,7 +51,7 @@ e617e82899eb2189c88e8e829fa3ad626fb381209de7a91684e94e6b4ab992db  environment.sh
 b738f3edc2c1d91188a50781079b9231582a7c68b38b4f667800b1acd7b86d23  file.sh
 a6af89c4c71d67c3c3e14c909bc0a923b561239b911eea1261ecec5b519c6467  format.sh
 d2e7eb76f66d24d85ff0c1d4c65d8dcf022da6eee563ff7498cc85ac9dd65da1  function-template.sh
-4026717fbe98daf5293131763c1ddefc1efc1418677c034bf1d8634597011295  get-jrx.sh
+73e8ff6305db04596fa7fcca46efa4e7643319d7a57901fae91ed3bc28b0ecb9  get-jrx.sh
 7100f342c4610659145c23ec53c5d4b7df09be947d932a465f13c801d1825734  inspect.sh
 08fdb00495095ca998e698f0fc79bc61433af0da8054d9a3c049281f429e9b8c  install-deps.sh
 b7a217dc98ea9faad1fa56ecfac8db4703425b1911ae00296e1cbefe678a147a  jbx-shell.sh

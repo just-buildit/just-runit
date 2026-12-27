@@ -97,7 +97,7 @@ $script:DefaultBase = "$($script:SiteRoot)/jbs/v$($script:RunitVersion)"
 # script-sums`; `make lint` fails when a script changed and this did not.
 # script-sums: begin
 $script:JbsSums = @{
-    'get-jrx.ps1' = '72b27cfd94be407585d9d4e9fc23047268f501a8c79559961bd3ae1591b49b7d'
+    'get-jrx.ps1' = '7172ebb3767f40a4d6e49f0b676881210feb7aefe897ef17641395e48c5db09a'
     'install-deps.ps1' = 'd8ad71cf200d7947a0cc0f138e4930437093aedb9236c6a76a248cd3628b05fd'
     'pkg.ps1' = '55974e2865782acfbabc0036d17069b2acc7564b322656c2880a5226ff7dfb96'
     'profile-template.ps1' = '462622c3b7383d8de3e10e09240556cea4a2f685a6561db99cbf3123ead99f89'

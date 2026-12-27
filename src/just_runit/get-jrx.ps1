@@ -68,6 +68,9 @@
       JRX_JBS_BASE     where just-runit.ps1 comes from: an http(s) URL, a
                       file:// URL or a directory (tests)
                       (default https://just-buildit.github.io/jbs)
+      JRX_VERSION      install this release, like 1.2.3 (default: the latest)
+      JRX_SHA256       install only the just-runit.ps1 with this SHA-256;
+                      anything else is refused and what is installed stays
       JRX_RUNNER_DIR   where just-runit.ps1 is installed
                       (default %LOCALAPPDATA%\just-runit)
       JRX_WINGET       use this winget; empty means "no winget" (tests)
@@ -259,8 +262,9 @@ function Invoke-JbDownload {
     .DESCRIPTION
         An http(s) URL is downloaded; a file:// URL or a directory path is
         copied, which is how a test serves the mirror with no network.
+        With Sha256, a file that has another hash is not moved into place.
     #>
-    param([Parameter(Mandatory)][string]$Url, [Parameter(Mandatory)][string]$Path)
+    param([Parameter(Mandatory)][string]$Url, [Parameter(Mandatory)][string]$Path, [string]$Sha256)
     $dir = Split-Path -Parent $Path
     if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
     $tmp = "$Path.new"
@@ -277,6 +281,13 @@ function Invoke-JbDownload {
             Invoke-WebRequest -Uri $Url -OutFile $tmp -UseBasicParsing @redir
         } else {
             Copy-Item -LiteralPath ($Url -replace '^file:///', '') -Destination $tmp
+        }
+        if ($Sha256) {
+            # .NET's, not Get-FileHash: 5.1 started from pwsh 7 can fail to
+            # load the module that has it (see Get-ExecutionPolicy below).
+            $sha = [Security.Cryptography.SHA256]::Create()
+            $got = [BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($tmp))) -replace '-', ''
+            if ($got -ne $Sha256) { throw "it is not the file JRX_SHA256 names: got $($got.ToLowerInvariant())" }
         }
         Move-Item -LiteralPath $tmp -Destination $Path -Force
     } finally {
@@ -297,9 +308,17 @@ function Install-JbRunner {
     param([Parameter(Mandatory)][string]$Path)
     $base = $(if ($env:JRX_JBS_BASE) { $env:JRX_JBS_BASE } else { $env:JB_JBS_BASE })
     if (-not $base) { $base = $JbDefaultBase }
-    $url = $base.TrimEnd('/', '\') + '/just-runit.ps1'
+    # Each release keeps a folder of its own; without a version, the latest.
+    $version = "$($env:JRX_VERSION)" -replace '^v', ''
+    if ($version -and $version -notmatch '^\d+\.\d+\.\d+$') {
+        throw "get-jrx.ps1: JRX_VERSION=$version is not a version like 1.2.3; just-runit.ps1 was not installed"
+    }
+    if ($env:JRX_SHA256 -and $env:JRX_SHA256 -notmatch '^[0-9a-fA-F]{64}$') {
+        throw 'get-jrx.ps1: JRX_SHA256 is not a SHA-256 (64 hex digits); just-runit.ps1 was not installed'
+    }
+    $url = $base.TrimEnd('/', '\') + $(if ($version) { "/v$version" }) + '/just-runit.ps1'
     try {
-        Invoke-JbDownload -Url $url -Path $Path
+        Invoke-JbDownload -Url $url -Path $Path -Sha256 $env:JRX_SHA256
     } catch {
         throw "get-jrx.ps1: could not download $url ($($_.Exception.Message))"
     }
