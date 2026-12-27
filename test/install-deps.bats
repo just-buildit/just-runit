@@ -974,6 +974,48 @@ _winget_toml() {
 	assert [ "$(grep -c '^install ' "${WINGET_LOG}")" -eq 0 ]
 }
 
+# A stub whose `list` finds only the id named by $1.
+_winget_stub_listing() {
+	local path="${BATS_TEST_TMPDIR}/winget-stub"
+	cat >"${path}" <<-EOF
+		#!/usr/bin/env bash
+		printf '%s\n' "\$*" >>"${WINGET_LOG}"
+		[ "\$1" = list ] || exit 0
+		[ "\$3" = "$1" ] || exit 20
+	EOF
+	chmod +x "${path}"
+	printf '%s\n' "${path}"
+}
+
+@test 'provided_by: a package another installed id provides is left alone' {
+	local stub f
+	f="$(_winget_toml '"Git.Git", "GitHub.cli"')"
+	printf '[runtime.winget."Git.Git"]\nprovided_by = ["No.Such", "Microsoft.Git"]\n' >>"${f}"
+	stub="$(_winget_stub_listing Microsoft.Git)"
+	run env JB_WINGET="${stub}" install-deps.sh -s winget "${f}"
+	assert_success
+	assert_output --partial "Git.Git already provided by Microsoft.Git"
+	# the next package is still installed, and only that one
+	run grep '^install ' "${WINGET_LOG}"
+	assert_output --partial "--id GitHub.cli"
+	refute_output --partial "Git.Git"
+	: >"${WINGET_LOG}"
+	stub="$(_winget_stub_listing nothing)"
+	run env JB_WINGET="${stub}" install-deps.sh -s winget "${f}"
+	assert_success
+	run grep -c '^install .*--id Git.Git ' "${WINGET_LOG}"
+	assert_output 1
+}
+
+@test 'provided_by: an id with shell metacharacters is refused' {
+	local f
+	f="$(_winget_toml '"Git.Git"')"
+	printf '[runtime.winget."Git.Git"]\nprovided_by = ["bad; calc"]\n' >>"${f}"
+	run env JB_WINGET="$(_winget_stub 20)" install-deps.sh -s winget "${f}"
+	assert_failure
+	assert_output --partial "provided_by: not a winget id: bad; calc"
+}
+
 @test 'winget install carries the non-interactive agreement flags' {
 	local stub f
 	stub="$(_winget_stub 20)"

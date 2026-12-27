@@ -473,6 +473,46 @@ $sw.Restart()
 $r = Invoke-JbBounded -Exe $PwshExe -Arguments '-NoProfile', '-Command', '[Console]::In.ReadToEnd().Length' -TimeoutSec 30
 Check 'bounded: stdin is closed, so a program that reads it sees EOF and finishes' (-not $r.TimedOut -and $r.Text.Trim() -eq '0' -and $sw.ElapsedMilliseconds -lt 20000)
 
+# The GitHub probe's answers, with ssh's own words. Its text decides what
+# the user is told to do, so a registered key must not be called missing.
+. ([scriptblock]::Create($mainAst.Find({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Test-JbGitHubKey' }, $true).Extent.Text))
+$githubSaid = {
+    $answer = [pscustomobject]@{ TimedOut = $false; Code = 255; Text = $args[0] }
+    function Get-JbWindowsOpenSsh { 'ssh' }
+    function Invoke-JbBounded { $answer }
+    function Write-Info { param([string]$Text) "info: $Text" }
+    function Write-Warn { param([string]$Text) "warn: $Text" }
+    function Add-Result { param([string]$Line) "RESULT: $Line" }
+    Set-Variable -Name DryRun -Value $false
+    $was = $env:JB_SSH_GITHUB_CHECK, $env:JRX_SSH_GITHUB_CHECK
+    $env:JB_SSH_GITHUB_CHECK = $null; $env:JRX_SSH_GITHUB_CHECK = $null
+    try { (Test-JbGitHubKey -Key 'k/box') -join "`n" }
+    finally { $env:JB_SSH_GITHUB_CHECK, $env:JRX_SSH_GITHUB_CHECK = $was }
+}
+$denied = 'git@github.com: Permission denied (publickey).'
+$o = & $githubSaid "sign_and_send_pubkey: signing failed for ED25519 `"k/box`" from agent: agent refused operation`n$denied"
+Check 'github: the agent refused to sign: says so, and never says to register the key' (
+    $o -match 'RESULT: github:  not tested \(box is on GitHub' -and $o -notmatch 'ssh-key add|NOT confirmed')
+$o = & $githubSaid $denied
+Check 'github: a plain refusal still says how to register the key' ($o -match 'NOT confirmed' -and $o -match 'gh ssh-key add')
+
+# One failed package must not cost the later steps the ones that are there:
+# over ssh, winget's links run only once their directories are on PATH.
+. ([scriptblock]::Create($mainAst.Find({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Invoke-DepsStep' }, $true).Extent.Text.Replace('$PSScriptRoot', '$Src')))
+$depsFailed = {
+    function Write-Head { }
+    function Write-Info { }
+    function Add-Result { param([string]$Line) "RESULT: $Line" }
+    function Invoke-Child { [pscustomobject]@{ Code = 1 } }
+    function Add-JbWingetSymlinkDir { 'linked' }
+    foreach ($v in 'DryRun', 'Yes') { Set-Variable -Name $v -Value $false }
+    Set-Variable -Name BaselineToml -Value ''
+    (Invoke-DepsStep) -join "`n"
+}
+$o = & $depsFailed
+Check 'deps: a failed package still puts winget''s package directories on PATH' (
+    $o -match 'linked' -and $o -match 'RESULT: deps:    failed')
+
 # The DISM cmdlets fail under pwsh 7 with "Class not registered" on some
 # machines; windows-sshd.ps1 then asks Windows PowerShell 5.1. Lifted by AST.
 $sshdAst = [Management.Automation.Language.Parser]::ParseInput([IO.File]::ReadAllText((Join-Path $Src 'windows-sshd.ps1')), [ref]$null, [ref]$null)

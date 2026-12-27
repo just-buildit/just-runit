@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **On Windows, one failed package no longer breaks the `tools` step in an
+    ssh session.** It also skipped putting winget's own directories on PATH,
+    and Windows refuses winget's links over ssh, so uv could not start.
+- **A key the Windows agent refuses to sign with is no longer reported as
+    missing from GitHub.** That happens in an ssh session.
+- **Microsoft's own build of Git counts as Git.** The Windows baseline tried
+    to install `Git.Git` over it, which failed on every run. A winget package
+    can now name others that provide the same thing: `provided_by`.
+
 ## [0.25.0] - 2026-12-26
 
 ### Fixed

@@ -601,6 +601,22 @@ That log carries no percentage, so none is shown. When neither can be read
 (an admin ssh channel that logs in as another user writes to that user's
 `%TEMP%`), the line shows the elapsed time alone.
 
+#### Another package that provides the same thing
+
+`provided_by` on a package's table lists other winget ids that will do in
+its place. When one of them is installed, the package is left alone:
+
+```toml
+[dev.winget]
+packages = ["Git.Git"]
+
+[dev.winget."Git.Git"]
+provided_by = ["Microsoft.Git"]
+```
+
+`Git.Git`'s installer will not replace Microsoft's own build of Git
+unattended, so without this the install fails on every run.
+
 #### Per architecture
 
 `vs_requires` applies on every host. Beside it, `vs_requires_x64` and
