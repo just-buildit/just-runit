@@ -18,10 +18,13 @@ _common_setup
 }
 
 @test 'set-bashrc no input' {
+	printf 'above\n\nbelow\n' >"${HOME}/.bashrc"
 	run set-bashrc
 	# shellcheck disable=SC2154
+	assert_failure 1
 	assert_output --partial "Not enough arguments"
 	assert_output --regexp "${HELP_REGEX}"
+	assert_equal "$(cat "${HOME}/.bashrc")" $'above\n\nbelow'
 }
 
 @test 'set-bashrc entry' {
@@ -52,28 +55,42 @@ _common_setup
 }
 
 @test 'unset-bashrc no input' {
+	printf 'above\n\nbelow\n' >"${HOME}/.bashrc"
 	run unset-bashrc
 	# shellcheck disable=SC2154
+	assert_failure 1
 	assert_output --partial "Not enough arguments"
 	assert_output --regexp "${HELP_REGEX}"
+	assert_equal "$(cat "${HOME}/.bashrc")" $'above\n\nbelow'
 }
 
 @test 'unset-bashrc entry' {
-	run unset-bashrc 'MY_NEW_LINE'
-	run bash -c "awk '/^MY_NEW_LINE$/' ~/.bashrc | grep . |&"
-	assert_failure
+	printf '%s\n' above MY_NEW_LINE below >"${HOME}/.bashrc"
+	unset-bashrc 'MY_NEW_LINE'
+	assert_equal "$(cat "${HOME}/.bashrc")" $'above\nbelow'
 }
 
 @test 'unset-bashrc key-value' {
-	run unset-bashrc 'MY_KEY' 'MY_VALUE'
-	run bash -c "awk '/^export MY_KEY=MY_VALUE$/' ~/.bashrc | grep . |&"
-	assert_failure
+	printf '%s\n' above 'export MY_KEY=MY_VALUE' below >"${HOME}/.bashrc"
+	unset-bashrc 'MY_KEY' 'MY_VALUE'
+	assert_equal "$(cat "${HOME}/.bashrc")" $'above\nbelow'
 }
 
-@test 'each test has its own config, data and state directories' {
+@test 'unset-bashrc takes out the last line, and keeps a symlink a symlink' {
+	echo ONLY >"${HOME}/real"
+	ln -s real "${HOME}/.bashrc"
+	unset-bashrc ONLY
+	assert [ ! -s "${HOME}/real" ]
+	printf 'a\n\nb.c\nbxc\n\n' >"${HOME}/real"
+	unset-bashrc 'b.c'
+	assert_equal "$(cat "${HOME}/real" && echo .)" $'a\n\nbxc\n\n.'
+	[[ $(uname -s) == M* ]] || assert [ -L "${HOME}/.bashrc" ]
+}
+
+@test 'each test has its own home, config, data and state directories' {
 	local d
 	# shellcheck disable=SC2154
-	for d in "${XDG_CONFIG_HOME}" "${XDG_DATA_HOME}" "${XDG_STATE_HOME}"; do
+	for d in "${HOME}" "${XDG_CONFIG_HOME}" "${XDG_DATA_HOME}" "${XDG_STATE_HOME}"; do
 		[[ ${d} == "${BATS_TEST_TMPDIR}"/* ]] || fail "${d} is not this test's own"
 	done
 }

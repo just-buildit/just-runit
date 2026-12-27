@@ -6,6 +6,17 @@ setup() {
 	DEPS_FILE="${BATS_TEST_TMPDIR}/deps.toml"
 	CMD_FILE="${BATS_TEST_TMPDIR}/cmd.toml"
 
+	# Stand-ins for the compilers [compiler] reports, so what it prints is
+	# known, and the machine's own are not run: with a HOME they have not
+	# seen, those of GitHub's macOS image took 16 s a test.
+	local tool bin="${BATS_TEST_TMPDIR}/compilers"
+	mkdir -p "${bin}"
+	for tool in gcc clang rustc python3 cmake; do
+		printf '#!/bin/sh\necho "%s 1.2.3"\necho more\n' "${tool}" >"${bin}/${tool}"
+		chmod +x "${bin}/${tool}"
+	done
+	PATH="${bin}:${PATH}"
+
 	cat >"${DEPS_FILE}" <<'EOF'
 [runtime.apt]
 packages = ["curl", "wget"]
@@ -46,7 +57,12 @@ EOF
 @test 'output contains [compiler] section' {
 	run inspect.sh -s apt "${DEPS_FILE}"
 	assert_success
-	assert_output --partial "[compiler]"
+	assert_output --partial '[compiler]
+gcc = "gcc 1.2.3"
+clang = "clang 1.2.3"
+rustc = "rustc 1.2.3"
+python3 = "python3 1.2.3"
+cmake = "cmake 1.2.3"'
 }
 
 @test 'output contains package section header' {

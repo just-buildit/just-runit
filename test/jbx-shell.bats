@@ -202,7 +202,12 @@ _run_in() {
 # An install from before jrx existed has only the jbx command: the jrx
 # function runs that one rather than failing with "not found".
 @test 'jrx runs jbx where no jrx is installed' {
-	local s n=0
+	local s n=0 dir kept=""
+	# The developer's own jrx, on this PATH, would answer instead.
+	while IFS= read -r -d : dir; do
+		[[ -e ${dir}/jrx ]] || kept="${kept:+${kept}:}${dir}"
+	done <<<"${PATH}:"
+	PATH="${kept}"
 	for s in $(_shells); do
 		CALL=jrx _run_in "${s}"
 		assert_success

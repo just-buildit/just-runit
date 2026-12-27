@@ -24,6 +24,15 @@ _common_setup() {
 	export XDG_CONFIG_HOME="${BATS_TEST_TMPDIR}/xdg/config" \
 		XDG_DATA_HOME="${BATS_TEST_TMPDIR}/xdg/data" \
 		XDG_STATE_HOME="${BATS_TEST_TMPDIR}/xdg/state"
+	# HOME too: the set-bashrc tests edited the developer's real ~/.bashrc.
+	# Not the "home" many tests make for themselves, which must start empty.
+	# This one's .gitconfig carries what a CI container sets in the real one,
+	# where the checkout belongs to another user.
+	if [[ -n ${BATS_TEST_TMPDIR:-} ]]; then
+		export HOME="${BATS_TEST_TMPDIR}/user-home"
+		mkdir -p "${HOME}"
+		printf '[safe]\n\tdirectory = *\n' >"${HOME}/.gitconfig"
+	fi
 	export HELP_REGEX='Usage:'               # Check each script/function at least has usage.
 	export BASH_XTRACEFD=${BASH_XTRACEFD:-2} # Use kcov's pipe fd when running under kcov; else stderr.
 }
