@@ -27,6 +27,12 @@ ______________________________________________________________________
     ```bash
     make script-sums
     ```
+- [ ] `_UV_VERSION` in `src/just_runit/pkg.sh` is a recent uv, and
+    `_UV_INSTALL_SHA256` is the digest GitHub shows for that release's
+    `uv-installer.sh`:
+    ```bash
+    gh release view -R astral-sh/uv --json tagName,assets
+    ```
 - [ ] On the release branch, after the bump, the installer hashes the docs
     front page shows are rewritten (`make lint` fails until they are):
     ```bash

@@ -94,8 +94,10 @@ Install [uv](https://docs.astral.sh/uv/) and print the directory it is in.
 This is the one uv installer in just-runit: `get-jrx.sh`, `setup-system`'s
 `tools` step and jrx's Python runner all call it.
 
-It runs astral's `install.sh`, which needs `curl` and `awk`; `install-uv`
-stops and says why when either is missing. Native Windows has no bash:
+It runs astral's installer, which needs `curl` and `awk`; `install-uv` stops
+and says why when either is missing. The installer is one named version, and
+nothing runs unless it has the SHA-256 that `pkg.sh` holds. Run
+`uv self update` for a newer uv. Native Windows has no bash:
 `setup-system.ps1` installs uv there with winget, which picks the build for
 the *machine* (ARM64 Windows gets `aarch64-pc-windows-msvc`), and the native
 `jrx` needs no uv.
@@ -110,7 +112,7 @@ dir="$(install-uv)" && PATH="${dir}:${PATH}"
 install-uv -n    # print the command it would run, and run nothing
 ```
 
-`JRX_NO_VERIFY=1` adds `--insecure` to the `install.sh` download. This is
+`JRX_NO_VERIFY=1` adds `--insecure` to the installer's download. This is
 how `jrx --no-verify` reaches it.
 
 On a Schannel-backed curl the download also passes
