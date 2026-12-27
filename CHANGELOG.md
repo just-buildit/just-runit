@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.25.1] - 2026-12-26
+
 ### Fixed
 
 - **On Windows, one failed package no longer breaks the `tools` step in an
