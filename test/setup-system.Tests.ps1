@@ -193,8 +193,13 @@ $r = Invoke-Setup -Arguments '-Steps', 'sshd', '-DryRun', '-GitHubUser', 'someon
 Check 'sshd: an address with quotes is refused' ($r.Code -eq 1 -and $r.Out -match 'not an address')
 $r = Invoke-Setup -Arguments '-Steps', 'sshd', '-DryRun', '-GitHubUser', 'someone',
     '-SshdAllow', '100.64.0.0/10,fd7a:115c:a1e0::/48'
-Check 'sshd: addresses are joined into -RemoteAddress' (
-    $r.Out -match "-RemoteAddress '100\.64\.0\.0/10,fd7a:115c:a1e0::/48'")
+$line = ($r.Out -split "`r?`n" | Where-Object { $_ -match '^\s*windows-sshd\.ps1 -' } | Select-Object -First 1)
+# Read as PowerShell reads it: a list is an array of strings, not one string.
+$ast = [Management.Automation.Language.Parser]::ParseInput("$line".Trim(), [ref]$null, [ref]$null)
+$value = $ast.EndBlock.Statements[0].PipelineElements[0].CommandElements[-1]
+Check 'sshd: each address reaches windows-sshd.ps1 as its own' (
+    $value -is [Management.Automation.Language.ArrayLiteralAst] -and
+    ($value.Elements.Value -join '|') -eq '100.64.0.0/10|fd7a:115c:a1e0::/48')
 # JRX_WIN_ELEVATED pins the answer, so this runs on CI's elevated runners too.
 $r = Invoke-Setup -Arguments '-Steps', 'sshd', '-Yes', '-GitHubUser', 'someone' -Environment @{ JRX_WIN_ELEVATED = '0' }
 Check 'sshd: -Yes and not elevated: skipped, never prompts, exit 0' (
