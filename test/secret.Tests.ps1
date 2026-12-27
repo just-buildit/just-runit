@@ -368,6 +368,30 @@ if ($gpg) {
     "  skip  gpg cases: gpg not found"
 }
 
+# --- the places up to 0.25 ----------------------------------------------------
+# In a scope of its own: secret.ps1's functions, and folders in the sandbox.
+$places = & {
+    . $Script
+    $saved = $env:LOCALAPPDATA, $env:APPDATA, $env:JRX_SECRETS_DIR, $env:JB_SECRETS_DIR, $env:JRX_SECRETS_CONFIG, $env:JB_SECRETS_CONFIG
+    $env:JRX_SECRETS_DIR = $env:JB_SECRETS_DIR = $env:JRX_SECRETS_CONFIG = $env:JB_SECRETS_CONFIG = $null
+    $env:LOCALAPPDATA = Join-Path $root 'lad'; $env:APPDATA = Join-Path $root 'ad'
+    $newS = Join-Path (Join-Path $env:LOCALAPPDATA 'just-runit') 'secrets'; $oldS = Join-Path (Join-Path $env:LOCALAPPDATA 'jb') 'secrets'
+    $err = [Console]::Error
+    try {
+        @{ N = 'a new machine keeps secrets under just-runit'; Ok = (Get-JbSecretDir) -eq $newS -and (Get-JbSecretConfig) -match 'just-runit.secrets.recipients$' }
+        New-Item -ItemType Directory -Force $oldS | Out-Null
+        @{ N = 'a store still in jb is used there'; Ok = (Get-JbSecretDir) -eq $oldS }
+        New-Item -ItemType Directory -Force $newS | Out-Null
+        $w = [IO.StringWriter]::new(); [Console]::SetError($w); Write-JbSecretBoth; [Console]::SetError($err)
+        @{ N = 'with both, the new one is used and a warning names the old'; Ok = (Get-JbSecretDir) -eq $newS -and $w.ToString().Contains("$oldS is there too") }
+    } finally {
+        [Console]::SetError($err)
+        $env:LOCALAPPDATA, $env:APPDATA, $env:JRX_SECRETS_DIR, $env:JB_SECRETS_DIR, $env:JRX_SECRETS_CONFIG, $env:JB_SECRETS_CONFIG = $saved
+    }
+}
+foreach ($p in $places) { Check $p.N $p.Ok }
+Check 'all three places were checked' (@($places).Count -eq 3)
+
 if ($gpg) {
     $gc = Join-Path (Split-Path -Parent $gpg.Source) 'gpgconf.exe'
     if (Test-Path -LiteralPath $gc) { & $gc --kill all 2>$null }

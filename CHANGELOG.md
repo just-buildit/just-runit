@@ -24,6 +24,9 @@
 - **Your namespaces and the runner's files live under `just-runit` folders.**
     The old places are still read.
 
+- **`just-runit secret` keeps its files under `just-runit` on a new machine.**
+    Secrets already in `jb/` stay there and go on working; nothing is moved.
+
 ### Fixed
 
 - **`update-path` again recognizes `profile.sh` from an older setup**, and

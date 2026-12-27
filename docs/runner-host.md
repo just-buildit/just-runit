@@ -122,7 +122,7 @@ command line or in the log. `install` refuses a secret it cannot read.
 
 The secret must decrypt with nobody there, so use the **age** backend with an
 identity that has no passphrase, such as this Mac's own SSH key. In
-`~/.config/jb/secrets/recipients` (mode 600):
+`~/.config/just-runit/secrets/recipients` (mode 600):
 
 ```text
 age ~/.ssh/id_ed25519.pub

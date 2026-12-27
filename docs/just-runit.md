@@ -740,20 +740,20 @@ just-runit secret list
 | `migrate NAME --to gpg\|age\|creds`    | re-encrypts with another backend                                                                                                    |
 | `rekey [NAME...]`                      | re-encrypts to the recipients the config names now (default: every secret)                                                          |
 
-**The store** is `${XDG_DATA_HOME:-~/.local/share}/jb/secrets/`, directory
+**The store** is `${XDG_DATA_HOME:-~/.local/share}/just-runit/secrets/`, directory
 mode 700, one `NAME.gpg`, `NAME.age` or `NAME.creds` per secret at mode 600. The extension
 *is* the backend: every command but `set` reads it off the file, so a store
 holding both kinds works whatever the default is. `set` on a secret already
 stored keeps its backend unless `--backend` says otherwise.
 
-**The config** is `${XDG_CONFIG_HOME:-~/.config}/jb/secrets/recipients`, one
+**The config** is `${XDG_CONFIG_HOME:-~/.config}/just-runit/secrets/recipients`, one
 `KEY VALUE` per line, `#` starting a comment line:
 
 ```text
 gpg 0123456789ABCDEF0123456789ABCDEF01234567  # a full gpg fingerprint
 age age1qyqszqgpqyqszqgp...     # an age recipient
 age ~/.ssh/id_ed25519.pub       # a recipients file: age reads ssh keys too
-identity ~/.config/jb/age.key   # what age decrypts with (age-keygen's output,
+identity ~/.config/just-runit/age.key   # what age decrypts with (age-keygen's output,
                                 #   or an ssh private key)
 default_backend age
 ```
@@ -764,8 +764,19 @@ recipient or an **absolute** path (`~/` counts); a bare word that is
 neither is refused, and a relative path is never looked up, so a file
 planted in the directory you run from cannot choose the key.
 
+Up to 0.25 the store and the config were in `jb/` rather than `just-runit/`.
+They are still used from there while there is none in the new place, and a
+warning names an old one left beside a new one. Nothing is moved for you. To
+move them, once no older just-runit runs on the machine:
+
+```sh
+mkdir -p ~/.local/share/just-runit ~/.config/just-runit
+mv ~/.local/share/jb/secrets ~/.local/share/just-runit/
+mv ~/.config/jb/secrets ~/.config/just-runit/     # when you have one
+```
+
 **The recipients file must be mode 600**, and yours; its directory
-(`~/.config/jb/secrets`) must be yours and not writable by group or world
+(`~/.config/just-runit/secrets`) must be yours and not writable by group or world
 (700); an `identity` file must not be readable by them. Each refusal is one
 `error:` line naming the `chmod` that fixes it. An editor running under umask 002 — the default for a
 login on Debian and Fedora — creates the recipients file as 664, which is
@@ -800,7 +811,7 @@ copy. Two ways to have none:
 
 ```text
 age age1tpm1qexample...           # the plugin's recipient
-identity ~/.config/jb/tpm.identity # AGE-PLUGIN-TPM-1..., a sealed handle
+identity ~/.config/just-runit/tpm.identity # AGE-PLUGIN-TPM-1..., a sealed handle
 ```
 
 An unknown key is an
@@ -839,8 +850,8 @@ just-runit secret list
 The commands are the bash tool's: `set`, `get`, `run`, `list`, `rm`,
 `migrate` and `rekey`, with GNU-style options (`--backend`, `--show`,
 `--to`) or PowerShell's (`-Backend`, `-Show`, `-To`). The store is
-`%LOCALAPPDATA%\jb\secrets` (`JRX_SECRETS_DIR`), the config
-`%APPDATA%\jb\secrets\recipients` (`JRX_SECRETS_CONFIG`), in the bash
+`%LOCALAPPDATA%\just-runit\secrets` (`JRX_SECRETS_DIR`), the config
+`%APPDATA%\just-runit\secrets\recipients` (`JRX_SECRETS_CONFIG`), in the bash
 format, with `~\` for your profile.
 
 **Backends.** Three, and the extension is the backend:
