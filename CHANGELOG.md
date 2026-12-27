@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-26
+
 ### Changed
 
 - **On Linux and macOS, `~/.config/just-bashit` is now `~/.config/just-runit`.**
