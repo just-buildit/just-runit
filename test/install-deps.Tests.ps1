@@ -415,6 +415,21 @@ Check 're-run: exit 0' ($r.Code -eq 0)
 Check 're-run: nothing is installed twice (list probe, not install exit code)' (
     @($calls | Where-Object { $_ -match '^install ' }).Count -eq 0)
 
+# provided_by: another id that provides the same thing is left as it is.
+# Git.Git's installer refuses to replace Microsoft.Git, so installing it
+# failed on every run.
+$other = Join-Path $root 'provided.toml'
+"[dev.winget]`npackages = [`"Has.Other`"]`n[dev.winget.`"Has.Other`"]`nprovided_by = [`"No.Such`", `"The.Other`"]" | Set-Content -LiteralPath $other
+Remove-Item -LiteralPath $log
+Set-Content -LiteralPath (Join-Path $root 'inst-The.Other') -Value ''
+$r = Invoke-Installer -Arguments '-File', $other -Environment $envStub
+Check 'provided_by: exit 0, names what provides it' ($r.Code -eq 0 -and $r.Out -match 'Has\.Other already provided by The\.Other')
+Check 'provided_by: nothing is installed over it' (@(Get-Content -LiteralPath $log | Where-Object { $_ -match '^install ' }).Count -eq 0)
+Remove-Item -LiteralPath (Join-Path $root 'inst-The.Other')
+$r = Invoke-Installer -Arguments '-File', $other -Environment $envStub
+Check 'provided_by: with neither installed, the package itself is' (
+    $r.Code -eq 0 -and @(Get-Content -LiteralPath $log | Where-Object { $_ -match '^install --id Has\.Other ' }).Count -eq 1)
+
 # An install that "succeeds" but leaves the id unlisted is a failure: the
 # probe decides, not the exit code.
 $liar = Join-Path $root 'liar.cmd'
