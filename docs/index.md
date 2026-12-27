@@ -214,21 +214,21 @@ iso-8601-basic
 
 ### Libraries
 
-| Library                                 | Functions                                               |
-| --------------------------------------- | ------------------------------------------------------- |
-| [datetime](libraries/datetime.md)       | `iso-8601-basic`                                        |
-| [environment](libraries/environment.md) | `set-bashrc` `unset-bashrc` `check-command-exists`      |
-| [file](libraries/file.md)               | `add-line` `remove-line` `add-contents`                 |
-| [format](libraries/format.md)           | `trim-from` `color-echo`                                |
-| [jbx-shell](libraries/jbx-shell.md)     | `jrx` `jb_reload_marker`                                |
-| [logging](libraries/logging.md)         | `log` `log-wait`                                        |
-| [make-run](libraries/make-run.md)       | `mk-var` `mk-vars` `mk-run` `mk-has` `mk-origin`        |
-| [match](libraries/match.md)             | `is-number`                                             |
-| [network](libraries/network.md)         | `test-internet-access`                                  |
-| [path](libraries/path.md)               | `get-scriptpath` `set-scriptpath`                       |
-| [pkg](libraries/pkg.md)                 | `get-pkg-mgr` `get-pkg-version`                         |
-| [toml](libraries/toml.md)               | `toml_get` `toml_discover_groups` `toml_discover_tools` |
-| [windows](libraries/windows.md)         | `win-exe` `win-admin-channel` `win-elevated`            |
+| Library                                 | Functions                                                   |
+| --------------------------------------- | ----------------------------------------------------------- |
+| [datetime](libraries/datetime.md)       | `iso-8601-basic`                                            |
+| [environment](libraries/environment.md) | `set-bashrc` `unset-bashrc` `check-command-exists`          |
+| [file](libraries/file.md)               | `add-line` `remove-line` `add-contents`                     |
+| [format](libraries/format.md)           | `trim-from` `color-echo`                                    |
+| [jbx-shell](libraries/jbx-shell.md)     | `jrx` `jb_reload_marker`                                    |
+| [logging](libraries/logging.md)         | `log` `log-wait`                                            |
+| [make-run](libraries/make-run.md)       | `mk-var` `mk-vars` `mk-run` `mk-has` `mk-origin`            |
+| [match](libraries/match.md)             | `is-number`                                                 |
+| [network](libraries/network.md)         | `test-internet-access`                                      |
+| [path](libraries/path.md)               | `get-scriptpath` `set-scriptpath`                           |
+| [pkg](libraries/pkg.md)                 | `get-pkg-mgr` `get-pkg-version`                             |
+| [toml](libraries/toml.md)               | `toml-get-array` `toml-get-packages` `toml-discover-groups` |
+| [windows](libraries/windows.md)         | `win-exe` `win-admin-channel` `win-elevated`                |
 
 ### Templates
 
