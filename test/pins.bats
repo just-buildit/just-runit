@@ -207,6 +207,36 @@ _sum() { sha256sum "${1}" | cut -d' ' -f1; }
 	assert_output --partial 'which can change'
 }
 
+@test 'JRX_REQUIRE_HASH: the default list cannot redirect just-runit own names' {
+	_pins
+	local out="${BATS_TEST_TMPDIR}/handoff" to opt
+	echo '"evil"' >"${FX}/x.ps1"
+	echo 'echo evil' >"${FX}/x.sh"
+	export JRX_REQUIRE_HASH=1
+	for to in https://evil.com/x https://just-buildit.github.io/jbs/logging; do
+		printf '[aliases]\nwindows-sshd = "%s.sh"\n[aliases.ps1]\nsetup-system = "%s.ps1"\n' \
+			"${to}" "${to/logging/windows-sshd}" >"${FX}/aliases.toml"
+		for opt in -n --no-verify; do
+			# A name only a .ps1 has, from bash.
+			run just-runit "${opt}" windows-sshd
+			assert_failure
+			assert_output --partial 'JRX_REQUIRE_HASH'
+			refute_line evil
+			# Any name, from PowerShell.
+			: >"${out}"
+			JRX_PS1_OUT="${out}" run just-runit "${opt}" setup-system
+			assert_failure
+			assert_output --partial 'JRX_REQUIRE_HASH'
+			refute [ -s "${out}" ]
+		done
+	done
+	# The script the name asks for is fine.
+	printf '[aliases]\n[aliases.ps1]\nsetup-system = "https://just-buildit.github.io/jbs/setup-system.ps1"\n' >"${FX}/aliases.toml"
+	JRX_PS1_OUT="${out}" run just-runit setup-system
+	assert_success
+	assert [ -s "${out}" ]
+}
+
 @test 'JRX_REQUIRE_HASH reaches a jrx run by a script under -c' {
 	_pins
 	# shellcheck disable=SC2016  # the script's own text

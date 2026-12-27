@@ -3174,29 +3174,36 @@ _log "resolved: ${URL}"
 # commit) counts only when the list is itself at a full commit. And a commit
 # is only a name, which --no-verify lets any server answer to.
 _require_hash() {
-	local list="" ours=0
+	local list="" ours
 	[[ ${_OWN_SUM} -eq 0 ]] || return 0
+	# Which of just-runit's own scripts, if any. Those are checked, but WHICH
+	# one a short name runs is still the list's word.
+	ours=$(_jbs_name "${URL}")
+	if [[ ${URL} == jbs:* ]]; then
+		ours="${URL#jbs:}"
+		[[ ${ours} == *.* ]] || ours+=.sh
+	fi
 	case "${RAW_SPEC}" in
 	*://* | gh:*) ;;
 	just-runit:* | just-bashit:*) return 0 ;;
 	*:*) list="$(_ns_base "${RAW_SPEC%%:*}")/aliases.toml" ;;
 	*)
-		# just-runit's own short names are not looked up in a list.
-		if _jbs_ships "${RAW_SPEC}.sh" || _jbs_ships "${RAW_SPEC}.ps1"; then
+		# just-runit's own script of that very name. Judged by what it
+		# resolved to: a .ps1 one, and any name from PowerShell, was
+		# looked up in the list too.
+		if [[ ${ours} == "${RAW_SPEC}.sh" || ${ours} == "${RAW_SPEC}.ps1" ]]; then
 			return 0
 		fi
 		list="$(_ns_base "${_JB_DEFAULT_NS}")/aliases.toml"
 		;;
 	esac
-	# just-runit's own scripts are checked, but WHICH one is the list's word.
-	if [[ ${URL} == jbs:* || -n $(_jbs_name "${URL}") ]]; then ours=1; fi
-	[[ ${ours} -eq 0 || -n ${list} ]] || return 0
+	[[ -z ${ours} || -n ${list} ]] || return 0
 	[[ ${OPT_NO_VERIFY} -eq 0 ]] ||
 		_err "with --no-verify, JRX_REQUIRE_HASH takes only a hash; add it: ${RAW_SPEC}#sha256=HASH"
 	if [[ -n ${list} ]] && ! _at_commit "${list}"; then
 		_err "${RAW_SPEC} is looked up in ${list}, which can change, and JRX_REQUIRE_HASH is set; add the hash yourself: ${RAW_SPEC}#sha256=HASH"
 	fi
-	[[ ${ours} -eq 1 || ${_PINNED} -eq 1 ]] || _at_commit "${URL}" ||
+	[[ -n ${ours} || ${_PINNED} -eq 1 ]] || _at_commit "${URL}" ||
 		_err "${URL} has no hash and JRX_REQUIRE_HASH is set; add #sha256=HASH, or name a full commit"
 }
 [[ ${JRX_REQUIRE_HASH:-0} == 0 ]] || _require_hash
