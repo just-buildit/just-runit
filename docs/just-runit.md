@@ -390,6 +390,8 @@ sha256sum "$(jrx -f https://example.com/tool.sh)"
 - **`JRX_REQUIRE_HASH=1` refuses any script that has neither a hash nor a full
     commit SHA** on GitHub, GitLab or Codeberg. A tag is not enough, because it can be moved. just-runit's own scripts have hashes
     already.
+- **With `--no-verify`, only a hash counts.** Without the certificate check, a
+    commit SHA in an address proves nothing.
 - **A hash in someone's `aliases.toml` is their word.** Whoever can change that
     file can change the script and the hash together. So with
     `JRX_REQUIRE_HASH=1`, a short name like `tools:build` needs the hash in
