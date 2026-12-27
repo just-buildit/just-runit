@@ -209,6 +209,18 @@ _psw() { _ps "$(_wsl_stubs); $1"; }
 	assert_line "set OpenSSH-Server-In-TCP if= ra=100.64.0.0/10;fd7a:115c:a1e0::/48"
 }
 
+# $ErrorActionPreference does not reach these cmdlets, so a change Windows
+# refused was reported as "ok": port 22 stayed open to every address.
+@test 'windows-sshd: every firewall and task change stops the run when refused' {
+	run _ps "\$ast = [System.Management.Automation.Language.Parser]::ParseFile('${PS1_FILE}', [ref]\$null, [ref]\$null)"'
+		$c = @($ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] -and
+			$n.GetCommandName() -match "^(New|Set|Remove|Enable|Disable)-NetFirewallRule$|^(Register|Set|Unregister)-ScheduledTask$" }, $true))
+		"found=$($c.Count -ge 9)"
+		$c | Where-Object { $_.Extent.Text -notmatch "-ErrorAction Stop" } | ForEach-Object { "line $($_.Extent.StartLineNumber): $($_.GetCommandName())" }'
+	assert_success
+	assert_output "found=True"
+}
+
 @test 'windows-sshd: widening a narrowed rule takes -RemoteAddress Any, by name' {
 	run _psw '$global:rules["OpenSSH-Server-In-TCP"] = $true
 		$global:remote["OpenSSH-Server-In-TCP"] = @("100.64.0.0/255.192.0.0")

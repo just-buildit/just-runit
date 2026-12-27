@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **On Windows, `jrx setup-system -SshdAllow` with more than one address now
+    limits port 22 to them.** It reported "ok" and left the rule as it was,
+    open to every address on a new machine. A firewall or scheduled-task
+    change Windows refuses now fails the step.
+
 ## [0.26.1] - 2026-12-27
 
 ### Fixed

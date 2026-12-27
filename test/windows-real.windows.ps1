@@ -212,6 +212,21 @@ try {
         (Test-Path -LiteralPath $authFile) -and ((Get-Content -LiteralPath $authFile -Raw) -match [regex]::Escape($blob)))
     Check 'the rescope task was registered' (
         [bool](Get-ScheduledTask -TaskPath '\just-runit\' -TaskName 'sshd-wsl-rescope' -ErrorAction SilentlyContinue))
+    # Limiting port 22 to addresses, in both PowerShells. One Windows refuses
+    # must fail and leave the rule as it was, never print "ok".
+    function Get-SshdAddress { @((Get-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' | Get-NetFirewallAddressFilter).RemoteAddress) }
+    $load = ". '$(Join-Path $Src 'windows-sshd.ps1')'; Sync-SshdPortRule -RemoteAddress"
+    foreach ($ps in $Pwsh, (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe')) {
+        $ed = Split-Path -Leaf $ps
+        Set-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -RemoteAddress Any -ErrorAction Stop
+        $o = (& $ps -NoProfile -ExecutionPolicy Bypass -Command "$load '100.64.0.0/10,fd7a:115c:a1e0::/48'" 2>&1 | Out-String)
+        Check "${ed}: an address Windows refuses fails, with no ok" ($LASTEXITCODE -ne 0 -and $o -notmatch '\bok\b')
+        $o = (& $ps -NoProfile -ExecutionPolicy Bypass -Command "$load '100.64.0.0/10','fd7a:115c:a1e0::/48'" 2>&1 | Out-String)
+        $now = Get-SshdAddress
+        Check "${ed}: two addresses limit port 22 to both ($($now -join ', '))" (
+            $o -match '\bok\b' -and $now.Count -eq 2 -and $now -notcontains 'Any' -and "$now" -match '100\.64\.0\.0/' -and "$now" -match 'fd7a:115c:a1e0::/48')
+    }
+    Set-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -RemoteAddress Any -ErrorAction Stop
     $ruleNow = [bool](Get-NetFirewallRule -Name 'just-runit-sshd-wsl' -ErrorAction SilentlyContinue)
     Check "the just-runit-sshd-wsl firewall rule exists exactly when a WSL adapter does (adapter=$wslAdapter, rule=$ruleNow)" (
         $ruleNow -eq $wslAdapter)
