@@ -105,15 +105,17 @@ the form for CI, which checks the installer as well:
 === "Linux, macOS, WSL"
 
     ```bash
+    set -e
     export JRX_VERSION=1.2.3
     export JRX_SHA256=...   # of just-runit
-    curl -fsSLO https://just-buildit.github.io/jbs/v1.2.3/get-jrx.sh &&
-      echo "...  get-jrx.sh" | sha256sum -c - &&
-      . ./get-jrx.sh
+    curl -fsSLO https://just-buildit.github.io/jbs/v1.2.3/get-jrx.sh
+    echo "...  get-jrx.sh" | sha256sum -c -
+    . ./get-jrx.sh
     ```
 
-    On a Mac without `sha256sum`, use `shasum -a 256 -c -`. Not
-    `. <(curl ...)` here: that succeeds when the download fails.
+    `set -e` ends the job at the first line that fails. Keep the lines
+    separate: joined with `&&`, or as `. <(curl ...)`, a failure is passed
+    over. On a Mac without `sha256sum`, use `shasum -a 256 -c -`.
 
 The [quickstart](index.md) lists the current release's hashes.
 
@@ -386,8 +388,7 @@ sha256sum "$(jrx -f https://example.com/tool.sh)"
 - **Without a hash, a redirect to another host is refused.** GitHub's own
     release downloads are allowed.
 - **`JRX_REQUIRE_HASH=1` refuses any script that has neither a hash nor a full
-    commit SHA** on GitHub, GitLab, Codeberg or Bitbucket. A tag is not
-    enough, because it can be moved. just-runit's own scripts have hashes
+    commit SHA** on GitHub, GitLab or Codeberg. A tag is not enough, because it can be moved. just-runit's own scripts have hashes
     already.
 - **A hash in someone's `aliases.toml` is their word.** Whoever can change that
     file can change the script and the hash together. To fix a script yourself,

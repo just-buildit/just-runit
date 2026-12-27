@@ -127,12 +127,15 @@ _sum() { sha256sum "${1}" | cut -d' ' -f1; }
 		"https://raw.githubusercontent.com/o/r/${sha}/{a,../main}/t.sh" \
 		"gh:o/r/../../../evil/r/main/t.sh@${sha}" \
 		"https://gitlab.com/g/p/-/raw/main/d/-/raw/${sha}/t.sh" \
+		"https://codeberg.org/o/r/raw/${sha}/t.sh" \
+		"https://bitbucket.org/o/r/raw/${sha}/t.sh" \
 		"https://gitlab.com/g/p/-/raw/main/t.sh?/-/raw/${sha}/t.sh"; do
 		run just-runit "${url}"
 		assert_failure
 	done
 	refute [ -s "${JB_FIXTURES_LOG}" ]
 	for url in "${T}#sha256=${SUM}" "gh:o/r/t.sh@${sha}" "https://gitlab.com/g/p//t.sh@${sha}" \
+		"https://codeberg.org/o/r//t.sh@${sha}" \
 		"https://gitlab.com/g/s/p/-/raw/${sha}/d/t.sh"; do
 		run just-runit "${url}"
 		assert_success
