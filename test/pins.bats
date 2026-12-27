@@ -152,3 +152,13 @@ _sum() { sha256sum "${1}" | cut -d' ' -f1; }
 	JRX_REQUIRE_HASH=1 run just-runit -f just-runit:logging
 	assert_success
 }
+
+# macOS's bash is 3.2, where ${x,,} is a "bad substitution" that ends jrx on
+# its first fetch, and there is no mapfile. The suite's own bash is newer, so
+# nothing else says so.
+@test 'no shipped script uses ${x,,}, ${x^^}, mapfile or readarray' {
+	cd "${PROJECT_ROOT}/src/just_runit"
+	run grep -nE '^[^#]*(\$\{[A-Za-z0-9_]+(\[[^]]*\])?[,^]|(mapfile|readarray) )' just-runit ./*.sh
+	assert_output ''
+	assert_failure 1
+}
