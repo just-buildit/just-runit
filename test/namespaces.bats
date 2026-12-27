@@ -446,6 +446,7 @@ setup = "ps/setup.ps1"'
 }
 
 @test 'ns: the file up to 0.25 kept in jb/ is read there, and moved by the first change' {
+	_ns_stub
 	local old="${XDG_CONFIG_HOME}/jb/namespaces" new="${XDG_CONFIG_HOME}/just-runit/namespaces"
 	mkdir -p "${old%/*}"
 	echo 'tools https://example.com/t' >"${old}"
@@ -461,6 +462,7 @@ setup = "ps/setup.ps1"'
 }
 
 @test 'ns: with a file in both places the new one is used, the old left alone' {
+	_ns_stub
 	local old="${XDG_CONFIG_HOME}/jb/namespaces" new="${XDG_CONFIG_HOME}/just-runit/namespaces"
 	mkdir -p "${old%/*}" "${new%/*}"
 	echo 'tools https://example.com/old' >"${old}"
