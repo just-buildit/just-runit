@@ -68,7 +68,7 @@ ______________________________________________________________________
 | `gh`      | Installs the GitHub CLI from its release on GitHub, pinned to one version and checked against a SHA-256 for that archive written in the script itself (nothing is fetched to compare against), into `~/.local/bin` (no sudo). Skipped when a `gh` is already on PATH and where GitHub has no build. Native Windows is `setup-system.ps1`, which has no `gh` step: `gh` is in its baseline winget list. The `ssh` step signs in with it.                                                                                                                                                                                                                    |
 | `certs`   | **Opt-in, WSL only**. Installs Windows' trusted root certificates into the distro trust store beside its Mozilla bundle, one file per root, and removes any Windows no longer trusts. See below.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `folders` | **Native Windows**. Moves Documents, Desktop, Pictures, Music and Videos back from OneDrive's folder redirection to the local profile, and points Windows there — as the user, no UAC. Online-only files stay on OneDrive. Elsewhere it reports skipped. See [below](#the-folders-step-native-windows).                                                                                                                                                                                                                                                                                                                                                    |
-| `shell`   | Installs the bash configuration to `~/.config/just-bashit/` and adds one source line to `~/.bashrc` and `~/.profile` (and `~/.zprofile` on macOS, whose login shell is zsh).                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `shell`   | Installs the bash configuration to `~/.config/just-runit/` and adds one source line to `~/.bashrc` and `~/.profile` (and `~/.zprofile` on macOS, whose login shell is zsh).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `ssh`     | Tightens permissions across `~/.ssh` — repairing a directory copied from Windows, FAT, a zip or git — then creates an ed25519 key named after this host if there is no key at all. Prints the public key.                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `sshd`    | **macOS**, opt-in: turns on Remote Login, adds `github.com/<user>.keys` to `~/.ssh/authorized_keys` and turns password login off ([below](#on-macos)). **Windows**: a default step on native Windows (`jrx setup-system` in PowerShell), opt-in from a WSL distro (`-s sshd`). Runs Windows' own OpenSSH server as a boot-time service — key-only, keys from `github.com/<user>.keys` and kept in sync with it, `pwsh.exe` as the login shell — so the machine answers ssh even when WSL is down, and keeps the user's WSL distro running from boot. On native Windows it also starts the ssh-agent service at boot and adds the box key to it. See below. |
 | `git`     | Sets global git defaults that are not already set, and an unset `user.name` / `user.email` from the environment or a prompt.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -282,7 +282,7 @@ Your `~/.bashrc` is yours. The `shell` step never rewrites it — it installs
 two files of its own and appends one line that sources each:
 
 ```
-~/.config/just-bashit/
+~/.config/just-runit/
     bashrc.sh      interactive settings — readline, history, aliases, prompt
     profile.sh     environment — PATH, EDITOR, ssh-agent
     bashrc.d/      your additions; sourced last, never overwritten
@@ -290,10 +290,10 @@ two files of its own and appends one line that sources each:
 
 ```bash
 # appended to ~/.bashrc
-if [ -r "$HOME/.config/just-bashit/bashrc.sh" ]; then . "$HOME/.config/just-bashit/bashrc.sh"; fi
+if [ -r "$HOME/.config/just-runit/bashrc.sh" ]; then . "$HOME/.config/just-runit/bashrc.sh"; fi
 
 # appended to ~/.profile (and ~/.bash_profile, when that file exists)
-if [ -r "$HOME/.config/just-bashit/profile.sh" ]; then . "$HOME/.config/just-bashit/profile.sh"; fi
+if [ -r "$HOME/.config/just-runit/profile.sh" ]; then . "$HOME/.config/just-runit/profile.sh"; fi
 ```
 
 zsh reads neither `~/.profile` nor `~/.bash_profile`, and it is the login
@@ -302,6 +302,11 @@ shell on macOS, so there the `profile.sh` line also goes in `~/.zprofile`
 which zsh sources as it is; `bashrc.sh` is bash's own and is not offered to
 zsh. `profile.sh` also puts Homebrew on PATH — `/opt/homebrew` on Apple
 silicon, `/usr/local` on Intel — behind your own `~/bin` and `~/.local/bin`.
+
+Up to 0.25 the directory was `~/.config/just-bashit`. The step moves such a
+machine over: it copies `bashrc.d/` across, changes the two lines where they
+stand, and then removes the old copies. A file there that is not its own
+stays.
 
 Uninstalling is deleting those lines. Re-running with a newer just-runit
 replaces `bashrc.sh` and `profile.sh` in place, keeping the copy it replaced
@@ -333,7 +338,7 @@ read by dash and by desktop session managers.
 
 !!! tip "Put your own settings in `bashrc.d/`"
 
-    `~/.config/just-bashit/bashrc.d/*.sh` is sourced last, so anything there
+    `~/.config/just-runit/bashrc.d/*.sh` is sourced last, so anything there
     wins over the template and survives the next `setup-system` run.
 
 ### What you get
@@ -408,7 +413,7 @@ stop agreeing. When `HostName` is unset the step sets it to the lowercased
 `LocalHostName` (`sudo scutil --set HostName my-mac-mini`), the name
 Tailscale gives the node too; a `HostName` already set is left alone. It
 then points `github.com` at the key in `~/.ssh/config`, between
-`# >>> just-bashit` markers: zsh, a Mac's login shell, never reads
+`# >>> just-runit` markers: zsh, a Mac's login shell, never reads
 `bashrc.sh`, so no shell would put the key in the agent and git over ssh
 would find nothing to offer. Any of ssh's default keys (`id_ed25519` and
 the rest) that exist are listed after it, since naming a key for a host
@@ -746,7 +751,7 @@ ______________________________________________________________________
 | `-y`       | `--yes`                     | `-Yes`        | Never prompt: the ssh key gets an empty passphrase (see the ssh warning above), and on Windows no UAC prompt is raised -- a step that needs admin runs directly in an admin shell or over the admin ssh channel, and is skipped otherwise ([sshd](#the-sshd-step)) |
 | `-s STEPS` | `--steps STEPS`             | `-Steps`      | Comma-separated steps to run                                                                                                                                                                                                                                       |
 | `-x STEPS` | `--skip STEPS`              | `-Skip`       | Comma-separated steps to leave out                                                                                                                                                                                                                                 |
-|            | `--prefix DIR`              | —             | Config directory (default `~/.config/just-bashit`)                                                                                                                                                                                                                 |
+|            | `--prefix DIR`              | —             | Config directory (default `~/.config/just-runit`)                                                                                                                                                                                                                  |
 |            | `--key-name NAME`           | `-KeyName`    | ssh key filename (default: this hostname)                                                                                                                                                                                                                          |
 |            | `--github-user NAME`        | `-GitHubUser` | sshd: authorize `github.com/NAME.keys`                                                                                                                                                                                                                             |
 |            | `--sshd-allow ADDRS`        | `-SshdAllow`  | sshd: addresses the firewall admits to port 22                                                                                                                                                                                                                     |
@@ -851,8 +856,8 @@ just-runit setup-system
 dry run — nothing will be changed
 
 ==> shell — bash configuration
-    would run: mkdir -p /home/you/.config/just-bashit ...
-    creating:   /home/you/.config/just-bashit/bashrc.sh
+    would run: mkdir -p /home/you/.config/just-runit ...
+    creating:   /home/you/.config/just-runit/bashrc.sh
     would append to /home/you/.bashrc: if [ -r "$HOME/... "; fi
 
 ==> git — global defaults
@@ -860,7 +865,7 @@ dry run — nothing will be changed
     ...
 
 summary
-    shell:   ok (/home/you/.config/just-bashit)
+    shell:   ok (/home/you/.config/just-runit)
     git:     ok (9 default(s) set)
 ```
 

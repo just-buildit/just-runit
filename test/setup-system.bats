@@ -67,8 +67,8 @@ setup() {
 	# including a test's recording stub ssh. Its own tests turn it on.
 	export JB_INSTALLED_REPORT=0
 
-	RC_LINE='if [ -r "$HOME/.config/just-bashit/bashrc.sh" ]; then . "$HOME/.config/just-bashit/bashrc.sh"; fi'
-	PF_LINE='if [ -r "$HOME/.config/just-bashit/profile.sh" ]; then . "$HOME/.config/just-bashit/profile.sh"; fi'
+	RC_LINE='if [ -r "$HOME/.config/just-runit/bashrc.sh" ]; then . "$HOME/.config/just-runit/bashrc.sh"; fi'
+	PF_LINE='if [ -r "$HOME/.config/just-runit/profile.sh" ]; then . "$HOME/.config/just-runit/profile.sh"; fi'
 }
 
 # Reap anything this test started that outlives it. `kill` on a recorded pid,
@@ -233,7 +233,7 @@ _write_deps_toml() {
 	assert_output --partial "dry run"
 	assert [ ! -e "${HOME}/.bashrc" ]
 	assert [ ! -e "${HOME}/.profile" ]
-	assert [ ! -e "${HOME}/.config/just-bashit" ]
+	assert [ ! -e "${HOME}/.config/just-runit" ]
 	assert [ ! -e "${HOME}/.ssh" ]
 	assert [ ! -e "${HOME}/.gitconfig" ]
 }
@@ -322,9 +322,9 @@ _write_deps_toml() {
 @test 'shell step installs both templates and the drop-in directory' {
 	run setup-system.sh -s shell
 	assert_success
-	assert [ -f "${HOME}/.config/just-bashit/bashrc.sh" ]
-	assert [ -f "${HOME}/.config/just-bashit/profile.sh" ]
-	assert [ -d "${HOME}/.config/just-bashit/bashrc.d" ]
+	assert [ -f "${HOME}/.config/just-runit/bashrc.sh" ]
+	assert [ -f "${HOME}/.config/just-runit/profile.sh" ]
+	assert [ -d "${HOME}/.config/just-runit/bashrc.d" ]
 }
 
 @test 'shell step adds the source lines' {
@@ -361,11 +361,11 @@ _write_deps_toml() {
 
 @test 'shell step backs up a modified copy before replacing it' {
 	setup-system.sh -s shell >/dev/null
-	echo '# hand edited' >>"${HOME}/.config/just-bashit/bashrc.sh"
+	echo '# hand edited' >>"${HOME}/.config/just-runit/bashrc.sh"
 	run setup-system.sh -s shell
 	assert_success
 	assert_output --partial "kept as"
-	run grep -qxF '# hand edited' "${HOME}/.config/just-bashit/bashrc.sh.bak"
+	run grep -qxF '# hand edited' "${HOME}/.config/just-runit/bashrc.sh.bak"
 	assert_success
 }
 
@@ -383,6 +383,100 @@ _write_deps_toml() {
 	assert [ ! -e "${HOME}/.bash_profile" ]
 }
 
+# A machine set up by a release up to 0.25: its files in ~/.config/just-bashit,
+# the lines that source them between the user's own, and a drop-in.
+_old_config() {
+	OLD="${HOME}/.config/just-bashit"
+	OLD_RC="${RC_LINE//just-runit/just-bashit}"
+	mkdir -p "${OLD}/bashrc.d" "${HOME}/.local/state/just-bashit"
+	echo '# old, edited' >"${OLD}/bashrc.sh"
+	echo '# old' >"${OLD}/profile.sh"
+	echo '# old' >"${OLD}/jbx-shell.sh"
+	echo 'MINE=yes' >"${OLD}/bashrc.d/50-work.sh"
+	: >"${HOME}/.local/state/just-bashit/reload"
+	NOTE='# just-runit — configuration installed by setup-system'
+	printf 'before\n%s\n%s\nafter' "${NOTE/runit/bashit}" "${OLD_RC}" >"${HOME}/.bashrc"
+	printf '%s\n' "${PF_LINE//just-runit/just-bashit}" >"${HOME}/.profile"
+}
+
+@test 'shell step moves ~/.config/just-bashit over, drop-ins and all' {
+	_old_config
+	run setup-system.sh -s shell
+	assert_success
+	local new="${HOME}/.config/just-runit"
+	assert_equal "$(cat "${new}/bashrc.d/50-work.sh")" 'MINE=yes'
+	assert_equal "$(cat "${new}/bashrc.sh.bak")" '# old, edited'
+	assert [ ! -e "${OLD}" ]
+	assert [ ! -e "${HOME}/.local/state/just-bashit" ]
+	# The line changes where it stood, and nothing else does.
+	assert_equal "$(cat "${HOME}/.bashrc")" "$(printf 'before\n%s\n%s\nafter' "${NOTE}" "${RC_LINE}")"
+	assert_equal "$(cat "${HOME}/.profile")" "${PF_LINE}"
+	run bash --norc -ic ". '${HOME}/.bashrc'; echo \"d=\${MINE:-unset}\""
+	assert_output --partial 'd=yes'
+	run setup-system.sh -s shell
+	refute_output --partial just-bashit
+}
+
+@test 'shell step move: a dry run changes nothing' {
+	_old_config
+	local before
+	before="$(cd "${HOME}" && find . -type f -exec cksum {} + | sort)"
+	run setup-system.sh -n -s shell
+	assert_success
+	assert_output --partial "moving ${OLD}"
+	assert_equal "$(cd "${HOME}" && find . -type f -exec cksum {} + | sort)" "${before}"
+	# Half moved: nothing names the old directory, its files are still there.
+	setup-system.sh -s shell >/dev/null
+	mkdir -p "${OLD}"
+	echo '# old' >"${OLD}/bashrc.sh"
+	run setup-system.sh -n -s shell
+	assert_success
+	assert [ -f "${OLD}/bashrc.sh" ]
+}
+
+@test 'shell step move: a file of your own, or one that differs, stays' {
+	_old_config
+	echo mine >"${OLD}/notes.txt"
+	mkdir -p "${HOME}/.config/just-runit/bashrc.d"
+	echo 'MINE=new' >"${HOME}/.config/just-runit/bashrc.d/50-work.sh"
+	run setup-system.sh -s shell
+	assert_success
+	assert_output --partial 'bashrc.d/50-work.sh differs'
+	assert_equal "$(cat "${OLD}/bashrc.d/50-work.sh")" 'MINE=yes'
+	assert_equal "$(cat "${HOME}/.config/just-runit/bashrc.d/50-work.sh")" 'MINE=new'
+	assert_equal "$(cat "${OLD}/notes.txt")" mine
+	assert [ ! -e "${OLD}/bashrc.sh" ]
+}
+
+@test 'shell step move: a startup file still naming the old directory keeps it' {
+	_old_config
+	echo '. ~/.config/just-bashit/bashrc.sh  # my own line' >"${HOME}/.zshrc"
+	run setup-system.sh -s shell
+	assert_success
+	assert_output --partial '.zshrc still names'
+	assert [ -f "${OLD}/bashrc.sh" ]
+	assert [ -f "${OLD}/bashrc.d/50-work.sh" ]
+}
+
+@test 'shell step move: --prefix leaves the old directory alone' {
+	_old_config
+	run setup-system.sh -s shell --prefix "${BATS_TEST_TMPDIR}/elsewhere"
+	assert_success
+	assert [ -f "${OLD}/bashrc.d/50-work.sh" ]
+}
+
+@test 'shell step move: a symlinked ~/.bashrc stays a link' {
+	_old_config
+	mkdir -p "${HOME}/dotfiles"
+	mv "${HOME}/.bashrc" "${HOME}/dotfiles/bashrc"
+	ln -s dotfiles/bashrc "${HOME}/.bashrc"
+	run setup-system.sh -s shell
+	assert_success
+	assert [ -L "${HOME}/.bashrc" ]
+	run grep -cxF "${RC_LINE}" "${HOME}/dotfiles/bashrc"
+	assert_output 1
+}
+
 @test '--prefix installs somewhere else and points the source line there' {
 	local prefix="${BATS_TEST_TMPDIR}/elsewhere"
 	run setup-system.sh -s shell --prefix "${prefix}"
@@ -394,20 +488,20 @@ _write_deps_toml() {
 
 @test 'installed bashrc is syntactically valid bash' {
 	setup-system.sh -s shell >/dev/null
-	run bash -n "${HOME}/.config/just-bashit/bashrc.sh"
+	run bash -n "${HOME}/.config/just-runit/bashrc.sh"
 	assert_success
 }
 
 @test 'installed profile is syntactically valid sh' {
 	setup-system.sh -s shell >/dev/null
-	run sh -n "${HOME}/.config/just-bashit/profile.sh"
+	run sh -n "${HOME}/.config/just-runit/profile.sh"
 	assert_success
 }
 
 @test 'installed profile sets PATH and starts no agent when one exists' {
 	setup-system.sh -s shell >/dev/null
 	mkdir -p "${HOME}/.local/bin"
-	run bash -c ". '${HOME}/.config/just-bashit/profile.sh'; echo \"\${PATH}\""
+	run bash -c ". '${HOME}/.config/just-runit/profile.sh'; echo \"\${PATH}\""
 	assert_success
 	assert_output --partial "${HOME}/.local/bin"
 }
@@ -435,26 +529,26 @@ _write_deps_toml() {
 	# read by its formatter, so an agent holding it hangs the run just as
 	# thoroughly as one holding stdout.
 	run bash -c "env -u SSH_AUTH_SOCK XDG_RUNTIME_DIR='${rt}' JB_SSH_AGENT=1 \
-		bash -c '. \"${HOME}/.config/just-bashit/profile.sh\"; \
+		bash -c '. \"${HOME}/.config/just-runit/profile.sh\"; \
 		         printf %s \"\$SSH_AGENT_PID\" > \"${rt}/agent.pid\"; \
 		         echo done' 3>&- \
 		| timeout 15 cat"
 	assert_success
 	assert_output --partial "done"
-	assert [ -S "${rt}/just-bashit-agent.sock" ]
+	assert [ -S "${rt}/just-runit-agent.sock" ]
 	assert [ -s "${rt}/agent.pid" ]
 }
 
 @test 'installed bashrc is a no-op for non-interactive shells' {
 	setup-system.sh -s shell >/dev/null
-	run bash -c ". '${HOME}/.config/just-bashit/bashrc.sh'; echo \"rc=\${JB_BASHRC:-unset}\""
+	run bash -c ". '${HOME}/.config/just-runit/bashrc.sh'; echo \"rc=\${JB_BASHRC:-unset}\""
 	assert_success
 	assert_output --partial "rc=unset"
 }
 
 @test 'installed bashrc binds the arrow keys in an interactive shell' {
 	setup-system.sh -s shell >/dev/null
-	run bash --norc -ic ". '${HOME}/.config/just-bashit/bashrc.sh'; bind -q history-search-backward"
+	run bash --norc -ic ". '${HOME}/.config/just-runit/bashrc.sh'; bind -q history-search-backward"
 	assert_success
 	# Readline renders ESC as \e on some builds and \M- on others (Debian's
 	# prints "\M-[A"), so match the rendering-independent tail.
@@ -463,22 +557,22 @@ _write_deps_toml() {
 
 @test 'installed bashrc sources profile when no login shell has' {
 	setup-system.sh -s shell >/dev/null
-	run bash --norc -ic ". '${HOME}/.config/just-bashit/bashrc.sh'; echo \"pf=\${JB_PROFILE:-unset}\""
+	run bash --norc -ic ". '${HOME}/.config/just-runit/bashrc.sh'; echo \"pf=\${JB_PROFILE:-unset}\""
 	assert_success
 	assert_output --partial "pf=1"
 }
 
 @test 'bashrc.d drop-ins are sourced' {
 	setup-system.sh -s shell >/dev/null
-	echo 'JB_DROPIN=yes' >"${HOME}/.config/just-bashit/bashrc.d/99-test.sh"
-	run bash --norc -ic ". '${HOME}/.config/just-bashit/bashrc.sh'; echo \"d=\${JB_DROPIN:-unset}\""
+	echo 'JB_DROPIN=yes' >"${HOME}/.config/just-runit/bashrc.d/99-test.sh"
+	run bash --norc -ic ". '${HOME}/.config/just-runit/bashrc.sh'; echo \"d=\${JB_DROPIN:-unset}\""
 	assert_success
 	assert_output --partial "d=yes"
 }
 
 @test 'JB_PROMPT=0 leaves PS1 alone' {
 	setup-system.sh -s shell >/dev/null
-	run bash --norc -ic "JB_PROMPT=0; . '${HOME}/.config/just-bashit/bashrc.sh'; echo \"pc=\${PROMPT_COMMAND:-unset}\""
+	run bash --norc -ic "JB_PROMPT=0; . '${HOME}/.config/just-runit/bashrc.sh'; echo \"pc=\${PROMPT_COMMAND:-unset}\""
 	assert_success
 	refute_output --partial "_jb_prompt"
 }
@@ -1030,16 +1124,16 @@ _registry_tool() {
 	assert_success
 	assert_output --partial "jrx applies this to your shell when setup-system exits:"
 	refute_output --partial "open a new shell"
-	local m="${XDG_STATE_HOME:-${HOME}/.local/state}/just-bashit/reload"
+	local m="${XDG_STATE_HOME:-${HOME}/.local/state}/just-runit/reload"
 	assert [ -f "${m}" ]
 	run cat "${m}"
-	assert_line "profile ${XDG_CONFIG_HOME}/just-bashit/profile.sh"
-	assert_line "bashrc ${XDG_CONFIG_HOME}/just-bashit/bashrc.sh"
+	assert_line "profile ${XDG_CONFIG_HOME}/just-runit/profile.sh"
+	assert_line "bashrc ${XDG_CONFIG_HOME}/just-runit/bashrc.sh"
 	assert_line "path ${HOME}/.local/bin"
 }
 
 @test 'a direct run or a dry run leaves no marker' {
-	local m="${HOME}/.local/state/just-bashit/reload"
+	local m="${HOME}/.local/state/just-runit/reload"
 	run setup-system.sh -s shell
 	assert_output --partial "open a new shell"
 	assert [ ! -e "${m}" ]
@@ -1051,7 +1145,7 @@ _registry_tool() {
 	run setup-system.sh -s shell
 	assert_success
 	cmp -s "${PROJECT_ROOT}/src/just_runit/jbx-shell.sh" \
-		"${XDG_CONFIG_HOME}/just-bashit/jbx-shell.sh"
+		"${XDG_CONFIG_HOME}/just-runit/jbx-shell.sh"
 }
 
 # End to end: the function around the REAL setup-system. The same shell that
@@ -2502,7 +2596,7 @@ _profile_ssl() {
 	export JB_CERTS_ROOT="${BATS_TEST_TMPDIR}/root"
 	mkdir -p "${JB_CERTS_ROOT}/etc/ssl/certs"
 	: >"${JB_CERTS_ROOT}/etc/ssl/certs/ca-certificates.crt"
-	run bash -c ". '${HOME}/.config/just-bashit/profile.sh'; echo \"ssl=\${SSL_CERT_FILE:-unset}\""
+	run bash -c ". '${HOME}/.config/just-runit/profile.sh'; echo \"ssl=\${SSL_CERT_FILE:-unset}\""
 }
 
 @test 'profile points SSL_CERT_FILE at the system bundle on WSL' {
@@ -2838,7 +2932,7 @@ _mac_stubs() {
 	printf '#!/bin/sh\n' >"${root}/opt/homebrew/bin/brew"
 	chmod +x "${root}/opt/homebrew/bin/brew"
 	run env JB_BREW_ROOT="${root}" sh -c \
-		". '${HOME}/.config/just-bashit/profile.sh'; echo \"\${HOMEBREW_PREFIX}|\${PATH}\""
+		". '${HOME}/.config/just-runit/profile.sh'; echo \"\${HOMEBREW_PREFIX}|\${PATH}\""
 	assert_success
 	assert_output --partial "${root}/opt/homebrew|${HOME}/.local/bin:${root}/opt/homebrew/bin:${root}/opt/homebrew/sbin:"
 }
@@ -2853,7 +2947,7 @@ _mac_stubs() {
 	printf '#!/bin/sh\n' >"${hb}/brew"
 	chmod +x "${hb}/brew"
 	run env JB_BREW_ROOT="${root}" PATH="/usr/bin:/bin:${hb}:/usr/sbin:${hb}" sh -c \
-		". '${HOME}/.config/just-bashit/profile.sh'; echo \"\${PATH}\""
+		". '${HOME}/.config/just-runit/profile.sh'; echo \"\${PATH}\""
 	assert_success
 	assert_output --partial "${hb}:/usr/bin:/bin:/usr/sbin"
 	# Moved, not duplicated.
@@ -2869,7 +2963,7 @@ _mac_stubs() {
 	chmod +x "${hb}/brew"
 	# /bin after brew: sh lives there on macOS and Alpine, not in /usr/bin.
 	run env JB_BREW_ROOT="${root}" PATH="/usr/bin:${hb}:/bin" sh -c \
-		". '${HOME}/.config/just-bashit/profile.sh'; echo \"\${PATH}\""
+		". '${HOME}/.config/just-runit/profile.sh'; echo \"\${PATH}\""
 	assert_success
 	assert_output --partial "${hb}:/usr/bin:/bin"
 }
@@ -2884,8 +2978,8 @@ _mac_stubs() {
 	printf '#!/bin/sh\n' >"${hb}/brew"
 	chmod +x "${hb}/brew"
 	run env JB_BREW_ROOT="${root}" PATH="/usr/bin:/bin" sh -c \
-		". '${HOME}/.config/just-bashit/profile.sh'; unset JB_PROFILE; \
-		. '${HOME}/.config/just-bashit/profile.sh'; echo \"\${PATH}\""
+		". '${HOME}/.config/just-runit/profile.sh'; unset JB_PROFILE; \
+		. '${HOME}/.config/just-runit/profile.sh'; echo \"\${PATH}\""
 	assert_success
 	assert_output --partial "${HOME}/.local/bin:${hb}:"
 }
@@ -2898,7 +2992,7 @@ _mac_stubs() {
 	printf '#!/bin/sh\n' >"${root}/opt/homebrew/bin/brew"
 	chmod +x "${root}/opt/homebrew/bin/brew"
 	run env JB_BREW_ROOT="${root}" zsh -fc \
-		". '${HOME}/.config/just-bashit/profile.sh'; echo \"rc=\$? \${PATH}\""
+		". '${HOME}/.config/just-runit/profile.sh'; echo \"rc=\$? \${PATH}\""
 	assert_success
 	assert_output --partial "rc=0 ${root}/opt/homebrew/bin:"
 }
@@ -3155,6 +3249,23 @@ _mac_stubs() {
 	assert_output --partial "is a symlink"
 	[[ -L "${HOME}/.ssh/config" ]]
 	assert_equal "$(cat "${HOME}/dotfiles/ssh_config")" "Host box"
+}
+
+@test 'macos ssh: the block a release up to 0.25 wrote is replaced, not doubled' {
+	_mac_stubs
+	mkdir -p "${HOME}/.ssh"
+	touch "${HOME}/.ssh/id_ed25519" "${HOME}/.ssh/id_ed25519.pub"
+	printf 'Host box\n%s\nHost github.com\n    IdentityFile old\n%s\n' \
+		'# >>> just-bashit: github.com key (setup-system) >>>' \
+		'# <<< just-bashit: github.com key (setup-system) <<<' >"${HOME}/.ssh/config"
+	run setup-system.sh -s ssh
+	assert_success
+	run cat "${HOME}/.ssh/config"
+	assert_line 'Host box'
+	assert_line '# >>> just-runit: github.com key (setup-system) >>>'
+	refute_output --partial just-bashit
+	refute_output --partial 'IdentityFile old'
+	assert_equal "$(grep -c '^Host github.com$' "${HOME}/.ssh/config")" 1
 }
 
 # An orphan begin marker would have the rewrite drop every line after it.

@@ -107,9 +107,9 @@ sources just-runit's own `bashrc.sh` or `profile.sh` (which put it there), is
 left exactly as it is. Otherwise a marked block is appended:
 
 ```bash
-# >>> just-bashit update-path >>>
+# >>> just-runit update-path >>>
 case ":${PATH}:" in *":${HOME}/.local/bin:"*) ;; *) export PATH="${HOME}/.local/bin:${PATH}" ;; esac
-# <<< just-bashit update-path <<<
+# <<< just-runit update-path <<<
 ```
 
 The Windows directory is appended only when no entry of the user `Path`

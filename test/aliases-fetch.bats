@@ -221,7 +221,7 @@ _stale_cache() {
 		assert_success
 	done
 	assert_output --partial 'update-path: ~/.bashrc: already has the just-runit block -- unchanged'
-	run grep -cxF '# >>> just-bashit update-path >>>' "${home}/.bashrc"
+	run grep -cxF '# >>> just-runit update-path >>>' "${home}/.bashrc"
 	assert_output 1
 	refute [ -e "${home}/.zshrc" ]
 }
