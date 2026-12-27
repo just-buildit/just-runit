@@ -17,6 +17,13 @@ _common_setup() {
 	PROJECT_ROOT="$(cd "$(dirname "$BATS_TEST_FILENAME")/.." >/dev/null 2>&1 && pwd)"
 	# make executables in src/just_runit/ visible to PATH
 	PATH="$PROJECT_ROOT/src/just_runit:$PATH"
+	# Each test's own, never the developer's: where these are set, a test that
+	# only moved HOME wrote to the real ~/.config, and passed on what it found
+	# there. A test of the unset case unsets them itself.
+	# shellcheck disable=SC2154
+	export XDG_CONFIG_HOME="${BATS_TEST_TMPDIR}/xdg/config" \
+		XDG_DATA_HOME="${BATS_TEST_TMPDIR}/xdg/data" \
+		XDG_STATE_HOME="${BATS_TEST_TMPDIR}/xdg/state"
 	export HELP_REGEX='Usage:'               # Check each script/function at least has usage.
 	export BASH_XTRACEFD=${BASH_XTRACEFD:-2} # Use kcov's pipe fd when running under kcov; else stderr.
 }

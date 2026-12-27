@@ -69,3 +69,11 @@ _common_setup
 	run bash -c "awk '/^export MY_KEY=MY_VALUE$/' ~/.bashrc | grep . |&"
 	assert_failure
 }
+
+@test 'each test has its own config, data and state directories' {
+	local d
+	# shellcheck disable=SC2154
+	for d in "${XDG_CONFIG_HOME}" "${XDG_DATA_HOME}" "${XDG_STATE_HOME}"; do
+		[[ ${d} == "${BATS_TEST_TMPDIR}"/* ]] || fail "${d} is not this test's own"
+	done
+}
