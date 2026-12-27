@@ -3138,6 +3138,9 @@ _SUMS=()
 _pin=$(_pin_of "${RAW_SPEC}")
 [[ -z ${_pin} ]] || _SUMS+=("${_pin}")
 RAW_SPEC="${RAW_SPEC%%#*}"
+# Whether the caller gave one, before the alias's is added.
+_OWN_SUM=0
+[[ " ${_SUMS[*]+"${_SUMS[*]}"}" != *sha256:* ]] || _OWN_SUM=1
 
 URL=""
 _PS1=0
@@ -3156,10 +3159,25 @@ _log "resolved: ${URL}"
 # md5 does not count, since two files can be made to share one.
 [[ " ${_SUMS[*]+"${_SUMS[*]}"}" != *sha256:* ]] || _PINNED=1
 
-if [[ ${JRX_REQUIRE_HASH:-0} != 0 && ${_PINNED} -eq 0 && ${URL} != jbs:* &&
-	-z $(_jbs_name "${URL}") ]] && ! _at_commit "${URL}"; then
-	_err "${URL} has no hash and JRX_REQUIRE_HASH is set; add #sha256=HASH, or name a full commit"
-fi
+# _require_hash -- JRX_REQUIRE_HASH: refuse SPEC unless the caller fixed what
+# it runs. A short name is looked up in its namespace's aliases.toml, whose
+# owner can change the script and the hash there together, so that hash (or
+# commit) counts only when the list is itself at a full commit.
+_require_hash() {
+	local list=""
+	[[ ${_OWN_SUM} -eq 0 && ${URL} != jbs:* && -z $(_jbs_name "${URL}") ]] || return 0
+	case "${RAW_SPEC}" in
+	*://* | gh:*) ;;
+	*:*) list="$(_ns_base "${RAW_SPEC%%:*}")/aliases.toml" ;;
+	*) list="$(_ns_base "${_JB_DEFAULT_NS}")/aliases.toml" ;;
+	esac
+	if [[ -n ${list} ]] && ! _at_commit "${list}"; then
+		_err "${RAW_SPEC} is looked up in ${list}, which can change, and JRX_REQUIRE_HASH is set; add the hash yourself: ${RAW_SPEC}#sha256=HASH"
+	fi
+	[[ ${_PINNED} -eq 1 ]] || _at_commit "${URL}" ||
+		_err "${URL} has no hash and JRX_REQUIRE_HASH is set; add #sha256=HASH, or name a full commit"
+}
+[[ ${JRX_REQUIRE_HASH:-0} == 0 ]] || _require_hash
 
 SCRIPT=$(_acquire "${URL}")
 _log "script: ${SCRIPT}"

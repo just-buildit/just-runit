@@ -16,7 +16,7 @@
     `bootstrap.toml`. Only the file with that hash runs.
 
 - **`JRX_REQUIRE_HASH=1` refuses a script that has neither a hash nor a full
-    commit SHA.**
+    commit SHA.** A hash from someone else's `aliases.toml` does not count.
 
 ### Changed
 
@@ -27,6 +27,9 @@
     not whatever astral.sh serves that day. `uv self update` still works.
 
 - **`just-runit install` says why a tool failed.**
+
+- **`just-runit install`, `jrx -l` and `logging.sh` work on macOS's own bash**,
+    which is version 3.2.
 
 ### Fixed
 
