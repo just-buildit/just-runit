@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-27
+
 ### Added
 
 - **The quickstart says what jrx checks before it runs a script**, and shows

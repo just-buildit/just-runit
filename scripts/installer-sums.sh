@@ -87,7 +87,12 @@ irm ${site}/get-jrx.ps1 -OutFile get-jrx.ps1
 notepad get-jrx.ps1                     # read it
 (Get-FileHash get-jrx.ps1).Hash -eq \`
   '${ps1}'
-Get-Content -Raw get-jrx.ps1 | iex      # only if that said True
+# Only if that said True. It installs the jrx with this hash, or nothing:
+\$env:JRX_VERSION = '${ver}'
+\$env:JRX_SHA256 = \`
+  '${run_ps1}'
+Get-Content -Raw get-jrx.ps1 | iex
+Remove-Item Env:JRX_VERSION, Env:JRX_SHA256
 \`\`\`
 
 **Linux, macOS, WSL**
@@ -97,7 +102,10 @@ curl -sSfO ${site}/get-jrx.sh
 less get-jrx.sh                         # read it
 echo '${sh}  get-jrx.sh' |
   sha256sum -c                          # macOS: shasum -a 256 -c
-. ./get-jrx.sh                          # only if that said OK
+# Only if that said OK. It installs the jrx with this hash, or nothing:
+JRX_VERSION=${ver} \\
+JRX_SHA256=${run_sh} \\
+  . ./get-jrx.sh
 \`\`\`
 
 **SHA-256, v${ver}**
@@ -114,8 +122,8 @@ Source on GitHub: [get-jrx.ps1](${src}/get-jrx.ps1),
 [just-runit.ps1](${src}/just-runit.ps1),
 [just-runit](${src}/just-runit).
 
-The installer downloads the last two, jrx itself, and does not check them. To
-check yours, hash the installed file: \`~/.local/bin/just-runit\`, or
+The last two are jrx itself, which the installer downloads. To check yours
+later, hash the installed file: \`~/.local/bin/just-runit\`, or
 \`%LOCALAPPDATA%\just-runit\just-runit.ps1\` on Windows.
 EOF
 )"
