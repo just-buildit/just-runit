@@ -278,8 +278,10 @@ Check '... and no half-written file is left beside it' (-not (Test-Path ($runner
 $pin = Join-Path $root 'pin'
 New-Item -ItemType Directory -Force (Join-Path $pin 'v9.8.7') | Out-Null
 $served = Join-Path $pin 'v9.8.7\just-runit.ps1'
-Copy-Item -LiteralPath (Join-Path $Src 'just-runit.ps1') -Destination $served
-Add-Content -LiteralPath $served -Value '# the pinned one'
+$text = [IO.File]::ReadAllText((Join-Path $Src 'just-runit.ps1')) -replace "(?m)^(\`$script:RunitVersion = )'[^']*'", "`$1'9.8.7'"
+[IO.File]::WriteAllText($served, $text)
+New-Item -ItemType Directory -Force (Join-Path $pin 'v9.8.6') | Out-Null
+Copy-Item -LiteralPath $served -Destination (Join-Path $pin 'v9.8.6\just-runit.ps1')
 $want = (Get-Sha $served) -replace '-', ''
 $env:JB_JBS_BASE = $pin
 $env:JRX_VERSION = '9.8.7'
@@ -296,6 +298,11 @@ foreach ($case in @(
 $env:JRX_SHA256 = $want.ToLowerInvariant()
 Get-Content -Raw -LiteralPath $GetJb | Invoke-Expression *>&1 | Out-Null
 Check 'the release and hash asked for are installed' ((Get-Sha $runnerFile) -eq (Get-Sha $served))
+$env:JRX_VERSION = '9.8.6'
+Remove-Item Env:JRX_SHA256
+$failure = ''
+try { Get-Content -Raw -LiteralPath $GetJb | Invoke-Expression *>&1 | Out-Null } catch { $failure = $_.Exception.Message }
+Check 'a release that serves another version is refused' ($failure -match 'it is v9.8.7, not v9.8.6')
 $env:JRX_VERSION = '../evil'
 $failure = ''
 try { Get-Content -Raw -LiteralPath $GetJb | Invoke-Expression *>&1 | Out-Null } catch { $failure = $_.Exception.Message }

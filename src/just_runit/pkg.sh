@@ -260,7 +260,9 @@ _curl_tls_init() {
 # (no winget id: native Windows installs uv from setup-system.ps1)
 # One release's installer, and the SHA-256 it must have (the digest GitHub shows
 # beside the release's uv-installer.sh). It checks the uv it downloads against
-# hashes of its own, so this covers uv too. `uv self update` moves on from it.
+# hashes of its own, so this covers uv too -- but only with a `sha256sum`:
+# without one it says it is skipping the check, and goes on. So it is given
+# one. `uv self update` moves on from it.
 _UV_VERSION="0.14.0"
 _UV_INSTALL_SHA256="1cf969be5fcc047c827961e3d01261692caa370a456a3c422cdb1e8baed247f3"
 _UV_INSTALL_SH="https://releases.astral.sh/github/uv/releases/download/${_UV_VERSION}/uv-installer.sh"
@@ -346,7 +348,17 @@ install-uv() {
 		echo "install-uv: ${_UV_INSTALL_SH} is not the file just-runit expects (sha256 ${sum%% *}); nothing was run" >&2
 		return 1
 	fi
-	if ! sh "${tmp}" >&2; then
+	local shim=""
+	if ! command -v sha256sum >/dev/null 2>&1; then
+		shim="$(mktemp -d "${TMPDIR:-/tmp}/uv-sum.XXXXXX")" || return 1
+		# shellcheck disable=SC2016  # the shim's own arguments
+		printf '#!/bin/sh\nexec shasum -a 256 "$@"\n' >"${shim}/sha256sum"
+		chmod +x "${shim}/sha256sum"
+	fi
+	local rc=0
+	PATH="${shim:+${shim}:}${PATH}" sh "${tmp}" >&2 || rc=1
+	[ -z "${shim}" ] || rm -rf "${shim}"
+	if [ "${rc}" -ne 0 ]; then
 		rm -f "${tmp}"
 		echo "install-uv: ${_UV_INSTALL_SH} failed" >&2
 		return 1

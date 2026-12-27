@@ -90,14 +90,16 @@ JRX_REINSTALL=1 . <(curl -sSL https://just-buildit.github.io/get-jrx.sh)
 
 Name the release, the SHA-256 its `just-runit` must have, or both. If the
 download is anything else, nothing is installed and the command fails. This is
-the form for CI:
+the form for CI, which checks the installer as well:
 
 === "Windows (native)"
 
     ```powershell
     $env:JRX_VERSION = '1.2.3'
     $env:JRX_SHA256 = '...'   # of just-runit.ps1
-    irm https://just-buildit.github.io/jbs/v1.2.3/get-jrx.ps1 | iex
+    irm https://just-buildit.github.io/jbs/v1.2.3/get-jrx.ps1 -OutFile get-jrx.ps1
+    if ((Get-FileHash get-jrx.ps1).Hash -ne '...') { throw 'not the get-jrx.ps1 expected' }
+    Get-Content -Raw get-jrx.ps1 | iex
     ```
 
 === "Linux, macOS, WSL"
@@ -105,8 +107,13 @@ the form for CI:
     ```bash
     export JRX_VERSION=1.2.3
     export JRX_SHA256=...   # of just-runit
-    . <(curl -sSL https://just-buildit.github.io/jbs/v1.2.3/get-jrx.sh)
+    curl -fsSLO https://just-buildit.github.io/jbs/v1.2.3/get-jrx.sh &&
+      echo "...  get-jrx.sh" | sha256sum -c - &&
+      . ./get-jrx.sh
     ```
+
+    On a Mac without `sha256sum`, use `shasum -a 256 -c -`. Not
+    `. <(curl ...)` here: that succeeds when the download fails.
 
 The [quickstart](index.md) lists the current release's hashes.
 
@@ -382,9 +389,12 @@ sha256sum "$(jrx -f https://example.com/tool.sh)"
     commit SHA** on GitHub, GitLab, Codeberg or Bitbucket. A tag is not
     enough, because it can be moved. just-runit's own scripts have hashes
     already.
+- **A hash in someone's `aliases.toml` is their word.** Whoever can change that
+    file can change the script and the hash together. To fix a script yourself,
+    write the hash in your command or your `bootstrap.toml`.
 - **The hash is of that one file.** A script that fetches or sources others
     has to check those itself. On native Windows, a script that runs another
-    one from beside it is refused.
+    one from beside it finds none there.
 - **jrx 0.26 and older ignore the hash:** they run the script unchecked.
 
 ### Your own namespaces

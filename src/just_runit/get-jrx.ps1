@@ -262,9 +262,10 @@ function Invoke-JbDownload {
     .DESCRIPTION
         An http(s) URL is downloaded; a file:// URL or a directory path is
         copied, which is how a test serves the mirror with no network.
-        With Sha256, a file that has another hash is not moved into place.
+        With Sha256 or Version, a just-runit.ps1 that has another one is
+        not moved into place.
     #>
-    param([Parameter(Mandatory)][string]$Url, [Parameter(Mandatory)][string]$Path, [string]$Sha256)
+    param([Parameter(Mandatory)][string]$Url, [Parameter(Mandatory)][string]$Path, [string]$Sha256, [string]$Version)
     $dir = Split-Path -Parent $Path
     if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
     $tmp = "$Path.new"
@@ -288,6 +289,10 @@ function Invoke-JbDownload {
             $sha = [Security.Cryptography.SHA256]::Create()
             $got = [BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($tmp))) -replace '-', ''
             if ($got -ne $Sha256) { throw "it is not the file JRX_SHA256 names: got $($got.ToLowerInvariant())" }
+        }
+        if ($Version) {
+            $has = [regex]::Match([IO.File]::ReadAllText($tmp), "(?m)^\`$script:RunitVersion = '([^']*)'").Groups[1].Value
+            if ($has -ne $Version) { throw "it is v$has, not v$Version" }
         }
         Move-Item -LiteralPath $tmp -Destination $Path -Force
     } finally {
@@ -313,12 +318,14 @@ function Install-JbRunner {
     if ($version -and $version -notmatch '^\d+\.\d+\.\d+$') {
         throw "get-jrx.ps1: JRX_VERSION=$version is not a version like 1.2.3; just-runit.ps1 was not installed"
     }
-    if ($env:JRX_SHA256 -and $env:JRX_SHA256 -notmatch '^[0-9a-fA-F]{64}$') {
+    # Set but empty is a hash that got lost, not nobody asking for one.
+    # (Before PowerShell 7.5 an empty variable is an unset one.)
+    if ($null -ne $env:JRX_SHA256 -and $env:JRX_SHA256 -notmatch '^[0-9a-fA-F]{64}$') {
         throw 'get-jrx.ps1: JRX_SHA256 is not a SHA-256 (64 hex digits); just-runit.ps1 was not installed'
     }
     $url = $base.TrimEnd('/', '\') + $(if ($version) { "/v$version" }) + '/just-runit.ps1'
     try {
-        Invoke-JbDownload -Url $url -Path $Path -Sha256 $env:JRX_SHA256
+        Invoke-JbDownload -Url $url -Path $Path -Sha256 $env:JRX_SHA256 -Version $version
     } catch {
         throw "get-jrx.ps1: could not download $url ($($_.Exception.Message))"
     }

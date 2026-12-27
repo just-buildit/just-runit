@@ -294,6 +294,27 @@ _uv_setup() {
 	assert_output "curl -LsSf https://releases.astral.sh/github/uv/releases/download/${_UV_VERSION}/uv-installer.sh | sh"
 }
 
+# uv's installer skips its own check when there is no sha256sum (a Mac).
+@test 'install-uv gives the installer a sha256sum where there is only shasum' {
+	local shasum
+	shasum="$(command -v shasum)" || skip 'no shasum'
+	_uv_setup sha256sum shasum
+	mkdir "${BATS_TEST_TMPDIR}/mac"
+	ln -s "${shasum}" "${BATS_TEST_TMPDIR}/mac/shasum"
+	PATH="${BATS_TEST_TMPDIR}/mac:${PATH}"
+	export JB_UNAME_S="Darwin"
+	local f="${BATS_TEST_TMPDIR}/fixtures/uv-installer.sh"
+	# shellcheck disable=SC2016  # expanded when the installer runs
+	echo 'printf x | sha256sum -b >"${HOME}/sum"' >>"${f}"
+	_UV_INSTALL_SHA256="$(shasum -a 256 <"${f}" | cut -d' ' -f1)"
+	run install-uv
+	assert_success
+	run cut -d' ' -f1 "${HOME}/sum"
+	assert_output 2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881
+	run command -v sha256sum
+	assert_failure
+}
+
 @test 'install-uv runs nothing when the installer is not the one it expects' {
 	_uv_setup
 	export JB_UNAME_S="Linux"
