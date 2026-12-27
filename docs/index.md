@@ -47,6 +47,19 @@ hide:
         . <(curl -sSL https://just-buildit.github.io/get-jrx.sh)   # jrx, in this shell
         ```
 
+    **Checked before it runs.** jrx carries the SHA-256 of every script it was
+    released with. If one differs, nothing runs. Downloads are HTTPS only, and
+    a redirect from our site is refused.
+    [What is checked, and what is not](just-runit.md#own-scripts)
+
+    ??? note "Read the installer and check its SHA-256 first"
+
+        --8<-- "includes/installer-sums.md"
+
+        This page and the installer come from the same site. For a second
+        source, compare with
+        [the same hashes on GitHub](https://github.com/just-buildit/just-runit/blob/main/includes/installer-sums.md).
+
 <div class="jb-cards">
   <div class="jb-card">
     <h3>Set up a machine</h3>

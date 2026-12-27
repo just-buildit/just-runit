@@ -34,6 +34,11 @@ irm https://just-buildit.github.io/get-jrx.ps1 | iex
 
 That gives you `jrx`. Everything below is one `jrx` command away.
 
+**Checked before it runs.** jrx carries the SHA-256 of every script it was
+released with. If one differs, nothing runs. To read the installer first and
+check its SHA-256:
+[the steps and the hashes](https://github.com/just-buildit/just-runit/blob/main/includes/installer-sums.md).
+
 > **`jbx` is deprecated: use `jrx`.** `jbx` is just-runit's old name. It
 > still works, and so does the `just-bashit:` namespace, but both will be
 > removed in a future release. Write `jrx` and `just-runit:` in new scripts,

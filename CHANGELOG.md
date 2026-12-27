@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- **The quickstart says what jrx checks before it runs a script**, and shows
+    how to read the installer and check its SHA-256 before running it.
+
 ## [0.26.2] - 2026-12-27
 
 ### Fixed

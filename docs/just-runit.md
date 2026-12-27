@@ -331,8 +331,9 @@ before they run, on every run:
 - **A redirect from `just-buildit.github.io` is refused.** Other sites may
     redirect, over HTTPS only.
 
-This does not check the installer itself, or a script from anywhere else: for
-those, compare the hash yourself or pass `-k`.
+This does not check the installer, the copy of jrx it downloads, or a script
+from anywhere else. For the first two, the [quickstart](index.md) has the
+hashes and the steps. For another site's script, pass `-k`.
 
 ### Your own namespaces
 
