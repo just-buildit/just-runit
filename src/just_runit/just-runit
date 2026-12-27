@@ -967,7 +967,9 @@ if [[ ${_ME} == "just-runit" ]]; then
 		fi
 		printf '  reading %s\n' "${_toml}"
 		# Extract all source = "..." values from [tools.*] sections.
-		mapfile -t _sources < <(_tool_sources "${_toml}")
+		# Not mapfile: macOS's bash is 3.2.
+		_sources=()
+		while IFS= read -r _src; do _sources+=("${_src}"); done < <(_tool_sources "${_toml}")
 		if [[ ${#_sources[@]} -eq 0 ]]; then
 			echo "${_ME}: no [tools.*] entries with source in ${_toml}"
 			exit 0
@@ -1899,6 +1901,9 @@ _curl_redir_init() {
 	fi
 }
 
+# _lower TEXT -- in lower case. Not ${1,,}: macOS's bash is 3.2.
+_lower() { printf '%s' "${1}" | tr '[:upper:]' '[:lower:]'; }
+
 # _landed_ok URL LANDED -- may a fetch of URL end at LANDED? Not at another
 # host, unless SPEC has a hash (_PINNED): then what arrives is checked, and
 # where from does not matter. GitHub serves its own release files from
@@ -1906,7 +1911,7 @@ _curl_redir_init() {
 _landed_ok() {
 	local from="${1#https://}" to="${2#https://}"
 	from="${from%%/*}" to="${to%%/*}"
-	from="${from,,}" to="${to,,}"
+	from=$(_lower "${from}") to=$(_lower "${to}")
 	[[ ${_PINNED} -eq 1 || ${from} == "${to}" ]] && return
 	[[ ${from} == github.com && ${to} == *.githubusercontent.com ]] && return
 	echo "${_ME}: ${1} redirects to ${to}; nothing was kept. Use the final URL, or add its hash: URL#sha256=HASH" >&2
@@ -2107,7 +2112,7 @@ _pin_of() {
 	[[ ${1} == *'#'* ]] || return 0
 	[[ ${1#*#} =~ ^sha256=([0-9a-fA-F]{64})$ ]] ||
 		_err "'#${1#*#}' is not '#sha256=' and 64 hex digits"
-	printf 'sha256:%s\n' "${BASH_REMATCH[1],,}"
+	printf 'sha256:%s\n' "$(_lower "${BASH_REMATCH[1]}")"
 }
 
 # _at_commit URL -- does URL name a file at a full commit, on a host where the
