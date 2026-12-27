@@ -277,7 +277,7 @@ setup = "ps/setup.ps1"'
 	assert_output 'gl -> https://gitlab.com/acme/tools/-/raw/v2/ci/'
 	run just-runit ns add cb https://codeberg.org/o/r//lib
 	assert_output 'cb -> https://codeberg.org/o/r/raw/HEAD/lib/'
-	run cat "${XDG_CONFIG_HOME}/jb/namespaces"
+	run cat "${XDG_CONFIG_HOME}/just-runit/namespaces"
 	assert_line 'root https://raw.githubusercontent.com/o/r/main'
 	assert_line 'gl https://gitlab.com/acme/tools/-/raw/v2/ci'
 }
@@ -301,14 +301,14 @@ setup = "ps/setup.ps1"'
 		run just-runit ns add other "${base}"
 		assert_failure
 	done
-	run grep -c other "${XDG_CONFIG_HOME}/jb/namespaces"
+	run grep -c other "${XDG_CONFIG_HOME}/just-runit/namespaces"
 	assert_output 0
 }
 
 @test 'a hand-written row cannot redirect a built-in namespace' {
 	_ns_stub
-	mkdir -p "${XDG_CONFIG_HOME}/jb"
-	echo 'just-makeit https://evil.example.com' >"${XDG_CONFIG_HOME}/jb/namespaces"
+	mkdir -p "${XDG_CONFIG_HOME}/just-runit"
+	echo 'just-makeit https://evil.example.com' >"${XDG_CONFIG_HOME}/just-runit/namespaces"
 	local base=https://just-buildit.github.io/just-makeit
 	_ns_put "${base}/aliases.toml" '[aliases]'
 	_ns_put "${base}/t.sh" 'echo real'
@@ -360,7 +360,7 @@ setup = "ps/setup.ps1"'
 	XDG_CACHE_HOME="${BATS_TEST_TMPDIR}/cache" run "${BATS_TEST_TMPDIR}/jbx" ns list
 	assert_failure
 	assert_output --partial "cannot resolve 'ns'"
-	[ ! -e "${XDG_CONFIG_HOME}/jb/namespaces" ]
+	[ ! -e "${XDG_CONFIG_HOME}/just-runit/namespaces" ]
 }
 
 # ---------------------------------------------------------------------------
@@ -370,9 +370,9 @@ setup = "ps/setup.ps1"'
 
 @test 'a hand-written row with leading space, a tab or CRLF resolves' {
 	_ns_stub
-	mkdir -p "${XDG_CONFIG_HOME}/jb"
+	mkdir -p "${XDG_CONFIG_HOME}/just-runit"
 	printf '  lead https://example.com/lead\ntab\thttps://example.com/tab/\ncr https://example.com/cr\r\n' \
-		>"${XDG_CONFIG_HOME}/jb/namespaces"
+		>"${XDG_CONFIG_HOME}/just-runit/namespaces"
 	local ns
 	for ns in lead tab cr; do
 		_ns_put "https://example.com/${ns}/aliases.toml" '[aliases]'
@@ -388,9 +388,9 @@ setup = "ps/setup.ps1"'
 
 @test 'a hand-written row with no https base is skipped with a warning naming the line' {
 	_ns_stub
-	mkdir -p "${XDG_CONFIG_HOME}/jb"
+	mkdir -p "${XDG_CONFIG_HOME}/just-runit"
 	printf '# mine\nbroken\nplain http://example.com\ngood https://example.com/good\n' \
-		>"${XDG_CONFIG_HOME}/jb/namespaces"
+		>"${XDG_CONFIG_HOME}/just-runit/namespaces"
 	run just-runit ns list
 	assert_success
 	assert_output --partial "namespaces:2: skipped 'broken'"
@@ -400,31 +400,31 @@ setup = "ps/setup.ps1"'
 	# The broken row is removable with the tool.
 	run just-runit ns rm broken
 	assert_success
-	run grep -c broken "${XDG_CONFIG_HOME}/jb/namespaces"
+	run grep -c broken "${XDG_CONFIG_HOME}/just-runit/namespaces"
 	assert_output 0
 }
 
 @test 'ns rm removes an indented or tab-separated row' {
 	_ns_stub
-	mkdir -p "${XDG_CONFIG_HOME}/jb"
+	mkdir -p "${XDG_CONFIG_HOME}/just-runit"
 	printf '  lead https://example.com/lead\ntab\thttps://example.com/tab\n' \
-		>"${XDG_CONFIG_HOME}/jb/namespaces"
+		>"${XDG_CONFIG_HOME}/just-runit/namespaces"
 	run just-runit ns rm lead
 	assert_success
 	run just-runit ns rm tab
 	assert_success
-	run grep -c example "${XDG_CONFIG_HOME}/jb/namespaces"
+	run grep -c example "${XDG_CONFIG_HOME}/just-runit/namespaces"
 	assert_output 0
 }
 
 @test 'ns rm compares the name literally: rm a.b leaves axb' {
 	_ns_stub
-	mkdir -p "${XDG_CONFIG_HOME}/jb"
+	mkdir -p "${XDG_CONFIG_HOME}/just-runit"
 	printf 'a.b https://example.com/dot\naxb https://example.com/x\n' \
-		>"${XDG_CONFIG_HOME}/jb/namespaces"
+		>"${XDG_CONFIG_HOME}/just-runit/namespaces"
 	run just-runit ns rm a.b
 	assert_success
-	run cat "${XDG_CONFIG_HOME}/jb/namespaces"
+	run cat "${XDG_CONFIG_HOME}/just-runit/namespaces"
 	assert_output 'axb https://example.com/x'
 }
 
@@ -436,11 +436,39 @@ setup = "ps/setup.ps1"'
 		assert_failure
 		assert_output --partial 'whitespace or control characters'
 	done
-	[ ! -e "${XDG_CONFIG_HOME}/jb/namespaces" ]
+	[ ! -e "${XDG_CONFIG_HOME}/just-runit/namespaces" ]
 }
 
 @test '-h says a self-hosted forge needs FORGE+' {
 	run just-runit run -h
 	assert_output --partial '[FORGE+]https://HOST/PROJECT//PATH[@REF]'
 	refute_output --partial 'on any forge'
+}
+
+@test 'ns: the file up to 0.25 kept in jb/ is read there, and moved by the first change' {
+	local old="${XDG_CONFIG_HOME}/jb/namespaces" new="${XDG_CONFIG_HOME}/just-runit/namespaces"
+	mkdir -p "${old%/*}"
+	echo 'tools https://example.com/t' >"${old}"
+	run just-runit ns list
+	assert_success
+	assert_output --partial 'https://example.com/t'
+	assert [ -f "${old}" ]
+	assert [ ! -e "${new}" ]
+	run just-runit ns add more https://example.com/m
+	assert_success
+	assert [ ! -e "${old%/*}" ]
+	assert_equal "$(cat "${new}")" $'tools https://example.com/t\nmore https://example.com/m'
+}
+
+@test 'ns: with a file in both places the new one is used, the old left alone' {
+	local old="${XDG_CONFIG_HOME}/jb/namespaces" new="${XDG_CONFIG_HOME}/just-runit/namespaces"
+	mkdir -p "${old%/*}" "${new%/*}"
+	echo 'tools https://example.com/old' >"${old}"
+	echo 'tools https://example.com/new' >"${new}"
+	run just-runit ns list
+	assert_output --partial 'https://example.com/new'
+	refute_output --partial 'https://example.com/old'
+	run just-runit ns rm tools
+	assert_success
+	assert [ -f "${old}" ]
 }

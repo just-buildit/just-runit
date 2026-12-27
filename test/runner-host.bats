@@ -340,6 +340,29 @@ _org_b_token() {
 	fi
 }
 
+@test 'install: a token kept in jb-runner since before the rename is still used' {
+	local plist="${BATS_TEST_TMPDIR}/daemon.plist"
+	export HOME="${BATS_TEST_TMPDIR}/home"
+	unset JB_RUNNER_TOKEN_FILE
+	mkdir -p "${HOME}/.config/jb-runner" "${HOME}/.local/libexec/jb-runner"
+	install -m 600 "${BATS_TEST_TMPDIR}/token" "${HOME}/.config/jb-runner/token"
+	echo old >"${HOME}/.local/libexec/jb-runner/runner-host.sh"
+	JB_RUNNER_PLIST="${plist}" run runner-host.sh install
+	assert_success
+	run cat "${plist}"
+	assert_output --partial "<string>${HOME}/.config/jb-runner/token</string>"
+	assert_output --partial "<string>${HOME}/.local/libexec/just-runit/runner-host.sh</string>"
+	assert [ -f "${HOME}/.local/libexec/just-runit/runner-host.sh" ]
+	assert [ ! -e "${HOME}/.local/libexec/jb-runner" ]
+	# In the new place, that one wins.
+	mkdir -p "${HOME}/.config/just-runit/runner"
+	install -m 600 "${BATS_TEST_TMPDIR}/token" "${HOME}/.config/just-runit/runner/token"
+	JB_RUNNER_PLIST="${plist}" run runner-host.sh install
+	assert_success
+	run cat "${plist}"
+	assert_output --partial "<string>${HOME}/.config/just-runit/runner/token</string>"
+}
+
 @test 'install: refuses root, and a hosted-image label' {
 	JB_RUNNER_EUID=0 run runner-host.sh --dry-run install
 	assert_failure

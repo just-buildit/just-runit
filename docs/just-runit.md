@@ -382,8 +382,8 @@ just-runit ns list            # built-ins, then yours
 just-runit ns rm NAME         # remove one of yours
 ```
 
-They are kept in `${XDG_CONFIG_HOME:-~/.config}/jb/namespaces`, one
-`NAME BASE-URL` per line. A built-in name cannot be added or removed, and a
+They are kept in `${XDG_CONFIG_HOME:-~/.config}/just-runit/namespaces`, one
+`NAME BASE-URL` per line (up to 0.25, in `jb/`; the first change moves it). A built-in name cannot be added or removed, and a
 built-in always resolves first, so a hand-edited line cannot redirect
 `just-runit:` or the default namespace. `gh` is not a namespace name: it is
 the GitHub shorthand.

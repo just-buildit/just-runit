@@ -3338,8 +3338,8 @@ _osup_fixture() {
 	export JB_OS_RELEASE="${BATS_TEST_TMPDIR}/os-release"
 	printf 'ID=%s\n' "${1:-debian}" >"${JB_OS_RELEASE}"
 	export JB_OSUP_ROOT="${BATS_TEST_TMPDIR}/root"
-	export OSUP_BIN="${JB_OSUP_ROOT}/usr/local/sbin/jb-os-upgrade"
-	export OSUP_RULE="${JB_OSUP_ROOT}/etc/sudoers.d/jb-os-upgrade"
+	export OSUP_BIN="${JB_OSUP_ROOT}/usr/local/sbin/jrx-os-upgrade"
+	export OSUP_RULE="${JB_OSUP_ROOT}/etc/sudoers.d/jrx-os-upgrade"
 	export CALLS="${BATS_TEST_TMPDIR}/calls"
 	: >"${CALLS}"
 	local stubs="${BATS_TEST_TMPDIR}/osup-stubs"
@@ -3384,13 +3384,24 @@ _osup_run() { run env JB_UNAME_S="${OSUP_UNAME:-Linux}" setup-system.sh -s certs
 	assert [ ! -e "${OSUP_RULE}" ]
 }
 
+@test 'os-upgrade-no-pass: the jb- pair an older release installed keeps working' {
+	_osup_fixture
+	mkdir -p "${OSUP_BIN%/*}" "${OSUP_RULE%/*}"
+	echo old-bin >"${OSUP_BIN%/*}/jb-os-upgrade"
+	echo old-rule >"${OSUP_RULE%/*}/jb-os-upgrade"
+	_osup_run --os-upgrade-no-pass
+	assert_success
+	assert [ -x "${OSUP_BIN}" ]
+	assert_equal "$(cat "${OSUP_BIN%/*}/jb-os-upgrade" "${OSUP_RULE%/*}/jb-os-upgrade")" $'old-bin\nold-rule'
+}
+
 @test 'os-upgrade-no-pass: installs the upgrader and a rule for exactly it' {
 	_osup_fixture
 	_osup_run --os-upgrade-no-pass
 	assert_success
-	assert_output --partial "os-upgrade-no-pass: ok (sudo -n /usr/local/sbin/jb-os-upgrade)"
+	assert_output --partial "os-upgrade-no-pass: ok (sudo -n /usr/local/sbin/jrx-os-upgrade)"
 	run cat "${OSUP_RULE}"
-	assert_output "osup-tester ALL=(root) NOPASSWD: /usr/local/sbin/jb-os-upgrade \"\""
+	assert_output "osup-tester ALL=(root) NOPASSWD: /usr/local/sbin/jrx-os-upgrade \"\""
 	run grep -c 'apt-get' "${OSUP_BIN}"
 	assert_output "2"
 	assert [ -x "${OSUP_BIN}" ]
@@ -3457,7 +3468,7 @@ _osup_run() { run env JB_UNAME_S="${OSUP_UNAME:-Linux}" setup-system.sh -s certs
 	_osup_fixture
 	_osup_run --os-upgrade-no-pass --dry-run
 	assert_success
-	assert_output --regexp "would run: (sudo )?install -m 0440 <osup-tester NOPASSWD: /usr/local/sbin/jb-os-upgrade> ${OSUP_RULE}"
+	assert_output --regexp "would run: (sudo )?install -m 0440 <osup-tester NOPASSWD: /usr/local/sbin/jrx-os-upgrade> ${OSUP_RULE}"
 	assert [ ! -e "${OSUP_RULE}" ]
 	assert [ ! -e "${OSUP_BIN}" ]
 }
