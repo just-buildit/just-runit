@@ -267,10 +267,13 @@ $no = @("https://raw.githubusercontent.com/o/r/$c/../../../evil/r/main/t.ps1",
     "https://raw.githubusercontent.com/o/r/$c/%2e%2e/main/t.ps1",
     "https://raw.githubusercontent.com/o/r/$c/{a,../main/b}/t.ps1",
     "https://gitlab.com/g/p/-/raw/main/d/-/raw/$c/t.ps1",
+    "https://codeberg.org/o/r/raw/$c/t.ps1",
     "https://gitlab.com/g/p/-/raw/main/t.ps1?/-/raw/$c/t.ps1") |
     Where-Object { Test-JbAtCommit -Url $_ }
 Check 'a URL that only looks like a commit does not count' (-not $no)
-Check '... and a nested GitLab project does' (Test-JbAtCommit -Url "https://gitlab.com/g/s/p/-/raw/$c/d/t.ps1")
+Check '... and a nested GitLab project and Codeberg''s commit form do' (
+    (Test-JbAtCommit -Url "https://gitlab.com/g/s/p/-/raw/$c/d/t.ps1") -and
+    (Test-JbAtCommit -Url "https://codeberg.org/o/r/raw/commit/$c/t.ps1"))
 Check 'a redirect stays on its host, or goes from GitHub to its file host' (
     (Test-JbLanded -From 'https://a.example/x' -To 'https://a.example/y') -and
     -not (Test-JbLanded -From 'https://a.example/x' -To 'https://b.example/x') -and

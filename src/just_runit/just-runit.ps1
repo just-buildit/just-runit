@@ -203,7 +203,7 @@ function Test-JbAtCommit {
     param([Parameter(Mandatory)][string]$Url)
     if ($Url -notmatch '^https://[A-Za-z0-9._~/@+-]+$' -or $Url -match '/\.\.?(/|$)') { return $false }
     $Url -cmatch ('^https://(raw\.githubusercontent\.com/[^/]+/[^/]+/|gitlab\.com/((?!-/)[^/]+/)+-/raw/|' +
-        '(codeberg|bitbucket)\.org/[^/]+/[^/]+/raw/)[0-9a-f]{40}/')
+        'codeberg\.org/[^/]+/[^/]+/raw/commit/)[0-9a-f]{40}/')
 }
 
 function Get-JbSha256 {

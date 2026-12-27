@@ -1673,7 +1673,8 @@ _ps1_handoff() {
 # Each layout was measured against live repositories (just-bashit#136):
 #   github     raw.githubusercontent.com/O/R/REF/PATH, or HOST/O/R/raw/REF/PATH
 #   gitlab     HOST/GROUP/.../PROJECT/-/raw/REF/PATH (nested groups)
-#   gitea      HOST/O/R/raw/REF/PATH (Gitea, Forgejo, Codeberg)
+#   gitea      HOST/O/R/raw/REF/PATH (Gitea, Forgejo, Codeberg); a full
+#              commit is raw/commit/REF
 #   bitbucket  bitbucket.org/O/R/raw/REF/PATH (Cloud only)
 #
 # Prints the raw HTTPS URL, which then goes through the ordinary fetch, so
@@ -1757,7 +1758,11 @@ _resolve_repo() {
 		fi
 		;;
 	gitlab) echo "https://${authority}/${project}/-/raw/${ref}/${path}" ;;
-	gitea) echo "https://${authority}/${project}/raw/${ref}/${path}" ;;
+	gitea)
+		# A bare ref is looked up as a branch first, so a full commit says so.
+		[[ ! ${ref} =~ ^[0-9a-f]{40}$ ]] || ref="commit/${ref}"
+		echo "https://${authority}/${project}/raw/${ref}/${path}"
+		;;
 	bitbucket)
 		[[ ${host} == bitbucket.org ]] ||
 			_err "only Bitbucket Cloud (bitbucket.org) is supported: Server/Data Center serves raw files on another layout"
@@ -2112,11 +2117,13 @@ _pin_of() {
 _at_commit() {
 	local sha='[0-9a-f]{40}'
 	[[ ${1} =~ ^https://[A-Za-z0-9._~/@+-]+$ && ! ${1} =~ /\.\.?(/|$) ]] || return
+	# Codeberg looks a bare ref up as a branch first, and whether Bitbucket
+	# does is not known, so it is not here.
 	# GitLab projects nest, so the ref is after the FIRST /-/: a later one
 	# is a folder in the repository.
 	[[ ${1} =~ ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/${sha}/ ||
 		${1%%/-/*} == https://gitlab.com/?* && ${1#*/-/} =~ ^raw/${sha}/ ||
-		${1} =~ ^https://(codeberg|bitbucket)\.org/[^/]+/[^/]+/raw/${sha}/ ]]
+		${1} =~ ^https://codeberg\.org/[^/]+/[^/]+/raw/commit/${sha}/ ]]
 }
 
 _verify() {
