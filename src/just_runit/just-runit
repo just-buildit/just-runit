@@ -35,7 +35,7 @@ _JBS_BASE="${_JBS_ROOT}/v${_VERSION}"
 # `make script-sums`; `make lint` fails when a script changed and this did not.
 # just-runit and just-runit.ps1 are not here: a file cannot hold its own hash.
 # script-sums: begin
-_JBS_SUMS='bb60c0ce2be8d89b2169658bc5c89f5c478c2a8e3ab24ba4773beaacb6241882  get-jrx.ps1
+_JBS_SUMS='e6044f8bdb9c878a6d8225dade72bea01a7b3c3075e3d7f21d2bfe4c4118b925  get-jrx.ps1
 d8ad71cf200d7947a0cc0f138e4930437093aedb9236c6a76a248cd3628b05fd  install-deps.ps1
 55974e2865782acfbabc0036d17069b2acc7564b322656c2880a5226ff7dfb96  pkg.ps1
 462622c3b7383d8de3e10e09240556cea4a2f685a6561db99cbf3123ead99f89  profile-template.ps1
@@ -43,7 +43,7 @@ d8ad71cf200d7947a0cc0f138e4930437093aedb9236c6a76a248cd3628b05fd  install-deps.p
 948c88711a9fb246be6c28ecee90a3f7a8a57b343d7047547ce1672248dfb43f  setup-system.ps1
 371b45ece8b3e4416ab31295557b6f2f1f53b7d90bde0d89e9514d5dd2103c31  toml.ps1
 0e97b40502633c09b08a6fc2eff6193bb1dc1f1bc2ad7c02c0468a106c20fa4d  update-path.ps1
-d61b9dfdc83b5779b847ae34f7733d41894557e972f94155f1431e9d1f903fe9  windows-folders.ps1
+8ec2db1a3f36ec967cde27bd8c8965e92456c2043e510bf76a08ead6106e57c4  windows-folders.ps1
 cddf428afb4469266726f5ac645cb56a7083aa9fa2d8a0a2f738ca9b33aac585  windows-sshd.ps1
 9781a2c8a5c106346a530db3a764f3bb8561fd3ce96d59b749083e324a94d9c5  bashrc-template.sh
 a541a9507b03bfda5dfbb0a28f38899bd642036dfd3d952476140fe3f8a04089  datetime.sh

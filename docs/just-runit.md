@@ -147,14 +147,14 @@ bash, no uv. `get-jrx.ps1` runs in Windows PowerShell 5.1 and PowerShell 7 and:
     be had either, a warning with the exact command, and `get-jrx.ps1` still
     finishes.
 1. Downloads `just-runit.ps1`, the native runner, to
-    `%LOCALAPPDATA%\just-bashit` (`JRX_RUNNER_DIR`), from the same mirror the
+    `%LOCALAPPDATA%\just-runit` (`JRX_RUNNER_DIR`), from the same mirror the
     scripts come from (`JRX_JBS_BASE`). The file is written beside itself and
     moved into place, so a failed download never replaces a working runner.
 1. Writes `jrx`, `just-runit`, and deprecated `jbx` **functions** into a marked
     block of your profile, each one line calling the runner, and defines them in
     the current session. Re-running is how you update: the block is rewritten in
-    place, and a block written by the older bash-backed `get-jrx.ps1` is replaced
-    by it.
+    place, and a block an older installer wrote is replaced by it. The runner
+    that installer put elsewhere is removed once the new one has run.
 1. Proves it with `just-runit --version`.
 
 The block goes in the `CurrentUserAllHosts` profile of **both** editions —

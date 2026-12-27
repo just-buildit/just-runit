@@ -58,7 +58,7 @@ Check 'winget flags equal pkg.sh _WINGET_INSTALL_FLAGS' (((Get-JbWingetFlag) -jo
 $a = Merge-JbProfileBlock -Existing @('Set-Alias ll ls', '') -Body @('v1')
 $b = Merge-JbProfileBlock -Existing $a -Body @('v2')
 Check 'the profile block keeps the user lines and replaces itself' (
-    ($b -join '|') -eq 'Set-Alias ll ls||# >>> just-bashit get-jb.ps1 >>>|v2|# <<< just-bashit get-jb.ps1 <<<')
+    ($b -join '|') -eq 'Set-Alias ll ls||# >>> just-runit get-jrx.ps1 >>>|v2|# <<< just-runit get-jrx.ps1 <<<')
 $msg = ''
 try { Merge-JbProfileBlock -Existing ($a + $a) -Body @('y') | Out-Null } catch { $msg = $_.Exception.Message }
 Check 'a profile with two blocks is refused, not guessed at' ($msg -match 'Refusing to guess')
@@ -84,7 +84,7 @@ $r = Test-Unreadable -Message 'The cloud provider is not running.' -HResult -214
 Check 'an unreadable OneDrive profile is named as such' (
     $r.Warn -match 'online-only OneDrive file and OneDrive is not running' -and $r.Warn -match 'recover it from onedrive\.com')
 Check '... and is left exactly as it was' ((Get-Content -LiteralPath $r.A -Raw).Trim() -eq 'keep me')
-Check '... while the other profile is written' ((Get-Content -LiteralPath $r.B -Raw) -match '>>> just-bashit get-jb\.ps1')
+Check '... while the other profile is written' ((Get-Content -LiteralPath $r.B -Raw) -match '>>> just-runit get-jrx\.ps1')
 Check '... and the skipped one is returned for the caller to fail on' ($r.Skipped -contains $r.A)
 $r = Test-Unreadable -Message 'boom' -HResult -2147024864
 Check 'any other read failure is named generically, file untouched' (
@@ -106,12 +106,12 @@ Check '... and its own bytes survive (no U+FFFD)' (
 # A begin marker with no end is a hand edit: reported and skipped like an
 # unreadable profile, not thrown out of the run before the others are written.
 $broken = Join-Path $root 'broken.ps1'; $fine = Join-Path $root 'fine.ps1'
-Set-Content -LiteralPath $broken -Value @('keep', '# >>> just-bashit get-jb.ps1 >>>', 'orphan')
+Set-Content -LiteralPath $broken -Value @('keep', '# >>> just-runit get-jrx.ps1 >>>', 'orphan')
 Remove-Item $fine -ErrorAction SilentlyContinue
 $skippedAll = @(Write-JbProfileAll -Path $broken, $fine -Body @('x') 3>$null 6>$null)
 Check 'a begin with no end: that profile is skipped and returned' ($skippedAll -contains $broken)
-Check '... left untouched' ((Get-Content -LiteralPath $broken) -join '|' -eq 'keep|# >>> just-bashit get-jb.ps1 >>>|orphan')
-Check '... and the other profile is still written' ((Test-Path $fine) -and (Get-Content -Raw $fine) -match '>>> just-bashit')
+Check '... left untouched' ((Get-Content -LiteralPath $broken) -join '|' -eq 'keep|# >>> just-runit get-jrx.ps1 >>>|orphan')
+Check '... and the other profile is still written' ((Test-Path $fine) -and (Get-Content -Raw $fine) -match '>>> just-runit')
 $block = Get-JbProfileBlock -Runner "C:\it's here\just-runit.ps1"
 $parseErrors = $null
 [void][Management.Automation.Language.Parser]::ParseInput(($block -join "`n"), [ref]$null, [ref]$parseErrors)
@@ -148,7 +148,7 @@ Check 'iex defined the just-runit function' ([bool](Get-Command just-runit -Comm
 Check 'iex left no helper behind' (-not (Get-Command Install-JustBashit, Merge-JbProfileBlock -ErrorAction SilentlyContinue))
 Check 'just-runit.ps1 is installed where JB_RUNNER_DIR says' (Test-Path (Join-Path $env:JB_RUNNER_DIR 'just-runit.ps1'))
 Check 'the profile has exactly one block' (
-    @(Select-String -LiteralPath $profileA -Pattern '^# >>> just-bashit get-jb\.ps1 >>>').Count -eq 1)
+    @(Select-String -LiteralPath $profileA -Pattern '^# >>> just-runit get-jrx\.ps1 >>>').Count -eq 1)
 Check 'the install proved itself with just-runit --version' ($out -match 'just-runit v\d+\.\d+\.\d+')
 
 $global:LASTEXITCODE = $null
@@ -172,7 +172,7 @@ Check 'a script that is not served is one error naming it, and a non-zero status
 # Re-running is how you update: one block, not two.
 Get-Content -Raw -LiteralPath $GetJb | Invoke-Expression *>&1 | Out-Null
 Check 're-run keeps ONE block' (
-    @(Select-String -LiteralPath $profileA -Pattern '^# >>> just-bashit get-jb\.ps1 >>>').Count -eq 1)
+    @(Select-String -LiteralPath $profileA -Pattern '^# >>> just-runit get-jrx\.ps1 >>>').Count -eq 1)
 
 # A new session that loads the profile has jbx.
 $hostExe = (Get-Process -Id $PID).Path
@@ -198,6 +198,42 @@ $kept = Get-Content -LiteralPath $profileA
 Check 'an existing profile keeps the user''s own lines above the block' (
     $kept[0] -eq 'Set-Alias ll Get-ChildItem' -and $kept[1] -eq 'function mine { 42 }')
 
+# A machine a release up to 0.25 set up: its block under the old markers, its
+# runner in %LOCALAPPDATA%\just-bashit. Everything redirected to a sandbox.
+$lad = Join-Path $root 'lad'; $oldDir = Join-Path $lad 'just-bashit'; $oldRunner = Join-Path $oldDir 'just-runit.ps1'
+$newRunner = Join-Path (Join-Path $lad 'just-runit') 'just-runit.ps1'
+$savedLad = $env:LOCALAPPDATA; $savedDir = $env:JB_RUNNER_DIR
+$env:LOCALAPPDATA = $lad; Remove-Item Env:JB_RUNNER_DIR
+function Initialize-OldInstall {
+    New-Item -ItemType Directory -Force -Path $oldDir | Out-Null
+    Set-Content -LiteralPath $oldRunner -Value '# old runner'
+    Set-Content -LiteralPath $profileA -Value @('mine above', '# >>> just-bashit get-jb.ps1 >>>',
+        "function global:jbx { & '$oldRunner' @args }", '# <<< just-bashit get-jb.ps1 <<<', 'mine below')
+}
+Initialize-OldInstall
+$o = Get-Content -Raw -LiteralPath $GetJb | Invoke-Expression *>&1 | Out-String
+$after = @(Get-Content -LiteralPath $profileA)
+Check 'old install: its block is replaced, the user lines kept' (
+    ($after[0..1] -join '|') -eq 'mine above|mine below' -and -not ($after -match 'just-bashit') -and
+    @($after -eq '# >>> just-runit get-jrx.ps1 >>>').Count -eq 1)
+Check 'old install: the runner is in just-runit, the old directory gone' ((Test-Path $newRunner) -and -not (Test-Path $oldDir))
+Initialize-OldInstall
+Set-Content -LiteralPath (Join-Path $oldDir 'mine.txt') -Value 'x'
+Get-Content -Raw -LiteralPath $GetJb | Invoke-Expression *>&1 | Out-Null
+Check 'old install: a file that is not ours stays, the runner goes' (
+    (Test-Path (Join-Path $oldDir 'mine.txt')) -and -not (Test-Path $oldRunner))
+Initialize-OldInstall
+$also = Join-Path $root 'also.ps1'
+Set-Content -LiteralPath $also -Value "function global:mine { & '$oldRunner' @args }"
+$env:JB_PS_PROFILE = $profileA + [IO.Path]::PathSeparator + $also
+$o = Get-Content -Raw -LiteralPath $GetJb | Invoke-Expression *>&1 | Out-String
+Check 'old install: the runner stays while a profile still calls it' ((Test-Path $oldRunner) -and $o -match 'still calls it')
+$env:JB_PS_PROFILE = $profileA
+$env:JB_RUNNER_DIR = $savedDir
+Get-Content -Raw -LiteralPath $GetJb | Invoke-Expression *>&1 | Out-Null
+Check 'old install: JB_RUNNER_DIR names the place, so nothing else is touched' (Test-Path $oldRunner)
+if ($savedLad) { $env:LOCALAPPDATA = $savedLad } else { Remove-Item Env:LOCALAPPDATA }
+
 # The whole install with ONE profile locked against reading (FileShare.None,
 # an IOException at the read, as the cloud read raises): the other profile and
 # this session's jbx are still set up, and the run then fails naming the one
@@ -211,7 +247,7 @@ try {
     try { Get-Content -Raw -LiteralPath $GetJb | Invoke-Expression *>&1 | Out-Null } catch { $failure = $_.Exception.Message }
 } finally { $fs.Dispose() }
 Check 'an unreadable profile fails the run, naming it' ($failure -match 'NOT added to' -and $failure -match [regex]::Escape($lockedP))
-Check '... after the rest: the other profile is written' ((Get-Content -Raw -LiteralPath $openP) -match '>>> just-bashit get-jb\.ps1')
+Check '... after the rest: the other profile is written' ((Get-Content -Raw -LiteralPath $openP) -match '>>> just-runit get-jrx\.ps1')
 Check '... and the locked one is untouched' ((Get-Content -LiteralPath $lockedP -Raw).Trim() -eq 'precious')
 Check '... and this session still has a working jbx' ([bool](Get-Command jbx -CommandType Function -ErrorAction SilentlyContinue))
 

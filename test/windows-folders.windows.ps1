@@ -56,7 +56,7 @@ function Initialize-Scratch {
     if (Test-Path -LiteralPath $testKey) { Remove-Item -LiteralPath $testKey -Recurse -Force }
     $od = Join-Path $work 'home\OneDrive\Documents'
     New-Item -ItemType Directory -Force -Path (Join-Path $od 'sub'), (Join-Path $od 'WindowsPowerShell'),
-    (Join-Path $work 'home\Documents'), (Join-Path $work 'lad\just-bashit') | Out-Null
+    (Join-Path $work 'home\Documents'), (Join-Path $work 'lad\just-runit') | Out-Null
     Set-Content -LiteralPath (Join-Path $od 'a.txt') -Value 'a'
     Set-Content -LiteralPath (Join-Path $od 'sub\b.txt') -Value 'b'
     Set-Content -LiteralPath (Join-Path $od 'WindowsPowerShell\profile.ps1') -Value 'Set-Alias ll Get-ChildItem'
@@ -65,7 +65,7 @@ function Initialize-Scratch {
     $cloud = Join-Path $od 'cloud.txt'
     Set-Content -LiteralPath $cloud -Value 'only in the cloud'
     [IO.File]::SetAttributes($cloud, [IO.File]::GetAttributes($cloud) -bor [IO.FileAttributes]::Offline)
-    Set-Content -LiteralPath (Join-Path $work 'lad\just-bashit\just-runit.ps1') -Value '# runner'
+    Set-Content -LiteralPath (Join-Path $work 'lad\just-runit\just-runit.ps1') -Value '# runner'
     New-Item -Path $key -Force | Out-Null
     $redirect = '%USERPROFILE%\OneDrive\Documents'
     New-ItemProperty -Path $key -Name 'Personal' -Value $redirect -PropertyType ExpandString | Out-Null

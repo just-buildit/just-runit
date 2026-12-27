@@ -229,12 +229,12 @@ ______________________________________________________________________
 Outside the packages winget installed, the footprint is small:
 
 - **Your PowerShell profiles** (`profile.ps1` of Windows PowerShell and of
-    PowerShell 7) hold one block between `# >>> just-bashit get-jb.ps1 >>>` and
-    `# <<< just-bashit get-jb.ps1 <<<`: the `jrx` and `just-runit` functions.
+    PowerShell 7) hold one block between `# >>> just-runit get-jrx.ps1 >>>` and
+    `# <<< just-runit get-jrx.ps1 <<<`: the `jrx` and `just-runit` functions.
     Re-running `get-jrx.ps1` rewrites the block in place. Your own lines are
     never touched. Interactive key bindings are separate and opt-in: see
     [`profile-template.ps1`](../templates.md#profile-templateps1).
-- **`%LOCALAPPDATA%\just-bashit\just-runit.ps1`**, the runner, and its cache
+- **`%LOCALAPPDATA%\just-runit\just-runit.ps1`**, the runner, and its cache
     in `%LOCALAPPDATA%\just-runit\jbs`.
 - **Your user `Path`**, in the registry, when a step needed a directory on it.
 - **Windows services and tasks** from `sshd`: the OpenSSH server, the ssh-agent
@@ -251,7 +251,7 @@ Get-Service sshd                           # Running
 ```
 
 To remove `jrx`, delete the marked block from both profiles and
-`%LOCALAPPDATA%\just-bashit`. Nothing else here needs undoing by hand; the
+`%LOCALAPPDATA%\just-runit`. Nothing else here needs undoing by hand; the
 packages are ordinary winget installs.
 
 ______________________________________________________________________

@@ -9,6 +9,10 @@
     removes an old file only once its new copy is in place. The markers in
     `~/.bashrc`, `~/.zshrc` and `~/.ssh/config` say just-runit too.
 
+- **On Windows, jrx lives in `%LOCALAPPDATA%\just-runit`**, and the block in
+    your PowerShell profiles says just-runit. Running the installer again
+    moves an older install over.
+
 ### Fixed
 
 - **`update-path` again recognizes `profile.sh` from an older setup**, and

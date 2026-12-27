@@ -22,12 +22,12 @@ setup() {
 	fi
 	HOME_DIR="${BATS_TEST_TMPDIR}/home"
 	OD="${HOME_DIR}/OneDrive"
-	mkdir -p "${OD}/Documents/sub" "${OD}/Pictures" "${BATS_TEST_TMPDIR}/lad/just-bashit"
+	mkdir -p "${OD}/Documents/sub" "${OD}/Pictures" "${BATS_TEST_TMPDIR}/lad/just-runit"
 	echo a >"${OD}/Documents/a.txt"
 	echo b >"${OD}/Documents/sub/b.txt"
 	echo p >"${OD}/Pictures/p.png"
 	# get-jrx.ps1 has installed jbx for PowerShell here: the runner exists.
-	: >"${BATS_TEST_TMPDIR}/lad/just-bashit/just-runit.ps1"
+	: >"${BATS_TEST_TMPDIR}/lad/just-runit/just-runit.ps1"
 	# The stand-ins. Every flow test goes through them, so none can reach
 	# the real registry, even on the Windows runner; the key named is a
 	# scratch one besides, should a shadow ever stop shadowing.
@@ -133,7 +133,7 @@ False"
 	# The user's own line is kept; the block is get-jrx.ps1's, in both editions.
 	run cat "${HOME_DIR}/Documents/WindowsPowerShell/profile.ps1"
 	assert_line 'Set-Alias ll Get-ChildItem'
-	assert_line '# >>> just-bashit get-jb.ps1 >>>'
+	assert_line '# >>> just-runit get-jrx.ps1 >>>'
 	assert_line --partial "function global:jbx {"
 	run grep -c 'function global:jbx {' "${HOME_DIR}/Documents/PowerShell/profile.ps1"
 	assert_output "1"
@@ -221,7 +221,7 @@ False"
 }
 
 @test 'windows-folders: without jbx installed for PowerShell no profile is touched' {
-	rm "${BATS_TEST_TMPDIR}/lad/just-bashit/just-runit.ps1"
+	rm "${BATS_TEST_TMPDIR}/lad/just-runit/just-runit.ps1"
 	run _ps "${_kfm}"'
 		$env:JB_ONEDRIVE_PROCESS = (Get-Process -Id $PID).ProcessName
 		Invoke-JbKnownFolderRestore'

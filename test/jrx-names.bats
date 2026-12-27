@@ -46,13 +46,23 @@ OLD='(^|[^A-Za-z0-9_])(jbx|JB_[A-Z][A-Z0-9_]*)([^A-Za-z0-9_-]|$)'
 	local bad
 	bad="$(grep -rnE 'get-jb\.(sh|ps1)' "${PROJECT_ROOT}/README.md" "${PROJECT_ROOT}/docs" "${SRC}" \
 		--include='*.md' --include='*.sh' --include='*.ps1' --include='just-runit' |
-		grep -v '/docs/changelog.md:' | grep -v 'just-bashit get-jb\.ps1' || :)"
+		grep -v '/docs/changelog.md:' | grep -vE "^[^:]*/get-jrx\.ps1:[0-9]+:.JbOldBlock" || :)"
 	[[ -z ${bad} ]] || fail "write get-jrx:"$'\n'"${bad}"
 }
 
-# The markers must keep the old name: they find an existing install's block.
-@test "jrx names: get-jrx.ps1 keeps the profile markers earlier installs wrote" {
-	run grep -cE "^\\\$JbBlock(Begin|End) = '# (>>>|<<<) just-bashit get-jb\.ps1 (>>>|<<<)'\$" "${SRC}/get-jrx.ps1"
+# What the docs may still say: the old namespace, which works, and links to
+# just-bashit's own issues. A path or a marker by that name is out of date.
+@test "jrx names: the README and docs name no just-bashit path or marker" {
+	local bad
+	bad="$(grep -rn 'just-bashit' "${PROJECT_ROOT}/README.md" "${PROJECT_ROOT}/docs" --include='*.md' --include='*.txt' |
+		grep -v '/docs/changelog.md:' |
+		grep -vE '.just-bashit:.|just-buildit/just-bashit/issues/|Up to 0\.25 ' || :)"
+	[[ -z ${bad} ]] || fail "write just-runit in the docs:"$'\n'"${bad}"
+}
+
+# The old markers must stay known: they find an existing install's block.
+@test "jrx names: get-jrx.ps1 knows the profile markers earlier installs wrote" {
+	run grep -cE "^\\\$JbOldBlock(Begin|End) = '# (>>>|<<<) just-bashit get-jb\.ps1 (>>>|<<<)'\$" "${SRC}/get-jrx.ps1"
 	assert_output 2
 }
 
