@@ -80,8 +80,8 @@ setup() {
 	# it. The creds tests point this at a directory that exists.
 	export JB_SYSTEMD_RUN_DIR="${BATS_TEST_TMPDIR}/no-systemd"
 	KEYS="${BATS_FILE_TMPDIR}/keys"
-	STORE="${HOME}/.local/share/jb/secrets"
-	CONF="${HOME}/.config/jb/secrets/recipients"
+	STORE="${HOME}/.local/share/just-runit/secrets"
+	CONF="${HOME}/.config/just-runit/secrets/recipients"
 	mkdir -p "${CONF%/*}"
 	cd "${BATS_TEST_TMPDIR}" || return 1
 }
@@ -1095,4 +1095,43 @@ _creds_stub() {
 	assert_success
 	run grep -c -- '-r age1tpm1qexample' "${SPY}/age.log"
 	assert_output 1
+}
+
+# --- the places up to 0.25 -----------------------------------------------------
+
+@test 'secret: a store and config still in jb/ are used there, and nothing moves' {
+	local old_store="${HOME}/.local/share/jb/secrets" old_conf="${HOME}/.config/jb/secrets"
+	rm -r "${HOME}/.config/just-runit"
+	mkdir -p "${old_conf}"
+	printf '%s\n' "age $(<"${KEYS}/age1.pub")" "identity ${KEYS}/age1" 'default_backend age' >"${old_conf}/recipients"
+	mkdir -p "${old_store}"
+	printf v1 | just-runit secret set ONE
+	run just-runit secret run ONE -- printenv ONE
+	assert_success
+	assert_output v1
+	assert [ -f "${old_store}/ONE.age" ]
+	assert [ ! -e "${HOME}/.local/share/just-runit" ]
+	assert [ ! -e "${HOME}/.config/just-runit" ]
+}
+
+@test 'secret: old and new store both there: the new one is used, and a warning says so' {
+	_conf_both
+	printf v1 | just-runit secret set ONE --backend age
+	mkdir -p "${HOME}/.local/share/jb/secrets"
+	echo x >"${HOME}/.local/share/jb/secrets/HIDDEN.age"
+	run --separate-stderr just-runit secret list
+	assert_success
+	assert_output 'ONE age'
+	[[ ${stderr} == *"warning: using ${STORE}; ${HOME}/.local/share/jb/secrets is there too"* ]]
+}
+
+@test 'secret: an old recipients file never stands in for a new one' {
+	# A link to nowhere is a mistake to report, not a reason to encrypt to
+	# whoever the old file names.
+	mkdir -p "${HOME}/.config/jb/secrets"
+	echo "age $(<"${KEYS}/age1.pub")" >"${HOME}/.config/jb/secrets/recipients"
+	ln -s nowhere "${CONF}"
+	run bash -c 'printf v | just-runit secret set ONE --backend age'
+	assert_failure
+	assert [ ! -e "${STORE}/ONE.age" ]
 }

@@ -39,7 +39,7 @@ _JBS_SUMS='e6044f8bdb9c878a6d8225dade72bea01a7b3c3075e3d7f21d2bfe4c4118b925  get
 d8ad71cf200d7947a0cc0f138e4930437093aedb9236c6a76a248cd3628b05fd  install-deps.ps1
 55974e2865782acfbabc0036d17069b2acc7564b322656c2880a5226ff7dfb96  pkg.ps1
 462622c3b7383d8de3e10e09240556cea4a2f685a6561db99cbf3123ead99f89  profile-template.ps1
-00f485026a277b6d92908392170d5fdb47eeef8c97732d5983b0d8987f86a04c  secret.ps1
+908b7b990166aa4e024109c4badd572cc41b4a9567858ae34ddb8ba641993079  secret.ps1
 948c88711a9fb246be6c28ecee90a3f7a8a57b343d7047547ce1672248dfb43f  setup-system.ps1
 98a8010ca6b4b8ba75edf8f45b46d3bebbcf315deaab6b3835dfd2ded43a3afe  toml.ps1
 0e97b40502633c09b08a6fc2eff6193bb1dc1f1bc2ad7c02c0468a106c20fa4d  update-path.ps1
@@ -185,7 +185,7 @@ _md5() {
 # ---- secret: encrypted secrets, gpg or age (#229) ----------------------------
 #
 # `just-runit secret` stores a secret encrypted under
-# ${XDG_DATA_HOME:-~/.local/share}/jb/secrets/NAME.gpg, NAME.age or NAME.creds,
+# ${XDG_DATA_HOME:-~/.local/share}/just-runit/secrets/NAME.gpg, NAME.age or NAME.creds,
 # and hands it to one command. Everything here is shared by the backends -- prompting,
 # the terminal refusal, env injection, file modes, listing -- except the four
 # functions _secret_{enc,dec}_{gpg,age,creds}. A file's extension is its backend:
@@ -221,12 +221,12 @@ Commands:
                  Re-encrypt to the current recipients (default: all).
 
 Files:
-  \${XDG_DATA_HOME:-~/.local/share}/jb/secrets/NAME.gpg, NAME.age or NAME.creds
+  \${XDG_DATA_HOME:-~/.local/share}/just-runit/secrets/NAME.gpg, NAME.age or NAME.creds
                  The store: directory 700, files 600. The extension is
                  the backend. creds is systemd-creds (systemd 256+): the
                  secret is bound to your user and, where there is one, the
                  machine's TPM2, so no key file exists. Linux with systemd.
-  \${XDG_CONFIG_HOME:-~/.config}/jb/secrets/recipients
+  \${XDG_CONFIG_HOME:-~/.config}/just-runit/secrets/recipients
                  One 'KEY VALUE' per line; '#' starts a comment line:
                    gpg FINGERPRINT      a gpg recipient, its full 40-hex
                                         fingerprint (gpg --fingerprint)
@@ -247,6 +247,9 @@ Files:
                  key, else creds when systemd-creds can (no key file),
                  else age.
 
+  Up to 0.25 both were in jb/ rather than just-runit/. Files there are
+  used while there is none in the new place.
+
 Examples:
   printf '%s' \"\$TOKEN\" | just-runit secret set GH_TOKEN
   just-runit secret set NPM_TOKEN --backend age   # prompts on a terminal
@@ -258,9 +261,26 @@ _secret_err() {
 	exit 1
 }
 
-_secret_dir() { printf '%s\n' "${XDG_DATA_HOME:-${HOME}/.local/share}/jb/secrets"; }
-_secret_config() {
-	printf '%s\n' "${XDG_CONFIG_HOME:-${HOME}/.config}/jb/secrets/recipients"
+# _secret_place BASE REST -- BASE/just-runit/REST, or BASE/jb/REST, its place
+# up to 0.25, while only that one is there. Nothing is moved: an older
+# just-runit on the same machine would no longer find it.
+_secret_place() {
+	local new="$1/just-runit/$2" old="$1/jb/$2"
+	[[ -e ${new} || -L ${new} || ! -e ${old} ]] || new="${old}"
+	printf '%s\n' "${new}"
+}
+_secret_dir() { _secret_place "${XDG_DATA_HOME:-${HOME}/.local/share}" secrets; }
+_secret_config() { _secret_place "${XDG_CONFIG_HOME:-${HOME}/.config}" secrets/recipients; }
+
+# _secret_both -- say so when an old place is there beside the new one: what
+# is in it is not used, and a secret would only look missing.
+_secret_both() {
+	local place base
+	for place in "$(_secret_dir)" "$(_secret_config)"; do
+		base="${place%/just-runit/*}"
+		[[ ${base} != "${place}" && -e ${place} && -e ${base}/jb/${place#"${base}"/just-runit/} ]] || continue
+		echo "${_ME}: warning: using ${place}; ${base}/jb/${place#"${base}"/just-runit/} is there too and is not read" >&2
+	done
 }
 
 # _secret_conf KEY -- every value the config gives KEY, one per line, with a
@@ -812,6 +832,10 @@ _secret_main() {
 	# Every file this makes is the user's alone, the temporary ones too.
 	umask 077
 	[[ $# -gt 0 ]] && shift
+	case "${cmd}" in
+	set | get | run | list | rm | migrate | rekey) _secret_both ;;
+	*) ;;
+	esac
 	case "${cmd}" in
 	set) _secret_set "$@" ;;
 	get) _secret_get "$@" ;;
