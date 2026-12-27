@@ -80,7 +80,7 @@ ______________________________________________________________________
 
     It will:
 
-    - write two files under `~/.config/just-bashit/` and append **one line**
+    - write two files under `~/.config/just-runit/` and append **one line**
         to each of `~/.bashrc` and `~/.profile`
     - create an ssh key **only** if `~/.ssh` has none
     - set git defaults **only** where you have not already set a value
@@ -162,12 +162,12 @@ dry run — nothing will be changed
 ==> deps — system packages
     installing packages from the baseline toolchain
 ==> shell — bash configuration
-    creating:   /home/you/.config/just-bashit/bashrc.sh
+    creating:   /home/you/.config/just-runit/bashrc.sh
     would append to /home/you/.bashrc: if [ -r "$HOME/... "; fi
 ...
 summary
     deps:    ok (baseline toolchain)
-    shell:   ok (/home/you/.config/just-bashit)
+    shell:   ok (/home/you/.config/just-runit)
 ```
 
 The summary at the end is the thing to read: one line per step, saying what
@@ -259,7 +259,7 @@ ______________________________________________________________________
 ## What changed on disk (Linux, macOS and WSL)
 
 ```text
-~/.config/just-bashit/
+~/.config/just-runit/
     bashrc.sh      interactive settings — readline, history, aliases, prompt
     profile.sh     environment — PATH, EDITOR, ssh-agent
     bashrc.d/      yours; sourced last, never overwritten
@@ -269,10 +269,10 @@ Plus one line in each of two files:
 
 ```bash
 # ~/.bashrc
-if [ -r "$HOME/.config/just-bashit/bashrc.sh" ]; then . "$HOME/.config/just-bashit/bashrc.sh"; fi
+if [ -r "$HOME/.config/just-runit/bashrc.sh" ]; then . "$HOME/.config/just-runit/bashrc.sh"; fi
 
 # ~/.profile  (and ~/.bash_profile, if that file exists)
-if [ -r "$HOME/.config/just-bashit/profile.sh" ]; then . "$HOME/.config/just-bashit/profile.sh"; fi
+if [ -r "$HOME/.config/just-runit/profile.sh" ]; then . "$HOME/.config/just-runit/profile.sh"; fi
 ```
 
 That is the whole footprint. Upgrading replaces the two files and keeps the
@@ -348,11 +348,11 @@ ______________________________________________________________________
 
 ## Making it yours (Linux, macOS and WSL)
 
-**Add things** in `~/.config/just-bashit/bashrc.d/*.sh`. Sourced last, so they
+**Add things** in `~/.config/just-runit/bashrc.d/*.sh`. Sourced last, so they
 win, and untouched by upgrades.
 
 ```bash
-cat > ~/.config/just-bashit/bashrc.d/50-work.sh <<'EOF'
+cat > ~/.config/just-runit/bashrc.d/50-work.sh <<'EOF'
 alias k=kubectl
 export AWS_PROFILE=dev
 EOF
@@ -471,11 +471,11 @@ ______________________________________________________________________
 ```bash
 # 1. remove the two source lines
 jrx just-runit:file remove-line \
-  'if [ -r "$HOME/.config/just-bashit/bashrc.sh" ]; then . "$HOME/.config/just-bashit/bashrc.sh"; fi' \
+  'if [ -r "$HOME/.config/just-runit/bashrc.sh" ]; then . "$HOME/.config/just-runit/bashrc.sh"; fi' \
   ~/.bashrc
 
 # 2. and the files, if you want them gone
-rm -rf ~/.config/just-bashit
+rm -rf ~/.config/just-runit
 ```
 
 Or open `~/.bashrc` and `~/.profile` and delete the lines by hand — there are

@@ -19,7 +19,7 @@ ______________________________________________________________________
 ## jrx
 
 ```bash
-. ~/.config/just-bashit/jbx-shell.sh
+. ~/.config/just-runit/jbx-shell.sh
 jrx setup-system      # jrx: applied to this shell: profile.sh bashrc.sh
 ```
 
@@ -75,7 +75,7 @@ it appends `path DIR` lines to the marker (`update-path.ps1` and
 ## jb_reload_marker
 
 Print the marker's path:
-`${XDG_STATE_HOME:-$HOME/.local/state}/just-bashit/reload`. The one
+`${XDG_STATE_HOME:-$HOME/.local/state}/just-runit/reload`. The one
 derivation: the `jrx` function exports it as `JRX_RELOAD_MARKER`, which every
 writer uses.
 
@@ -85,4 +85,4 @@ writer uses.
 `jrx setup-system` on a new machine needs no restart. `setup-system`'s shell
 step installs it too, beside `bashrc.sh`, which sources it in every later
 shell. Both use the same directory (`JRX_CONFIG_DIR`, else
-`$XDG_CONFIG_HOME/just-bashit`), and a test holds the two spellings equal.
+`$XDG_CONFIG_HOME/just-runit`), and a test holds the two spellings equal.

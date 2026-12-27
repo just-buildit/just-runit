@@ -13,7 +13,7 @@ setup() {
 	export HOME="${BATS_TEST_TMPDIR}/home"
 	mkdir -p "${HOME}"
 	UP="${PROJECT_ROOT}/src/just_runit/update-path.sh"
-	BEGIN='# >>> just-bashit update-path >>>'
+	BEGIN='# >>> just-runit update-path >>>'
 	export JB_UNAME_S=Linux
 	unset JB_RELOAD_MARKER
 }
@@ -56,7 +56,7 @@ setup() {
 
 @test 'update-path never rewrites a user line that already covers it' {
 	printf '# mine\nexport PATH="$HOME/.local/bin:$PATH"\n' >"${HOME}/.zshrc"
-	printf '. "$HOME/.config/just-bashit/bashrc.sh"\n' >"${HOME}/.bashrc"
+	printf '. "$HOME/.config/just-runit/bashrc.sh"\n' >"${HOME}/.bashrc"
 	local z b
 	z="$(cksum <"${HOME}/.zshrc")"
 	b="$(cksum <"${HOME}/.bashrc")"
@@ -66,6 +66,24 @@ setup() {
 	assert_line --partial 'update-path: ~/.bashrc: line 1 already covers it'
 	assert_equal "$(cksum <"${HOME}/.zshrc")" "${z}"
 	assert_equal "$(cksum <"${HOME}/.bashrc")" "${b}"
+}
+
+@test 'update-path knows the files setup-system installs, under either name' {
+	local f
+	for f in just-runit/bashrc.sh just-runit/profile.sh just-bashit/bashrc.sh just-bashit/profile.sh; do
+		printf '. "$HOME/.config/%s"\n' "${f}" >"${HOME}/.bashrc"
+		run bash "${UP}"
+		assert_success
+		assert_output --partial 'already covers it'
+	done
+}
+
+@test 'update-path renames the markers an older release wrote, and only them' {
+	printf 'before\n%s\nthe line\n%s\nafter\n' \
+		'# >>> just-bashit update-path >>>' '# <<< just-bashit update-path <<<' >"${HOME}/.bashrc"
+	run bash "${UP}"
+	assert_success
+	assert_equal "$(cat "${HOME}/.bashrc")" "$(printf 'before\n%s\nthe line\n%s\nafter' "${BEGIN}" "${BEGIN//>>>/<<<}")"
 }
 
 @test 'a commented-out mention does not count as covering it' {

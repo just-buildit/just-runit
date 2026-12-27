@@ -26,7 +26,7 @@ setup() {
 	cat >"${STUBDIR}/jbx" <<-EOF
 		#!/bin/sh
 		if [ "\${JB_CALLER_APPLIES:-0}" = 1 ]; then
-			m="\${XDG_STATE_HOME}/just-bashit/reload"
+			m="\${XDG_STATE_HOME}/just-runit/reload"
 			mkdir -p "\${m%/*}"
 			printf 'profile %s\nbashrc %s\npath %s\n' "${PROFILE}" "${BASHRC}" "${NEWDIR}" >"\$m"
 		fi
@@ -170,7 +170,7 @@ _run_in() {
 @test 'a stale marker is not applied by the next jbx call' {
 	printf '#!/bin/sh\nexit 0\n' >"${STUBDIR}/jbx"
 	local s m
-	m="${XDG_STATE_HOME}/just-bashit/reload"
+	m="${XDG_STATE_HOME}/just-runit/reload"
 	for s in $(_shells); do
 		mkdir -p "${m%/*}"
 		printf 'path %s\n' "${NEWDIR}" >"${m}"

@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **On Linux and macOS, `~/.config/just-bashit` is now `~/.config/just-runit`.**
+    `jrx setup-system` moves a machine over, your `bashrc.d/` with it, and
+    removes an old file only once its new copy is in place. The markers in
+    `~/.bashrc`, `~/.zshrc` and `~/.ssh/config` say just-runit too.
+
+### Fixed
+
+- **`update-path` again recognizes `profile.sh` from an older setup**, and
+    `bashrc.sh` from a new one, as already covering `~/.local/bin`.
+
 ## [0.25.1] - 2026-12-26
 
 ### Fixed
