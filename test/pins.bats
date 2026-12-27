@@ -154,11 +154,14 @@ _sum() { sha256sum "${1}" | cut -d' ' -f1; }
 }
 
 # macOS's bash is 3.2, where ${x,,} is a "bad substitution" that ends jrx on
-# its first fetch, and there is no mapfile. The suite's own bash is newer, so
-# nothing else says so.
-@test 'no shipped script uses ${x,,}, ${x^^}, mapfile or readarray' {
+# its first fetch, and there is no mapfile and no associative array. The
+# suite's own bash is newer, so nothing else says so.
+@test 'no shipped script uses what bash 3.2 has not' {
 	cd "${PROJECT_ROOT}/src/just_runit"
-	run grep -nE '^[^#]*(\$\{[A-Za-z0-9_]+(\[[^]]*\])?[,^]|(mapfile|readarray) )' just-runit ./*.sh
+	local case_mod='\$\{[A-Za-z0-9_]+(\[[^]]*\])?(,|\^)'
+	local word='(^|[[:space:];(])(mapfile|readarray|(declare|local|typeset) -[a-zA-Z]*[An])[[:space:]]'
+	# Every line but a whole-line comment.
+	run bash -c 'grep -nE "$1|$2" just-runit ./*.sh | grep -vE "^[^:]*:[0-9]+:[[:space:]]*#"' _ "${case_mod}" "${word}"
 	assert_output ''
 	assert_failure 1
 }

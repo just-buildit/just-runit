@@ -55,7 +55,7 @@ d2e7eb76f66d24d85ff0c1d4c65d8dcf022da6eee563ff7498cc85ac9dd65da1  function-templ
 7100f342c4610659145c23ec53c5d4b7df09be947d932a465f13c801d1825734  inspect.sh
 08fdb00495095ca998e698f0fc79bc61433af0da8054d9a3c049281f429e9b8c  install-deps.sh
 b7a217dc98ea9faad1fa56ecfac8db4703425b1911ae00296e1cbefe678a147a  jbx-shell.sh
-380b7c5b1a28e5f80eb82eca6a63837f8d34d235b0d9817b5bec43d2588bdadc  logging.sh
+b4f15028db403042b56f3052ea2329be384fbdab112ff0c84b5113608180d345  logging.sh
 41f291de615d74c7c20098908308c69e620a79af03438a5cd0d5fc1404459182  make-run.sh
 3646cc6c03d0e3caba1b302a342ba1632cd0ef83d4e0d2ccb2e86022873f7171  match.sh
 ab067562db9a1cd23a590f9396c3d73924b70294a93da5915027b912447555e2  network.sh
@@ -2964,7 +2964,7 @@ print('\n'.join(names))
 PYEOF
 		return
 	fi
-	local -A seen=()
+	local seen=$'\n' # one file per line; not -A: macOS's bash is 3.2
 	local -a names=()
 	local bad=""
 	if ! _list_defs "${script}"; then
@@ -2976,7 +2976,7 @@ PYEOF
 }
 
 # _list_defs FILE -- add the functions FILE defines to _list_fns's names[],
-# then those of each file it sources, once each (seen[]). On a FILE that
+# then those of each file it sources, once each (seen). On a FILE that
 # _scan_defs cannot read, set _list_fns's bad to "LINE<TAB>WHY" and fail.
 #
 # A sourced file is found by reading its argument, never by evaluating
@@ -2988,7 +2988,7 @@ PYEOF
 # running the expansion that names it.
 _list_defs() {
 	local file="${1}" out kind a b lib arg
-	seen["${file}"]=1
+	seen+="${file}"$'\n'
 	if ! out=$(_scan_defs "${file}"); then
 		bad="${out##*E$'\t'}"
 		return 1
@@ -3008,7 +3008,7 @@ _list_defs() {
 				echo "${_ME}: -l: not listing what line ${a} of ${file}" \
 					"sources (${b:-a word spanning lines}): found only by" \
 					"running the script" >&2
-			elif [[ -z ${seen["${lib}"]:-} ]] && ! _list_defs "${lib}"; then
+			elif [[ ${seen} != *$'\n'"${lib}"$'\n'* ]] && ! _list_defs "${lib}"; then
 				echo "${_ME}: -l: not listing ${lib}, sourced at line ${a}" \
 					"of ${file}: it cannot be read" >&2
 			fi
