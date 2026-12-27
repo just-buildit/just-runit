@@ -391,8 +391,10 @@ sha256sum "$(jrx -f https://example.com/tool.sh)"
     commit SHA** on GitHub, GitLab or Codeberg. A tag is not enough, because it can be moved. just-runit's own scripts have hashes
     already.
 - **A hash in someone's `aliases.toml` is their word.** Whoever can change that
-    file can change the script and the hash together. To fix a script yourself,
-    write the hash in your command or your `bootstrap.toml`.
+    file can change the script and the hash together. So with
+    `JRX_REQUIRE_HASH=1`, a short name like `tools:build` needs the hash in
+    your command or your `bootstrap.toml`, or a namespace registered at a full
+    commit.
 - **The hash is of that one file.** A script that fetches or sources others
     has to check those itself. On native Windows, a script that runs another
     one from beside it finds none there.

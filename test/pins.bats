@@ -1,4 +1,4 @@
-# shellcheck disable=SC2154  # bats/common-setup export the harness vars
+# shellcheck disable=SC2154,SC2030,SC2031  # bats/common-setup export the harness vars; each test is a subshell
 load 'test_helper/common-setup'
 _common_setup
 
@@ -145,6 +145,37 @@ _sum() { sha256sum "${1}" | cut -d' ' -f1; }
 	assert_output one
 	JRX_REQUIRE_HASH=0 run just-runit "${T}"
 	assert_output one
+}
+
+@test 'JRX_REQUIRE_HASH does not take the hash or commit in a list of short names' {
+	_pins
+	local sha=0123456789abcdef0123456789abcdef01234567 to
+	just-runit ns add tools https://example.com
+	just-runit ns add fixed "gh:o/r@${sha}"
+	export JRX_REQUIRE_HASH=1
+	for to in "${T}#sha256=${SUM}" "https://raw.githubusercontent.com/o/r/${sha}/t.sh"; do
+		printf '[aliases]\nt = "%s"\n' "${to}" >"${FX}/aliases.toml"
+		run just-runit -n tools:t
+		assert_failure
+		assert_output --partial 'looked up in https://example.com/aliases.toml, which can change'
+		refute_line one
+		# With the caller's own hash, and from a list that cannot change.
+		run just-runit -n "tools:t#sha256=${SUM}"
+		assert_output one
+		run just-runit -n -k "sha256:${SUM}" tools:t
+		assert_output one
+		run just-runit -n fixed:t
+		assert_output one
+	done
+	# A list at a commit may still name what is not fixed.
+	printf '[aliases]\nt = "%s"\n' "${T}" >"${FX}/aliases.toml"
+	run just-runit -n fixed:t
+	assert_failure
+	assert_output --partial 'has no hash'
+	printf '[tools.t]\nsource = "tools:t#sha256=%s"\n' "${SUM}" >"${BATS_TEST_TMPDIR}/bootstrap.toml"
+	cd "${BATS_TEST_TMPDIR}"
+	run just-runit install
+	assert_success
 }
 
 @test 'JRX_REQUIRE_HASH leaves just-runit own scripts alone: they have hashes' {
