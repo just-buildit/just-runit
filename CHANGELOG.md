@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.26.1] - 2026-12-27
+
 ### Fixed
 
 - **On Windows, the installer also removes `jbx-ps.sh`**, a file an old
