@@ -220,6 +220,43 @@ foreach ($bad in 'https://h/a/..\..\evil.ps1', 'https://h/x.ps1?v=1', 'https://h
 Check 'a URL whose last part is not a plain name is refused (traversal, query, fragment)' ($threw -eq '111')
 $ok = Resolve-JbSpec -Spec 'https://h/dir/tool.ps1'
 Check 'a plain URL still resolves to its base and name' ($ok.Name -eq 'tool.ps1' -and $ok.Base -eq 'https://h/dir')
+
+# SPEC#sha256=HASH, against a base that is a directory.
+"a hash in the spec"
+$sum = Get-JbSha256 -Path (Join-Path $ns 'echoargs.ps1')
+$r = Resolve-JbSpec -Spec "https://h/x.ps1#sha256=$($sum.ToUpperInvariant())"
+Check 'the hash is taken off the name' ($r.Name -eq 'x.ps1' -and $r.Pin -ceq $sum)
+$r = Invoke-Jbx "echoargs#sha256=$sum" one
+Check 'the right hash runs' ($r.Code -eq 0 -and $r.Out -match 'count=1')
+$r = Invoke-Jbx "echoargs#sha256=$('0' * 64)" one
+Check 'another hash runs nothing' ($r.Code -ne 0 -and $r.Out -match 'checksum mismatch' -and $r.Out -notmatch 'count=')
+$r = Invoke-Jbx "echoargs#sha256:$sum" one
+Check 'a mistyped one is refused' ($r.Code -ne 0 -and $r.Out -match 'is not ''#sha256=')
+Write-TestScript 'pinned.ps1' '"first"'
+Invoke-Jbx pinned | Out-Null
+Write-TestScript 'pinned.ps1' '"second"'
+$r = Invoke-Jbx "pinned#sha256=$(Get-JbSha256 -Path (Join-Path $ns 'pinned.ps1'))"
+Check 'a hash that changed refetches the cached copy' ($r.Code -eq 0 -and $r.Out -match 'second')
+Write-TestScript 'pinsib.ps1' ". (Join-Path `$PSScriptRoot 'pinned.ps1')"
+$r = Invoke-Jbx "pinsib#sha256=$(Get-JbSha256 -Path (Join-Path $ns 'pinsib.ps1'))"
+Check 'a script that runs another beside it is not covered by its hash' (
+    $r.Code -ne 0 -and $r.Out -match 'its hash does not cover' -and $r.Out -notmatch 'second')
+$env:JRX_REQUIRE_HASH = '1'
+$r = Invoke-Jbx echoargs one
+Check 'JRX_REQUIRE_HASH refuses a script with no hash' ($r.Code -ne 0 -and $r.Out -match 'has no hash')
+$r = Invoke-Jbx "echoargs#sha256=$sum" one
+Check '... and runs one that has it' ($r.Code -eq 0)
+Remove-Item Env:JRX_REQUIRE_HASH
+$c = '0123456789abcdef0123456789abcdef01234567'
+Check 'a full commit counts on a public forge only' (
+    (Test-JbAtCommit -Url "https://raw.githubusercontent.com/o/r/$c/t.ps1") -and
+    -not (Test-JbAtCommit -Url 'https://raw.githubusercontent.com/o/r/v1/t.ps1') -and
+    -not (Test-JbAtCommit -Url "https://example.com/o/r/$c/t.ps1"))
+Check 'a redirect stays on its host, or goes from GitHub to its file host' (
+    (Test-JbLanded -From 'https://a.example/x' -To 'https://a.example/y') -and
+    -not (Test-JbLanded -From 'https://a.example/x' -To 'https://b.example/x') -and
+    (Test-JbLanded -From 'https://github.com/x' -To 'https://objects.githubusercontent.com/x') -and
+    -not (Test-JbLanded -From 'https://github.com/x' -To 'https://b.example/x'))
 # Pipeline input reaches the script's stdin, through the same function text
 # get-jrx.ps1 writes into a profile.
 "the default namespace: this release's scripts, checked"

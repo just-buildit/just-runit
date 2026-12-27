@@ -357,7 +357,35 @@ before they run, on every run:
 
 This does not check the installer, the copy of jrx it downloads, or a script
 from anywhere else. For the first two, the [quickstart](index.md) has the
-hashes and the steps. For another site's script, pass `-k`.
+hashes and the steps. For another site's script, [add its hash](#pin).
+
+### Other people's scripts { #pin }
+
+Write the SHA-256 after the name, and jrx runs that file or nothing:
+
+```bash
+jrx https://example.com/tool.sh#sha256=HASH setup
+```
+
+It works wherever a script is named: on the command line, in an
+`aliases.toml`, and as a `source` in [`bootstrap.toml`](bootstrap-toml.md).
+To get a hash, read the script and then hash the copy you read:
+
+```bash
+sha256sum "$(jrx -f https://example.com/tool.sh)"
+```
+
+- **After you change a hash,** the cached copy is fetched again once.
+- **Without a hash, a redirect to another host is refused.** GitHub's own
+    release downloads are allowed.
+- **`JRX_REQUIRE_HASH=1` refuses any script that has neither a hash nor a full
+    commit SHA** on GitHub, GitLab, Codeberg or Bitbucket. A tag is not
+    enough, because it can be moved. just-runit's own scripts have hashes
+    already.
+- **The hash is of that one file.** A script that fetches or sources others
+    has to check those itself. On native Windows, a script that runs another
+    one from beside it is refused.
+- **jrx 0.26 and older ignore the hash:** they run the script unchecked.
 
 ### Your own namespaces
 
@@ -470,19 +498,19 @@ ______________________________________________________________________
 
 ## Options
 
-| Flag           | Description                                                     |
-| -------------- | --------------------------------------------------------------- |
-| `-l`           | List functions the script defines, then exit (see below)        |
-| `-f`           | Fetch only — cache the script, print its path, run nothing      |
-| `-r`           | Refresh — re-fetch even if the cache is fresh                   |
-| `-n`           | No-cache — fetch fresh, discard on exit; the cache is untouched |
-| `-c`           | Clean environment (minimal env, like `sudo` without `-E`)       |
-| `-p VARS`      | Comma-separated vars to pass through when using `-c`            |
-| `-t TTL`       | Cache TTL in seconds. Default `3600`. `0` = keep forever        |
-| `-k HASH`      | Verify before running: `sha256:HASH` or `md5:HASH`              |
-| `-v`           | Verbose — prints fetch/cache activity to stderr                 |
-| `--no-verify`  | Skip TLS certificate checks on jrx's own downloads (see below)  |
-| `-h`, `--help` | This help. After SPEC, either one goes to the script instead    |
+| Flag           | Description                                                                                               |
+| -------------- | --------------------------------------------------------------------------------------------------------- |
+| `-l`           | List functions the script defines, then exit (see below)                                                  |
+| `-f`           | Fetch only — cache the script, print its path, run nothing                                                |
+| `-r`           | Refresh — re-fetch even if the cache is fresh                                                             |
+| `-n`           | No-cache — fetch fresh, discard on exit; the cache is untouched                                           |
+| `-c`           | Clean environment (minimal env, like `sudo` without `-E`)                                                 |
+| `-p VARS`      | Comma-separated vars to pass through when using `-c`                                                      |
+| `-t TTL`       | Cache TTL in seconds. Default `3600`. `0` = keep forever                                                  |
+| `-k HASH`      | Verify before running: `sha256:HASH` or `md5:HASH`. For SHA-256, [`SPEC#sha256=HASH`](#pin) does the same |
+| `-v`           | Verbose — prints fetch/cache activity to stderr                                                           |
+| `--no-verify`  | Skip TLS certificate checks on jrx's own downloads (see below)                                            |
+| `-h`, `--help` | This help. After SPEC, either one goes to the script instead                                              |
 
 ### `--no-verify`
 
