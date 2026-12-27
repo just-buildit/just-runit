@@ -18,11 +18,12 @@ _ns_stub() {
 	: >"${JB_NS_LOG}"
 	cat >"${bin}/curl" <<-'EOF'
 		#!/usr/bin/env bash
-		dest="" url="" head=0
+		dest="" url="" head=0 said=0
 		while [[ $# -gt 0 ]]; do
 			case "${1}" in
 			-o) dest="${2}"; shift 2; continue ;;
 			--head) head=1 ;;
+			*url_effective*) said=1 ;;
 			https://*) url="${1}" ;;
 			esac
 			shift
@@ -36,6 +37,7 @@ _ns_stub() {
 		fi
 		[[ -f ${f} ]] || exit 22
 		cp "${f}" "${dest}"
+		((said == 0)) || printf '%s' "${url}"
 	EOF
 	chmod +x "${bin}/curl"
 	export PATH="${bin}:${PATH}"

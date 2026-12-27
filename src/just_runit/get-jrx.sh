@@ -82,6 +82,12 @@ _jb_install() {
 			"${want_ver}" >&2
 		return 1
 	fi
+	# Set but empty is a hash that got lost (a missing CI variable), not
+	# nobody asking for one.
+	if [[ -n ${JRX_SHA256+set} && -z ${want_sum} ]]; then
+		printf "\033[1;31m  !!  \033[0mJRX_SHA256 is empty; nothing was installed\n" >&2
+		return 1
+	fi
 	want_sum=$(printf '%s' "${want_sum}" | tr 'A-F' 'a-f')
 	if [[ -n ${want_sum} && ! ${want_sum} =~ ^[0-9a-f]{64}$ ]]; then
 		printf "\033[1;31m  !!  \033[0mJRX_SHA256 is not a SHA-256 (64 hex digits); nothing was installed\n" >&2
@@ -135,6 +141,11 @@ _jb_install() {
 	local new_ver
 	new_ver=$(grep '^_VERSION=' "${tmp_runit}" | cut -d'"' -f2)
 	new_ver="${new_ver:-unknown}"
+	if [[ -n ${want_ver} && ${new_ver} != "${want_ver}" ]]; then
+		printf "\033[1;31m  !!  \033[0m%s is v%s, not v%s; nothing was installed\n" \
+			"${RUNIT_URL}" "${new_ver}" "${want_ver}" >&2
+		return 1
+	fi
 
 	local installed="${INSTALL_DIR}/just-runit"
 	if [[ -x ${installed} ]]; then

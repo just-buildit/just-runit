@@ -60,6 +60,29 @@ _sum() { sha256sum "${1}" | cut -d' ' -f1; }
 	assert_output 2
 }
 
+@test 'what a run with a hash fetched is not there for a run without one' {
+	_pins
+	run just-runit "${T}#sha256=${ZERO}"
+	assert_failure
+	run just-runit "${T}#sha256=${SUM}"
+	assert_output one
+	echo 'echo two' >"${FX}/t.sh"
+	run just-runit "${T}"
+	assert_output two
+	# Both copies go, whichever way it is named.
+	just-runit cache clear "${T}#sha256=${SUM}"
+	run find "${XDG_CACHE_HOME}" -type f
+	assert_output ''
+}
+
+@test 'a curl that does not say where it ended is refused' {
+	_pins
+	sed -i.bak 's/said=1/:/' "${BATS_TEST_TMPDIR}/fixture-curl/curl"
+	run just-runit "${T}"
+	assert_failure
+	refute_line one
+}
+
 @test 'a hash in an alias is checked, and -k does not replace it' {
 	_pins
 	just-runit ns add tools https://example.com
@@ -97,12 +120,20 @@ _sum() { sha256sum "${1}" | cut -d' ' -f1; }
 	run just-runit -k "md5:$(md5sum "${FX}/t.sh" | cut -d' ' -f1)" "${T}"
 	assert_failure
 	# A tag can be moved, and another host can put a commit in any path.
-	for url in gh:o/r/t.sh@v1 "https://example.com/o/r/${sha}/t.sh"; do
+	# And a URL can only look like it is at a commit.
+	for url in gh:o/r/t.sh@v1 "https://example.com/o/r/${sha}/t.sh" \
+		"https://raw.githubusercontent.com/o/r/${sha}/../../../evil/r/main/t.sh" \
+		"https://raw.githubusercontent.com/o/r/${sha}/%2e%2e/main/t.sh" \
+		"https://raw.githubusercontent.com/o/r/${sha}/{a,../main}/t.sh" \
+		"gh:o/r/../../../evil/r/main/t.sh@${sha}" \
+		"https://gitlab.com/g/p/-/raw/main/d/-/raw/${sha}/t.sh" \
+		"https://gitlab.com/g/p/-/raw/main/t.sh?/-/raw/${sha}/t.sh"; do
 		run just-runit "${url}"
 		assert_failure
 	done
 	refute [ -s "${JB_FIXTURES_LOG}" ]
-	for url in "${T}#sha256=${SUM}" "gh:o/r/t.sh@${sha}" "https://gitlab.com/g/p//t.sh@${sha}"; do
+	for url in "${T}#sha256=${SUM}" "gh:o/r/t.sh@${sha}" "https://gitlab.com/g/p//t.sh@${sha}" \
+		"https://gitlab.com/g/s/p/-/raw/${sha}/d/t.sh"; do
 		run just-runit "${url}"
 		assert_success
 		assert_output one

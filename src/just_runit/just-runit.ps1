@@ -91,7 +91,7 @@ $ErrorActionPreference = 'Stop'
 
 $script:RunitVersion = '0.26.2'
 $script:SiteRoot = 'https://just-buildit.github.io'
-$script:Pinned = $false # true once the spec is known to have a hash
+$script:Pinned = '' # the hash the spec has, once it is known to have one
 # Each release has a folder of its own there, which never changes.
 $script:DefaultBase = "$($script:SiteRoot)/jbs/v$($script:RunitVersion)"
 
@@ -100,7 +100,7 @@ $script:DefaultBase = "$($script:SiteRoot)/jbs/v$($script:RunitVersion)"
 # script-sums`; `make lint` fails when a script changed and this did not.
 # script-sums: begin
 $script:JbsSums = @{
-    'get-jrx.ps1' = '7172ebb3767f40a4d6e49f0b676881210feb7aefe897ef17641395e48c5db09a'
+    'get-jrx.ps1' = '0ddefd063dd7940522193a0f44d007218b6afb53d4989ea525a3bd8e32c64f7e'
     'install-deps.ps1' = 'd8ad71cf200d7947a0cc0f138e4930437093aedb9236c6a76a248cd3628b05fd'
     'pkg.ps1' = '55974e2865782acfbabc0036d17069b2acc7564b322656c2880a5226ff7dfb96'
     'profile-template.ps1' = '462622c3b7383d8de3e10e09240556cea4a2f685a6561db99cbf3123ead99f89'
@@ -186,7 +186,10 @@ function Test-JbLanded {
         release files from githubusercontent.com.
     #>
     param([Parameter(Mandatory)][uri]$From, [Parameter(Mandatory)][uri]$To)
-    if ($script:Pinned -or $From.Authority -eq $To.Authority) { return $true }
+    if ($script:Pinned) { return $true }
+    # 5.1 follows a redirect from https to http; 7 does not.
+    if ($From.Scheme -eq 'https' -and $To.Scheme -ne 'https') { return $false }
+    if ($From.Authority -eq $To.Authority) { return $true }
     $From.Authority -eq 'github.com' -and $To.Authority -like '*.githubusercontent.com'
 }
 
@@ -194,10 +197,12 @@ function Test-JbAtCommit {
     <#
     .SYNOPSIS
         Does the URL name a file at a full commit, on a host where the
-        commit decides the content? just-runit's _at_commit.
+        commit decides the content? just-runit's _at_commit, which says
+        why only plain characters, no `..`, and GitLab's first /-/.
     #>
     param([Parameter(Mandatory)][string]$Url)
-    $Url -cmatch ('^https://(raw\.githubusercontent\.com/[^/]+/[^/]+/|gitlab\.com/.+/-/raw/|' +
+    if ($Url -notmatch '^https://[A-Za-z0-9._~/@+-]+$' -or $Url -match '/\.\.?(/|$)') { return $false }
+    $Url -cmatch ('^https://(raw\.githubusercontent\.com/[^/]+/[^/]+/|gitlab\.com/((?!-/)[^/]+/)+-/raw/|' +
         '(codeberg|bitbucket)\.org/[^/]+/[^/]+/raw/)[0-9a-f]{40}/')
 }
 
@@ -236,10 +241,13 @@ function Get-JbCachedFile {
     # the mirror's tool.ps1 are different files, and a URL script's
     # toml.ps1 must never stand in for the trusted copy. One directory per
     # base keeps a script and its siblings together, which is where it
-    # looks for them ($PSScriptRoot).
+    # looks for them ($PSScriptRoot). A script with a hash gets a directory
+    # to itself: a run without one must not find it, and nothing unchecked
+    # may lie beside it.
+    $place = if ($script:Pinned -and $Base -ne $script:DefaultBase) { "$Base/$Name#$($script:Pinned)" } else { $Base }
     $sha = [Security.Cryptography.SHA256]::Create()
     try {
-        $hash = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($Base))
+        $hash = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($place))
     } finally { $sha.Dispose() }
     $key = ([BitConverter]::ToString($hash).Replace('-', '')).Substring(0, 16).ToLowerInvariant()
     $dest = Join-Path (Join-Path (Get-JbCacheDir) $key) $Name
@@ -430,7 +438,7 @@ function Invoke-JbRunit {
     }
 
     $r = Resolve-JbSpec -Spec $spec
-    $script:Pinned = [bool]$r.Pin
+    $script:Pinned = "$($r.Pin)"
     $own = $r.Base -eq $script:DefaultBase
     if ($env:JRX_REQUIRE_HASH -and $env:JRX_REQUIRE_HASH -ne '0' -and -not $own -and
         -not $r.Pin -and -not (Test-JbAtCommit -Url "$($r.Base)/$($r.Name)")) {

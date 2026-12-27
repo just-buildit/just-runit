@@ -209,6 +209,9 @@ _stale_cache() {
 	local bin="${home}/.local/bin"
 	mkdir -p "${bin}"
 	cp "${PROJECT_ROOT}"/src/just_runit/*.{sh,ps1} "${PROJECT_ROOT}/src/just_runit/just-runit" "${CASE_FX}/"
+	local real
+	real="$(sed -n 's/^_VERSION="\(.*\)"/\1/p' "${CASE_FX}/just-runit")"
+	sed -i.bak 's/^_VERSION=.*/_VERSION="9.8.7"/' "${CASE_FX}/just-runit"
 	sum="$(sha256sum <"${CASE_FX}/just-runit")"
 	sum="${sum%% *}"
 	# The same version number, but not the same file.
@@ -224,6 +227,13 @@ _stale_cache() {
 	_get JRX_VERSION=9.8.7 JRX_SHA256="${sum/?/x}"
 	assert_failure
 	assert_output --partial 'is not a SHA-256'
+	_get JRX_SHA256=
+	assert_failure
+	assert_output --partial 'JRX_SHA256 is empty'
+	# The folder of one release that serves another.
+	_get JRX_VERSION="${real}"
+	assert_failure
+	assert_output --partial "is v9.8.7, not v${real}"
 	_get JRX_VERSION=../evil
 	assert_failure
 	assert_output --partial 'is not a version'

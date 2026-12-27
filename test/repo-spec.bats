@@ -125,8 +125,15 @@ _resolves_to() {
 	run just-runit 'https://github.com/acme/tools//tool.sh' say b
 	assert_success
 	assert_output 'say:b'
+	# A copy each: what -k fetched is not what a run without it finds.
 	run grep -c tool.sh "${CURL_LOG}"
-	assert_output 1
+	assert_output 2
+	run just-runit -k "sha256:${hash}" 'https://github.com/acme/tools//tool.sh' say d
+	assert_output 'say:d'
+	run just-runit 'https://github.com/acme/tools//tool.sh' say e
+	assert_output 'say:e'
+	run grep -c tool.sh "${CURL_LOG}"
+	assert_output 2
 	run just-runit -r -k "sha256:0000" 'https://github.com/acme/tools//tool.sh' say c
 	assert_failure
 	refute_output --partial 'say:c'

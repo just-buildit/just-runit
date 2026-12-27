@@ -155,7 +155,7 @@ _serve_fixtures() {
 		echo '#!/usr/bin/env bash'
 		printf 'log=%q\n' "${JB_FIXTURES_LOG}"
 		cat <<-'EOF'
-			dest="" url="" fail=0 head=0 dests=() urls=()
+			dest="" url="" fail=0 head=0 said=0 dests=() urls=()
 			while [[ $# -gt 0 ]]; do
 				case "${1}" in
 				-o)
@@ -170,6 +170,7 @@ _serve_fixtures() {
 					;;
 				--fail) fail=1 ;;
 				--head) head=1 ;;
+				*url_effective*) said=1 ;;
 				https://*) url="${1}" urls+=("${1}") ;;
 				esac
 				shift
@@ -202,6 +203,7 @@ _serve_fixtures() {
 				exit 0
 			fi
 			cp "${f}" "${dest}"
+			((said == 0)) || printf '%s' "${url}"
 		EOF
 	} >"${bin}/curl"
 	chmod +x "${bin}/curl"

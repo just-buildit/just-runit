@@ -241,6 +241,17 @@ Write-TestScript 'pinsib.ps1' ". (Join-Path `$PSScriptRoot 'pinned.ps1')"
 $r = Invoke-Jbx "pinsib#sha256=$(Get-JbSha256 -Path (Join-Path $ns 'pinsib.ps1'))"
 Check 'a script that runs another beside it is not covered by its hash' (
     $r.Code -ne 0 -and $r.Out -match 'its hash does not cover' -and $r.Out -notmatch 'second')
+# However it spells "beside", nothing unchecked is there.
+Write-TestScript 'pinsib2.ps1' '. "$PSScriptRoot/pinned.ps1"'
+Invoke-Jbx pinned | Out-Null
+$r = Invoke-Jbx "pinsib2#sha256=$(Get-JbSha256 -Path (Join-Path $ns 'pinsib2.ps1'))"
+Check '... and finds none there, spelled another way' ($r.Out -notmatch 'second')
+# What a run with a hash fetched is not there for a run without one.
+Write-TestScript 'once.ps1' '"with"'
+$r = Invoke-Jbx "once#sha256=$('0' * 64)"
+Write-TestScript 'once.ps1' '"without"'
+$r = Invoke-Jbx once
+Check 'a file refused for its hash is not run later without one' ($r.Out -match 'without')
 $env:JRX_REQUIRE_HASH = '1'
 $r = Invoke-Jbx echoargs one
 Check 'JRX_REQUIRE_HASH refuses a script with no hash' ($r.Code -ne 0 -and $r.Out -match 'has no hash')
@@ -252,9 +263,18 @@ Check 'a full commit counts on a public forge only' (
     (Test-JbAtCommit -Url "https://raw.githubusercontent.com/o/r/$c/t.ps1") -and
     -not (Test-JbAtCommit -Url 'https://raw.githubusercontent.com/o/r/v1/t.ps1') -and
     -not (Test-JbAtCommit -Url "https://example.com/o/r/$c/t.ps1"))
+$no = @("https://raw.githubusercontent.com/o/r/$c/../../../evil/r/main/t.ps1",
+    "https://raw.githubusercontent.com/o/r/$c/%2e%2e/main/t.ps1",
+    "https://raw.githubusercontent.com/o/r/$c/{a,../main/b}/t.ps1",
+    "https://gitlab.com/g/p/-/raw/main/d/-/raw/$c/t.ps1",
+    "https://gitlab.com/g/p/-/raw/main/t.ps1?/-/raw/$c/t.ps1") |
+    Where-Object { Test-JbAtCommit -Url $_ }
+Check 'a URL that only looks like a commit does not count' (-not $no)
+Check '... and a nested GitLab project does' (Test-JbAtCommit -Url "https://gitlab.com/g/s/p/-/raw/$c/d/t.ps1")
 Check 'a redirect stays on its host, or goes from GitHub to its file host' (
     (Test-JbLanded -From 'https://a.example/x' -To 'https://a.example/y') -and
     -not (Test-JbLanded -From 'https://a.example/x' -To 'https://b.example/x') -and
+    -not (Test-JbLanded -From 'https://a.example/x' -To 'http://a.example/x') -and
     (Test-JbLanded -From 'https://github.com/x' -To 'https://objects.githubusercontent.com/x') -and
     -not (Test-JbLanded -From 'https://github.com/x' -To 'https://b.example/x'))
 # Pipeline input reaches the script's stdin, through the same function text
