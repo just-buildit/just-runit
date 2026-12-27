@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **On Windows, the installer also removes `jbx-ps.sh`**, a file an old
+    release left behind, so the empty `%LOCALAPPDATA%\just-bashit` directory
+    goes too.
+
+- **`set-bashrc` and `unset-bashrc` with no arguments change nothing** and
+    exit 1. `unset-bashrc` used to delete every blank line in `~/.bashrc`. It
+    now works with macOS's own `sed` too, and keeps a symlinked `~/.bashrc` a
+    symlink.
+
 ## [0.26.0] - 2026-12-26
 
 ### Changed

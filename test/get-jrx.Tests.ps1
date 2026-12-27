@@ -48,7 +48,9 @@ Check 'dot-sourcing defines the functions and installs nothing' (
 Check 'no bash machinery is left to find or run' (
     -not (Get-Command Find-GitBash, Find-JbBash, Get-JbDriverText -ErrorAction SilentlyContinue))
 $text = Get-Content -Raw -LiteralPath $GetJb
-Check 'the script never names the bash it used to drive' ($text -notmatch 'JB_BASH|jbx-ps\.sh|JB_PS_ARG|Git\\bin\\bash')
+# Its old driver is named once in code, to remove it.
+Check 'the script never names the bash it used to drive' (
+    $text -notmatch 'JB_BASH|JB_PS_ARG|Git\\bin\\bash' -and ([regex]::Matches($text, "'jbx-ps\.sh'")).Count -eq 1)
 
 $sh = Get-Content -Raw (Join-Path $Src 'pkg.sh')
 $shFlags = ([regex]::Match($sh, '(?s)_WINGET_INSTALL_FLAGS=\((.*?)\)').Groups[1].Value -split '\s+') |
@@ -201,12 +203,14 @@ Check 'an existing profile keeps the user''s own lines above the block' (
 # A machine a release up to 0.25 set up: its block under the old markers, its
 # runner in %LOCALAPPDATA%\just-bashit. Everything redirected to a sandbox.
 $lad = Join-Path $root 'lad'; $oldDir = Join-Path $lad 'just-bashit'; $oldRunner = Join-Path $oldDir 'just-runit.ps1'
+$oldDriver = Join-Path $oldDir 'jbx-ps.sh'
 $newRunner = Join-Path (Join-Path $lad 'just-runit') 'just-runit.ps1'
 $savedLad = $env:LOCALAPPDATA; $savedDir = $env:JB_RUNNER_DIR
 $env:LOCALAPPDATA = $lad; Remove-Item Env:JB_RUNNER_DIR
 function Initialize-OldInstall {
     New-Item -ItemType Directory -Force -Path $oldDir | Out-Null
     Set-Content -LiteralPath $oldRunner -Value '# old runner'
+    Set-Content -LiteralPath $oldDriver -Value '# old driver'
     Set-Content -LiteralPath $profileA -Value @('mine above', '# >>> just-bashit get-jb.ps1 >>>',
         "function global:jbx { & '$oldRunner' @args }", '# <<< just-bashit get-jb.ps1 <<<', 'mine below')
 }
@@ -217,6 +221,11 @@ Check 'old install: its block is replaced, the user lines kept' (
     ($after[0..1] -join '|') -eq 'mine above|mine below' -and -not ($after -match 'just-bashit') -and
     @($after -eq '# >>> just-runit get-jrx.ps1 >>>').Count -eq 1)
 Check 'old install: the runner is in just-runit, the old directory gone' ((Test-Path $newRunner) -and -not (Test-Path $oldDir))
+# 0.26.0 took the runner and left the driver: a second run finishes it.
+New-Item -ItemType Directory -Force -Path $oldDir | Out-Null
+Set-Content -LiteralPath $oldDriver -Value '# old driver'
+Get-Content -Raw -LiteralPath $GetJb | Invoke-Expression *>&1 | Out-Null
+Check 'old install: a driver left alone goes too, and the directory with it' (-not (Test-Path $oldDir))
 Initialize-OldInstall
 Set-Content -LiteralPath (Join-Path $oldDir 'mine.txt') -Value 'x'
 Get-Content -Raw -LiteralPath $GetJb | Invoke-Expression *>&1 | Out-Null
@@ -227,7 +236,8 @@ $also = Join-Path $root 'also.ps1'
 Set-Content -LiteralPath $also -Value "function global:mine { & '$oldRunner' @args }"
 $env:JB_PS_PROFILE = $profileA + [IO.Path]::PathSeparator + $also
 $o = Get-Content -Raw -LiteralPath $GetJb | Invoke-Expression *>&1 | Out-String
-Check 'old install: the runner stays while a profile still calls it' ((Test-Path $oldRunner) -and $o -match 'still calls it')
+Check 'old install: the runner stays while a profile still calls it' (
+    (Test-Path $oldRunner) -and -not (Test-Path $oldDriver) -and $o -match 'still calls it')
 $env:JB_PS_PROFILE = $profileA
 $env:JB_RUNNER_DIR = $savedDir
 Get-Content -Raw -LiteralPath $GetJb | Invoke-Expression *>&1 | Out-Null
