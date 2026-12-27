@@ -178,10 +178,50 @@ _sum() { sha256sum "${1}" | cut -d' ' -f1; }
 	assert_success
 }
 
+@test 'JRX_REQUIRE_HASH: under --no-verify a commit does not count, then or later' {
+	_pins
+	local sha=0123456789abcdef0123456789abcdef01234567
+	local at="gh:o/r/t.sh@${sha}"
+	just-runit --no-verify "${at}"
+	echo 'echo two' >"${FX}/t.sh"
+	# What that fetched is not there for a run that checks.
+	JRX_REQUIRE_HASH=1 run just-runit "${at}"
+	assert_output two
+	JRX_REQUIRE_HASH=1 run just-runit --no-verify "${at}"
+	assert_failure
+	assert_output --partial 'takes only a hash'
+	JRX_REQUIRE_HASH=1 run just-runit --no-verify "${at}#sha256=$(_sum "${FX}/t.sh")"
+	assert_success
+	assert_line two
+	just-runit cache clear "https://raw.githubusercontent.com/o/r/${sha}/t.sh"
+	run find "${XDG_CACHE_HOME}" -type f
+	assert_output ''
+}
+
+@test 'JRX_REQUIRE_HASH: a list does not choose among just-runit own scripts either' {
+	_pins
+	just-runit ns add tools https://example.com
+	printf '[aliases]\nt = "https://just-buildit.github.io/jbs/logging.sh"\n' >"${FX}/aliases.toml"
+	JRX_REQUIRE_HASH=1 run just-runit -f tools:t
+	assert_failure
+	assert_output --partial 'which can change'
+}
+
+@test 'JRX_REQUIRE_HASH reaches a jrx run by a script under -c' {
+	_pins
+	# shellcheck disable=SC2016  # the script's own text
+	echo 'echo "strict=${JRX_REQUIRE_HASH:-no}"' >"${FX}/t.sh"
+	JRX_REQUIRE_HASH=1 run just-runit -c "${T}#sha256=$(_sum "${FX}/t.sh")"
+	assert_output strict=1
+}
+
 @test 'JRX_REQUIRE_HASH leaves just-runit own scripts alone: they have hashes' {
 	_pins
-	JRX_REQUIRE_HASH=1 run just-runit -f just-runit:logging
-	assert_success
+	local name
+	for name in just-runit:logging logging https://just-buildit.github.io/jbs/logging.sh; do
+		JRX_REQUIRE_HASH=1 run just-runit -f "${name}"
+		assert_success
+	done
 }
 
 # macOS's bash is 3.2, where ${x,,} is a "bad substitution" that ends jrx on

@@ -13,6 +13,7 @@ IFS=$'\n\t'
 # ---- defaults ---------------------------------------------------------------
 
 _CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/just-runit"
+_JBS_CACHE_DIR="${_CACHE_DIR}/jbs" # just-runit's own scripts
 _ME="$(basename "$0")"
 _VERSION="0.26.2"
 _DEFAULT_TTL=3600
@@ -900,7 +901,7 @@ if [[ ${_ME} == "just-runit" ]]; then
 				_CACHE_TARGET="${_CACHE_TARGET%%#*}"
 				_key=$(printf '%s' "${_CACHE_TARGET}" | _sha256)
 				_removed=0
-				for _f in "${_CACHE_DIR}/${_key}"{,-pinned}.{sh,py,ps1,meta}; do
+				for _f in "${_CACHE_DIR}"/{,no-verify/}"${_key}"{,-pinned}.{sh,py,ps1,meta}; do
 					[[ -f ${_f} ]] && {
 						rm -f "${_f}"
 						_removed=1
@@ -1205,6 +1206,10 @@ shift "$((OPTIND - 1))"
 
 if [[ ${OPT_NO_VERIFY} -eq 1 ]]; then
 	_CURL_TLS=(--insecure)
+	# A cache of its own: a run that checks TLS must not find what one that
+	# did not has fetched. just-runit's own scripts have hashes, so they
+	# keep theirs.
+	_CACHE_DIR+="/no-verify"
 	echo "${_ME}: warning: --no-verify: TLS certificates are not checked" >&2
 fi
 
@@ -2037,7 +2042,7 @@ _jbs_fetch() {
 # They are fetched into a folder beside the final one and moved into place, so
 # an interrupted or refused fetch leaves nothing a later run could pick up.
 _acquire_jbs() {
-	local name="${1}" root="${_CACHE_DIR}/jbs" dir new
+	local name="${1}" root="${_JBS_CACHE_DIR}" dir new
 	[[ ${name} == *.sh || ${name} == *.ps1 ]] || name="${name}.sh"
 	_jbs_ships "${name}" ||
 		_err "just-runit ${_VERSION} has no script '${name}'"
@@ -3051,6 +3056,8 @@ _run_python() {
 	_log "using uv run"
 	if [[ ${OPT_CLEAN} -eq 1 ]]; then
 		local env_pairs=("HOME=${HOME}" "TERM=${TERM:-}" "PATH=${PATH}")
+		# A jrx the script runs is to be as strict as this one.
+		[[ -z ${JRX_REQUIRE_HASH:-} ]] || env_pairs+=("JRX_REQUIRE_HASH=${JRX_REQUIRE_HASH}")
 		local v
 		for v in "${OPT_PASS[@]+"${OPT_PASS[@]}"}"; do
 			env_pairs+=("${v}=${!v:-}")
@@ -3105,6 +3112,8 @@ _run() {
 
 	if [[ ${OPT_CLEAN} -eq 1 ]]; then
 		local env_pairs=("HOME=${HOME}" "TERM=${TERM:-}" "PATH=${PATH}")
+		# A jrx the script runs is to be as strict as this one.
+		[[ -z ${JRX_REQUIRE_HASH:-} ]] || env_pairs+=("JRX_REQUIRE_HASH=${JRX_REQUIRE_HASH}")
 		local v
 		for v in "${OPT_PASS[@]+"${OPT_PASS[@]}"}"; do
 			env_pairs+=("${v}=${!v:-}")
@@ -3162,19 +3171,32 @@ _log "resolved: ${URL}"
 # _require_hash -- JRX_REQUIRE_HASH: refuse SPEC unless the caller fixed what
 # it runs. A short name is looked up in its namespace's aliases.toml, whose
 # owner can change the script and the hash there together, so that hash (or
-# commit) counts only when the list is itself at a full commit.
+# commit) counts only when the list is itself at a full commit. And a commit
+# is only a name, which --no-verify lets any server answer to.
 _require_hash() {
-	local list=""
-	[[ ${_OWN_SUM} -eq 0 && ${URL} != jbs:* && -z $(_jbs_name "${URL}") ]] || return 0
+	local list="" ours=0
+	[[ ${_OWN_SUM} -eq 0 ]] || return 0
 	case "${RAW_SPEC}" in
 	*://* | gh:*) ;;
+	just-runit:* | just-bashit:*) return 0 ;;
 	*:*) list="$(_ns_base "${RAW_SPEC%%:*}")/aliases.toml" ;;
-	*) list="$(_ns_base "${_JB_DEFAULT_NS}")/aliases.toml" ;;
+	*)
+		# just-runit's own short names are not looked up in a list.
+		if _jbs_ships "${RAW_SPEC}.sh" || _jbs_ships "${RAW_SPEC}.ps1"; then
+			return 0
+		fi
+		list="$(_ns_base "${_JB_DEFAULT_NS}")/aliases.toml"
+		;;
 	esac
+	# just-runit's own scripts are checked, but WHICH one is the list's word.
+	if [[ ${URL} == jbs:* || -n $(_jbs_name "${URL}") ]]; then ours=1; fi
+	[[ ${ours} -eq 0 || -n ${list} ]] || return 0
+	[[ ${OPT_NO_VERIFY} -eq 0 ]] ||
+		_err "with --no-verify, JRX_REQUIRE_HASH takes only a hash; add it: ${RAW_SPEC}#sha256=HASH"
 	if [[ -n ${list} ]] && ! _at_commit "${list}"; then
 		_err "${RAW_SPEC} is looked up in ${list}, which can change, and JRX_REQUIRE_HASH is set; add the hash yourself: ${RAW_SPEC}#sha256=HASH"
 	fi
-	[[ ${_PINNED} -eq 1 ]] || _at_commit "${URL}" ||
+	[[ ${ours} -eq 1 || ${_PINNED} -eq 1 ]] || _at_commit "${URL}" ||
 		_err "${URL} has no hash and JRX_REQUIRE_HASH is set; add #sha256=HASH, or name a full commit"
 }
 [[ ${JRX_REQUIRE_HASH:-0} == 0 ]] || _require_hash
