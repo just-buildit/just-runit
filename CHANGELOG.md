@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.26.2] - 2026-12-27
+
 ### Fixed
 
 - **On Windows, `jrx setup-system -SshdAllow` with more than one address now
