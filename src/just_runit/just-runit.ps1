@@ -89,7 +89,7 @@
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 
-$script:RunitVersion = '0.26.2'
+$script:RunitVersion = '0.27.0'
 $script:SiteRoot = 'https://just-buildit.github.io'
 $script:Pinned = '' # the hash the spec has, once it is known to have one
 # Each release has a folder of its own there, which never changes.

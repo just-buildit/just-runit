@@ -15,7 +15,7 @@ IFS=$'\n\t'
 _CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/just-runit"
 _JBS_CACHE_DIR="${_CACHE_DIR}/jbs" # just-runit's own scripts
 _ME="$(basename "$0")"
-_VERSION="0.26.2"
+_VERSION="0.27.0"
 _DEFAULT_TTL=3600
 
 # Default namespace base URL (just-buildit org pages root).
