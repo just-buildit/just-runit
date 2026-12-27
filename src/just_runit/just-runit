@@ -980,12 +980,12 @@ if [[ ${_ME} == "just-runit" ]]; then
 		# (just-bashit#117).
 		for _src in "${_sources[@]}"; do
 			printf '  -> %s ' "${_src}"
-			if "${_runner}" "${_install_opts[@]+"${_install_opts[@]}"}" \
-				-f "${_src}" >/dev/null 2>&1; then
+			if _why=$("${_runner}" "${_install_opts[@]+"${_install_opts[@]}"}" \
+				-f "${_src}" 2>&1 >/dev/null); then
 				printf 'ok\n'
 				((_ok++)) || true
 			else
-				printf 'failed\n' >&2
+				printf 'failed\n%s\n' "${_why}" >&2
 				((_fail++)) || true
 			fi
 		done
@@ -1048,6 +1048,7 @@ OPT_LIST=0
 OPT_FETCH=0
 OPT_TTL="${_DEFAULT_TTL}"
 OPT_CHECKSUM=""
+_PINNED=0 # 1 once a SHA-256 for SPEC is known
 OPT_NO_VERIFY=0
 _CURL_TLS=()
 OPT_PASS=()
@@ -1097,6 +1098,10 @@ read -r -d '' HELP <<-EOF || true
 	${_ns_help}
 	  Add your own: just-runit ns add NAME BASE
 
+	  SPEC#sha256=HASH runs only the file with that hash. Without one, a
+	  redirect to another host is refused. JRX_REQUIRE_HASH=1 refuses any
+	  script that has neither a hash nor a full commit.
+
 	Options:
 	  -k HASH      verify before running: sha256:HASH or md5:HASH
 	  -l           list the functions SPEC defines; run nothing
@@ -1117,7 +1122,7 @@ read -r -d '' HELP <<-EOF || true
 	  jrx just-runit:datetime iso-8601-basic
 	  jrx -l just-runit:logging
 	  jrx gh:user/repo/tool.sh@v2.1.0 setup
-	  jrx -k sha256:HASH https://example.com/tool.sh
+	  jrx https://example.com/tool.sh#sha256=HASH
 
 	More: https://just-buildit.github.io/just-runit/just-runit/
 	just-runit also has commands (install, cache, secret, ns): just-runit -h
@@ -1887,6 +1892,20 @@ _curl_redir_init() {
 	fi
 }
 
+# _landed_ok URL LANDED -- may a fetch of URL end at LANDED? Not at another
+# host, unless SPEC has a hash (_PINNED): then what arrives is checked, and
+# where from does not matter. GitHub serves its own release files from
+# githubusercontent.com, so that one is not another host.
+_landed_ok() {
+	local from="${1#https://}" to="${2#https://}"
+	from="${from%%/*}" to="${to%%/*}"
+	from="${from,,}" to="${to,,}"
+	[[ ${_PINNED} -eq 1 || ${from} == "${to}" ]] && return
+	[[ ${from} == github.com && ${to} == *.githubusercontent.com ]] && return
+	echo "${_ME}: ${1} redirects to ${to}; nothing was kept. Use the final URL, or add its hash: URL#sha256=HASH" >&2
+	return 1
+}
+
 # _curl_get URL DEST -- the one bounded, fail-closed download every fetch
 # makes: --fail, so an HTTP error is a failure and no error body reaches DEST,
 # and the probed retry flags above, so a transient blip is retried a bounded
@@ -1896,9 +1915,15 @@ _curl_get() {
 	_curl_retry_opts_init
 	_curl_tls_init
 	_curl_redir_init "${1}"
-	curl -sSL "${_CURL_REDIR[@]+"${_CURL_REDIR[@]}"}" --fail --proto '=https' --tlsv1.2 "${_CURL_TLS[@]+"${_CURL_TLS[@]}"}" \
+	local landed
+	landed=$(curl -sSL "${_CURL_REDIR[@]+"${_CURL_REDIR[@]}"}" --fail --proto '=https' --tlsv1.2 "${_CURL_TLS[@]+"${_CURL_TLS[@]}"}" \
 		"${_CURL_RETRY_OPTS[@]}" --connect-timeout 30 \
-		-o "${2}" "${1}"
+		-w '%{url_effective}' -o "${2}" "${1}") || return
+	# curl always says where it ended; nothing said is a stand-in for curl.
+	if ! _landed_ok "${1}" "${landed:-${1}}"; then
+		rm -f "${2}"
+		return 47
+	fi
 }
 
 _fetch_to() {
@@ -2061,6 +2086,27 @@ _acquire() {
 }
 
 # ---- checksum ---------------------------------------------------------------
+
+# _pin_of SPEC -- the hash in SPEC's `#sha256=HASH`, or nothing. A fragment is
+# never sent to a server, so a jrx from before this fetches the same file and
+# does not check it. Any other fragment is refused: a mistyped one must not
+# read as "no hash".
+_pin_of() {
+	[[ ${1} == *'#'* ]] || return 0
+	[[ ${1#*#} =~ ^sha256=([0-9a-fA-F]{64})$ ]] ||
+		_err "'#${1#*#}' is not '#sha256=' and 64 hex digits"
+	printf 'sha256:%s\n' "${BASH_REMATCH[1],,}"
+}
+
+# _at_commit URL -- does URL name a file at a full commit, on a host where the
+# commit decides the content? Only the public forges: another host may serve
+# anything under a path that looks the same.
+_at_commit() {
+	local sha='[0-9a-f]{40}'
+	[[ ${1} =~ ^https://raw\.githubusercontent\.com/[^/]+/[^/]+/${sha}/ ||
+		${1} =~ ^https://gitlab\.com/.+/-/raw/${sha}/ ||
+		${1} =~ ^https://(codeberg|bitbucket)\.org/[^/]+/[^/]+/raw/${sha}/ ]]
+}
 
 _verify() {
 	local file="${1}" spec="${2}"
@@ -3062,6 +3108,14 @@ if [[ ${OPT_NO_CACHE} -eq 1 ]]; then
 	trap 'rm -rf "${_NO_CACHE_DIR}"' EXIT
 fi
 
+# The hashes SCRIPT must have: -k's, and one written in SPEC or in the alias
+# SPEC names. All of them, so an alias's hash is not waived by the caller's.
+_SUMS=()
+[[ -z ${OPT_CHECKSUM} ]] || _SUMS+=("${OPT_CHECKSUM}")
+_pin=$(_pin_of "${RAW_SPEC}")
+[[ -z ${_pin} ]] || _SUMS+=("${_pin}")
+RAW_SPEC="${RAW_SPEC%%#*}"
+
 URL=""
 _PS1=0
 if [[ -n ${_PS1_OUT} && ${OPT_LIST} -eq 0 && ${OPT_FETCH} -eq 0 &&
@@ -3070,12 +3124,34 @@ if [[ -n ${_PS1_OUT} && ${OPT_LIST} -eq 0 && ${OPT_FETCH} -eq 0 &&
 	[[ -n ${URL} ]] && _PS1=1
 fi
 [[ -n ${URL} ]] || URL=$(_resolve "${RAW_SPEC}")
+_pin=$(_pin_of "${URL}")
+[[ -z ${_pin} ]] || _SUMS+=("${_pin}")
+URL="${URL%%#*}"
 _log "resolved: ${URL}"
+
+# Only now: the aliases.toml that _resolve reads is not what a hash is of.
+# md5 does not count, since two files can be made to share one.
+[[ " ${_SUMS[*]+"${_SUMS[*]}"}" != *sha256:* ]] || _PINNED=1
+
+if [[ ${JRX_REQUIRE_HASH:-0} != 0 && ${_PINNED} -eq 0 && ${URL} != jbs:* &&
+	-z $(_jbs_name "${URL}") ]] && ! _at_commit "${URL}"; then
+	_err "${URL} has no hash and JRX_REQUIRE_HASH is set; add #sha256=HASH, or name a full commit"
+fi
 
 SCRIPT=$(_acquire "${URL}")
 _log "script: ${SCRIPT}"
 
-[[ -n ${OPT_CHECKSUM} ]] && _verify "${SCRIPT}" "${OPT_CHECKSUM}"
+_verify_all() {
+	local sum
+	for sum in "${_SUMS[@]+"${_SUMS[@]}"}"; do _verify "${SCRIPT}" "${sum}"; done
+}
+# A cached copy may be from before the hash was changed: fetch once more
+# before calling it a mismatch.
+if [[ ${OPT_REFRESH} -eq 0 && ${OPT_NO_CACHE} -eq 0 ]] && ! (_verify_all) 2>/dev/null; then
+	OPT_REFRESH=1
+	SCRIPT=$(_acquire "${URL}")
+fi
+_verify_all
 
 # Before anything reads the script as code: -l below sources it.
 if [[ ${OPT_FETCH} -eq 1 ]]; then

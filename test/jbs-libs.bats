@@ -175,7 +175,7 @@ _release() {
 
 # The real curl, against a real redirect: the fixture curl has no opinion on
 # --max-redirs. curl reads the site's address from a .curlrc.
-@test 'a redirect from the org site is refused, from another site followed' {
+@test 'a redirect from the org site is refused, from another site only within it' {
 	command -v python3 >/dev/null || skip 'needs python3 for the server'
 	command -v openssl >/dev/null || skip 'needs openssl for the certificate'
 	local d="${BATS_TEST_TMPDIR}/www" port
@@ -188,9 +188,11 @@ _release() {
 		class H(http.server.BaseHTTPRequestHandler):
 		    def do_GET(self):
 		        moved = self.path != "/target.sh"
+		        to = {"/away.sh": "https://third.invalid",
+		              "/asset.sh": "https://objects.githubusercontent.com"}
 		        self.send_response(302 if moved else 200)
 		        if moved:
-		            self.send_header("Location", "/target.sh")
+		            self.send_header("Location", to.get(self.path, "") + "/target.sh")
 		        body = b"echo arrived\n"
 		        self.send_header("Content-Length", str(len(body)))
 		        self.end_headers()
@@ -225,9 +227,23 @@ _release() {
 	local own_status=${status} own_output="${output}"
 	PATH="${d}/bin:${PATH}" CURL_HOME="${d}" HOME="${d}" \
 		run just-runit https://elsewhere.invalid/moved.sh
+	local near_status=${status} near_output="${output}"
+	# To another host: only with a hash, or GitHub to its own file host.
+	local sum spec
+	sum="$(printf 'echo arrived\n' | sha256sum | cut -d' ' -f1)"
+	local -a got=()
+	for spec in https://elsewhere.invalid/away.sh \
+		"https://elsewhere.invalid/away.sh#sha256=${sum}" \
+		https://github.com/asset.sh https://github.com/away.sh; do
+		PATH="${d}/bin:${PATH}" CURL_HOME="${d}" HOME="${d}" run just-runit -n "${spec}"
+		got+=("${status} ${output}")
+	done
 	kill "${server}"
-	assert_success
-	assert_output arrived
+	assert_equal "${near_status} ${near_output}" '0 arrived'
+	[[ ${got[0]} == '1 '*'redirects to third.invalid'* && ${got[0]} != *arrived* ]]
+	assert_equal "${got[1]}" '0 arrived'
+	assert_equal "${got[2]}" '0 arrived'
+	[[ ${got[3]} == '1 '*'redirects to third.invalid'* && ${got[3]} != *arrived* ]]
 	assert_equal "${own_status}" 1
 	[[ ${own_output} == *'fetch failed'* && ${own_output} != *arrived* ]]
 }

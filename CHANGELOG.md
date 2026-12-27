@@ -11,6 +11,20 @@
     the release and `JRX_SHA256` the hash it must have; anything else is
     refused and what is installed is left as it was.
 
+- **A script's SHA-256 can be written after its name**, as in
+    `jrx https://example.com/tool.sh#sha256=HASH`, also in `aliases.toml` and
+    `bootstrap.toml`. Only the file with that hash runs.
+
+- **`JRX_REQUIRE_HASH=1` refuses a script that has neither a hash nor a full
+    commit SHA.**
+
+### Changed
+
+- **Without a hash, a redirect to another host is refused.** GitHub's own
+    release downloads still work.
+
+- **`just-runit install` says why a tool failed.**
+
 ### Fixed
 
 - **`get-jrx.sh` fails when it installs nothing.** It used to end with
