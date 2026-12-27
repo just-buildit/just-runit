@@ -27,6 +27,11 @@ ______________________________________________________________________
     ```bash
     make script-sums
     ```
+- [ ] On the release branch, after the bump, the installer hashes the docs
+    front page shows are rewritten (`make lint` fails until they are):
+    ```bash
+    make installer-sums
+    ```
 - [ ] Every version string in the repo agrees:
     ```bash
     make version-check

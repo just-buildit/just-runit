@@ -181,6 +181,19 @@ script-sums: ## Write the script hashes into just-runit and just-runit.ps1
 script-sums-check: ## Verify the script hashes the runners carry
 	@bash scripts/script-sums.sh --check
 
+# ── installer sums ────────────────────────────────────────────────────────────
+# The text on the docs front page that shows the installer's SHA-256 and how to
+# read it first. It names a release, so it is rewritten on the release branch.
+LOCAL_TARGETS += installer-sums installer-sums-check
+
+installer-sums: ## Write the installer hashes the docs show
+	@bash scripts/installer-sums.sh --write
+
+installer-sums-check: ## Verify the installer hashes the docs show
+	@bash scripts/installer-sums.sh --check
+
+RELEASE_BRANCH_NOTES = @echo "  - make installer-sums  (the hashes the docs show)"
+
 # ── workflow coverage ─────────────────────────────────────────────────────────
 # gates-home-check asks whether every gate is reached by a CI target. This
 # asks the same question of the workflow itself: does every artifact hand-off

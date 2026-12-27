@@ -77,6 +77,13 @@ repos:
         pass_filenames: false
         always_run: true
 
+      - id: installer-sums-check
+        name: installer-sums-check
+        entry: make -s installer-sums-check
+        language: system
+        pass_filenames: false
+        always_run: true
+
       - id: workflow-check
         name: workflow-check
         entry: make -s workflow-check
