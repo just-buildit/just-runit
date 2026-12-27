@@ -87,7 +87,7 @@
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 
-$script:RunitVersion = '0.26.0'
+$script:RunitVersion = '0.26.1'
 $script:SiteRoot = 'https://just-buildit.github.io'
 # Each release has a folder of its own there, which never changes.
 $script:DefaultBase = "$($script:SiteRoot)/jbs/v$($script:RunitVersion)"
