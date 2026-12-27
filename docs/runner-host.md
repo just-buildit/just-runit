@@ -3,10 +3,10 @@
 Host GitHub Actions jobs for an org on a Mac, each in a throwaway Tart VM.
 
 ```bash
-jb-runner-host image      # build the clean image (once, and to upgrade)
-jb-runner-host install    # LaunchDaemon: run jobs from boot (uses sudo)
-jb-runner-host status     # daemon, VMs, and the org's registered runners
-jb-runner-host uninstall  # remove the daemon and any job VMs (uses sudo)
+jrx-runner-host image      # build the clean image (once, and to upgrade)
+jrx-runner-host install    # LaunchDaemon: run jobs from boot (uses sudo)
+jrx-runner-host status     # daemon, VMs, and the org's registered runners
+jrx-runner-host uninstall  # remove the daemon and any job VMs (uses sudo)
 ```
 
 The script is `src/just_runit/runner-host.sh`. It needs macOS on Apple
@@ -63,10 +63,13 @@ is the org, with the Organization permission **Self-hosted runners: Read and
 write**. A fine-grained token has one resource owner, so a second org needs a
 token of its own.
 
-| org                             | token file (mode 600)                   |
-| ------------------------------- | --------------------------------------- |
-| `JRX_RUNNER_ORG` (just-buildit) | `~/.config/jb-runner/token`             |
-| any other, e.g. doppler-dsp     | `~/.config/jb-runner/token.doppler-dsp` |
+| org                             | token file (mode 600)                           |
+| ------------------------------- | ----------------------------------------------- |
+| `JRX_RUNNER_ORG` (just-buildit) | `~/.config/just-runit/runner/token`             |
+| any other, e.g. doppler-dsp     | `~/.config/just-runit/runner/token.doppler-dsp` |
+
+Up to 0.25 the folder was `~/.config/jb-runner`. It is still read while the new
+one is not there.
 
 `token.<org>` sits beside `JRX_RUNNER_TOKEN_FILE`, and wins for
 `JRX_RUNNER_ORG` too when it exists. Another org never falls back to the
@@ -110,7 +113,7 @@ when installing:
 
 ```bash
 just-runit secret set login-keychain --backend age   # asks, without echo
-JRX_RUNNER_KEYCHAIN_SECRET=login-keychain jb-runner-host install
+JRX_RUNNER_KEYCHAIN_SECRET=login-keychain jrx-runner-host install
 ```
 
 Before each VM boots, `run` checks the keychain. If it is locked, `run` reads
@@ -209,4 +212,4 @@ registered with `--disableupdate`, and GitHub stops sending jobs to a runner
 more than 30 days behind the latest release. So re-pin and re-run `image` at
 least monthly.
 
-The daemon logs to `~/Library/Logs/jb-runner.log`.
+The daemon logs to `~/Library/Logs/just-runit-runner.log`.

@@ -4,8 +4,8 @@ Publish WSL2's ssh keys to Windows, with the NTFS ACLs Windows OpenSSH
 insists on.
 
 ```bash
-jb-ssh-to-windows            # publish every private key in ~/.ssh
-jb-ssh-to-windows --dry-run  # show what would happen, change nothing
+jrx-ssh-to-windows            # publish every private key in ~/.ssh
+jrx-ssh-to-windows --dry-run  # show what would happen, change nothing
 ```
 
 The script is `src/just_runit/ssh-to-windows.sh`; it needs nothing but

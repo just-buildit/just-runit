@@ -17,6 +17,13 @@
     library's:** `toml-get-packages`, `toml-discover-groups` and so on. The
     names with underscores still work.
 
+- **The commands are `jrx-inspect`, `jrx-setup-system`, `jrx-ssh-to-windows`
+    and `jrx-runner-host`**, and `--os-upgrade-no-pass` installs
+    `jrx-os-upgrade`. The `jb-*` names still work.
+
+- **Your namespaces and the runner's files live under `just-runit` folders.**
+    The old places are still read.
+
 ### Fixed
 
 - **`update-path` again recognizes `profile.sh` from an older setup**, and

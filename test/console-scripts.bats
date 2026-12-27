@@ -35,6 +35,16 @@ PY
 	assert_line 'jbx=just_runit._launcher:jbx'
 }
 
+@test "console scripts: each jrx-* command has its old jb-* name too" {
+	local name
+	run _scripts
+	assert_success
+	for name in inspect setup-system ssh-to-windows runner-host; do
+		assert_line "jrx-${name}=just_runit._launcher:jb_${name//-/_}"
+		assert_line "jb-${name}=just_runit._launcher:jb_${name//-/_}"
+	done
+}
+
 @test "console scripts: jb is not installed" {
 	run _scripts
 	assert_success

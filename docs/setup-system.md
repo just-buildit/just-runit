@@ -767,14 +767,14 @@ maintenance bot. None of them has a terminal to type a sudo password into,
 so `sudo -n apt-get upgrade` fails with `a password is required`. The flag
 grants that one command and no other:
 
-| File                            | Owner, mode | What it is                                                                                                                                                                            |
-| ------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/usr/local/sbin/jb-os-upgrade` | root, 0755  | This machine's full upgrade (`apt-get update` + `upgrade`, `pacman -Syu`, `dnf upgrade`, `zypper update` or `apk upgrade`), non-interactive. It takes no arguments and never reboots. |
-| `/etc/sudoers.d/jb-os-upgrade`  | root, 0440  | `<you> ALL=(root) NOPASSWD: /usr/local/sbin/jb-os-upgrade ""`, where `""` means no arguments are allowed.                                                                             |
+| File                             | Owner, mode | What it is                                                                                                                                                                            |
+| -------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/usr/local/sbin/jrx-os-upgrade` | root, 0755  | This machine's full upgrade (`apt-get update` + `upgrade`, `pacman -Syu`, `dnf upgrade`, `zypper update` or `apk upgrade`), non-interactive. It takes no arguments and never reboots. |
+| `/etc/sudoers.d/jrx-os-upgrade`  | root, 0440  | `<you> ALL=(root) NOPASSWD: /usr/local/sbin/jrx-os-upgrade ""`, where `""` means no arguments are allowed.                                                                            |
 
 ```sh
 jrx setup-system -s deps --os-upgrade-no-pass   # asks for your password once
-sudo -n jb-os-upgrade                          # from then on, never
+sudo -n jrx-os-upgrade                          # from then on, never
 ```
 
 A rule naming the package manager itself would also let anyone holding the
@@ -788,7 +788,10 @@ It is never part of a default run or of `bootstrap.toml`: a privilege is
 granted only when asked for by name. On macOS there is nothing to grant,
 because brew upgrades without sudo. Re-running it is safe, and it asks for
 no password once the rule is in effect. To undo it, run
-`sudo rm /etc/sudoers.d/jb-os-upgrade /usr/local/sbin/jb-os-upgrade`.
+`sudo rm /etc/sudoers.d/jrx-os-upgrade /usr/local/sbin/jrx-os-upgrade`.
+Up to 0.25 both files were named `jb-os-upgrade`. A machine that has those keeps
+them, and `sudo -n jb-os-upgrade` still works there; remove them the same way
+once nothing calls it.
 
 ______________________________________________________________________
 

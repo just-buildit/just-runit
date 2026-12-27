@@ -174,10 +174,10 @@ read -r -d '' HELP <<-'EOF' || true
 	                             a new one admits any. Windows only.
 	       --os-upgrade-no-pass  Also let this user upgrade the OS packages
 	                             with no password, and nothing else: writes
-	                             a root-owned /usr/local/sbin/jb-os-upgrade
+	                             a root-owned /usr/local/sbin/jrx-os-upgrade
 	                             (no arguments, never reboots) and a sudoers
 	                             rule for exactly that. For unattended
-	                             upgrades (sudo -n jb-os-upgrade). Linux.
+	                             upgrades (sudo -n jrx-os-upgrade). Linux.
 	       --template [PATH]     Write the bashrc template to PATH (or stdout).
 	       --template-profile [PATH]
 	                             Write the profile template to PATH (or stdout).
@@ -1262,13 +1262,16 @@ step_certs() {
 # NOPASSWD. A rule naming the package manager instead would also pass
 # `pacman -U <any package>`, which is root for anyone holding the account.
 #
+# Up to 0.25 both files were called jb-os-upgrade. Those are left alone:
+# whatever calls `sudo -n jb-os-upgrade` today goes on working.
+#
 # The rule is checked with visudo before it is installed, and the result is
 # verified by asking sudo, not assumed: a sudoers without the sudoers.d
 # include would take the file and ignore it.
 # ---------------------------------------------------------------------------
 _OSUP_ROOT="${JRX_OSUP_ROOT:-${JB_OSUP_ROOT:-}}"
-_OSUP_BIN=/usr/local/sbin/jb-os-upgrade
-_OSUP_RULE=/etc/sudoers.d/jb-os-upgrade
+_OSUP_BIN=/usr/local/sbin/jrx-os-upgrade
+_OSUP_RULE=/etc/sudoers.d/jrx-os-upgrade
 
 # _osup_cmd PM -- the non-interactive full upgrade for a package manager,
 # one command per line; fails for one with nothing to do here (brew needs
@@ -1293,14 +1296,14 @@ _osup_cmd() {
 _osup_script() {
 	cat <<-EOF
 		#!/bin/sh
-		# jb-os-upgrade -- written by just-runit setup-system
+		# jrx-os-upgrade -- written by just-runit setup-system
 		# --os-upgrade-no-pass. Upgrades the OS packages ($1),
 		# non-interactively. Never reboots. Takes no arguments.
 		set -eu
 		PATH=/usr/sbin:/usr/bin:/sbin:/bin
 		export PATH
 		if [ \$# -ne 0 ]; then
-		    echo "jb-os-upgrade takes no arguments" >&2
+		    echo "jrx-os-upgrade takes no arguments" >&2
 		    exit 2
 		fi
 	EOF
@@ -1342,7 +1345,7 @@ _os_upgrade_nopass() {
 	user="$(id -un)"
 	bin="${_OSUP_ROOT}${_OSUP_BIN}"
 	rule="${_OSUP_ROOT}${_OSUP_RULE}"
-	tmp="$(mktemp -d "${TMPDIR:-/tmp}/jb-os-upgrade.XXXXXX")"
+	tmp="$(mktemp -d "${TMPDIR:-/tmp}/jrx-os-upgrade.XXXXXX")"
 	_osup_script "${pm}" >"${tmp}/bin"
 	printf '%s ALL=(root) NOPASSWD: %s ""\n' "${user}" "${_OSUP_BIN}" >"${tmp}/rule"
 
@@ -1358,7 +1361,7 @@ _os_upgrade_nopass() {
 	_sudo_init
 	if [[ ${DRY_RUN} -eq 1 ]]; then
 		_info "would allow ${user}: sudo -n ${_OSUP_BIN} (${pm})"
-		_priv install -m 0755 "<jb-os-upgrade for ${pm}>" "${bin}"
+		_priv install -m 0755 "<jrx-os-upgrade for ${pm}>" "${bin}"
 		_priv install -m 0440 "<${user} NOPASSWD: ${_OSUP_BIN}>" "${rule}"
 		rm -rf "${tmp}"
 		_result "os-upgrade-no-pass: ok (dry run)"

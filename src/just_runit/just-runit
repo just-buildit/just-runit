@@ -62,8 +62,8 @@ ab067562db9a1cd23a590f9396c3d73924b70294a93da5915027b912447555e2  network.sh
 08051f8bb228e11cfa08f7c2a94f9153d0c3813e2bbe8389c22e22eba8489aec  path.sh
 7be9b28fcef81850971d6960b27482800ae2bf48db63d6540531208dd14c6c33  pkg.sh
 1f37ea540c62e21e411fe8529367e7c971724c4533ed384132f95dcaf6533cf4  profile-template.sh
-c65080f3161a3e3425ce3a0abcb77aa93db0ca33b980e120b8302b5eca71dfc4  runner-host.sh
-e03b8a2a35030da8de7e466b36a3dceb889f2af95fdd81dd85847d9e9124ea6b  setup-system.sh
+e398d935c0e8f56366f752255c070dedff41d7eeb8c5764643a64f29e11a8257  runner-host.sh
+80d7b84be602c81812872c6236458800d21c2aed921c976c1c22fe848bc01080  setup-system.sh
 df2e10cb4e5cc36c400526a373344470f840a26e4471e157b42715b2a9fdc51d  ssh-to-windows.sh
 b0f7d7841e2ff126b8b8d660552c0fdaff0b47b5cb446a6578934cb7820a9ca5  toml.sh
 55f4a8f7272ecc9786d4988e814f5cd97fb1e0e906a2a1d616cab785bae23748  update-path.sh
@@ -84,10 +84,15 @@ _NAMESPACES=(
 # "NAME BASE-URL" row per line, the same shape as _NAMESPACES, so every reader
 # of that table reads this file the same way. BASE is stored resolved (an
 # https URL with no trailing slash), so resolving NAME:SCRIPT is a lookup,
-# not a parse. Per user, beside jb/secrets: which bases to trust is the
+# not a parse. Per user: which bases to trust is the
 # user's call. A built-in name is never read from here (_ns_base checks the
 # table first), so a hand-edited row cannot redirect one.
-_NS_FILE="${XDG_CONFIG_HOME:-${HOME}/.config}/jb/namespaces"
+_NS_NEW="${XDG_CONFIG_HOME:-${HOME}/.config}/just-runit/namespaces"
+# Its place up to 0.25: read while it is the only one, and moved by the
+# first `ns add` or `ns rm` (_ns_move), so reading never writes.
+_NS_OLD="${XDG_CONFIG_HOME:-${HOME}/.config}/jb/namespaces"
+_NS_FILE="${_NS_NEW}"
+[[ -e ${_NS_NEW} || ! -e ${_NS_OLD} ]] || _NS_FILE="${_NS_OLD}"
 _NS_CMD=0
 
 # _ns_parse -- the namespaces file as rows of exactly "NAME BASE", one per
@@ -1465,6 +1470,15 @@ _ns_base_of() {
 	printf '%s\n' "${url%/}"
 }
 
+# _ns_move -- the namespaces file is in its new place before it is changed.
+_ns_move() {
+	[[ ${_NS_FILE} == "${_NS_OLD}" ]] || return 0
+	mkdir -p "${_NS_NEW%/*}"
+	mv "${_NS_OLD}" "${_NS_NEW}"
+	rmdir "${_NS_OLD%/*}" 2>/dev/null || : # holds secrets too, or not
+	_NS_FILE="${_NS_NEW}"
+}
+
 _ns_add() {
 	[[ $# -eq 2 ]] || _err "usage: ${_ME} add NAME BASE"
 	local name="${1}" base row
@@ -1481,6 +1495,7 @@ _ns_add() {
 		_err "'${name}' is already yours (${row}); remove it first: ${_ME} rm ${name}"
 	fi
 	base=$(_ns_base_of "${2}") || exit 1
+	_ns_move
 	mkdir -p "${_NS_FILE%/*}"
 	[[ -s ${_NS_FILE} ]] ||
 		printf '# jrx namespaces, "NAME BASE-URL" per line: just-runit ns\n' >"${_NS_FILE}"
@@ -1500,6 +1515,7 @@ _ns_rm() {
 	# Matching the raw field, not _ns_parse's rows, lets rm remove a row
 	# that warns, which is how a broken row is fixed with the tool.
 	[[ -f ${_NS_FILE} ]] || _err "'${name}' is not one of your namespaces"
+	_ns_move
 	tmp="${_NS_FILE}.new"
 	while IFS= read -r line || [[ -n ${line} ]]; do
 		IFS=$' \t' read -r first _ <<<"${line%$'\r'}"
