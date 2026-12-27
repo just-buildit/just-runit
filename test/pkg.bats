@@ -243,7 +243,8 @@ _uv_setup() {
 	# shellcheck disable=SC2016  # expanded when the installer runs
 	printf '%s\n' 'mkdir -p "${HOME}/.local/bin"' \
 		'printf "#!/bin/sh\necho uv-from-install-sh\n" >"${HOME}/.local/bin/uv"' \
-		'chmod +x "${HOME}/.local/bin/uv"' >"${fx}/install.sh"
+		'chmod +x "${HOME}/.local/bin/uv"' >"${fx}/uv-installer.sh"
+	_UV_INSTALL_SHA256="$(sha256sum <"${fx}/uv-installer.sh" | cut -d' ' -f1)"
 	_serve_fixtures "${fx}"
 	: >"${JB_FIXTURES_LOG}"
 	# No uv anywhere but where an installer puts it.
@@ -281,7 +282,7 @@ _uv_setup() {
 	run install-uv
 	assert_failure
 	assert_output --partial "needs awk"
-	run grep -c 'install.sh' "${JB_FIXTURES_LOG}"
+	run grep -c 'uv-installer.sh' "${JB_FIXTURES_LOG}"
 	assert_output 0
 }
 
@@ -290,7 +291,17 @@ _uv_setup() {
 	export JB_UNAME_S="Darwin"
 	run install-uv -n
 	assert_success
-	assert_output "curl -LsSf https://astral.sh/uv/install.sh | sh"
+	assert_output "curl -LsSf https://releases.astral.sh/github/uv/releases/download/${_UV_VERSION}/uv-installer.sh | sh"
+}
+
+@test 'install-uv runs nothing when the installer is not the one it expects' {
+	_uv_setup
+	export JB_UNAME_S="Linux"
+	echo '# changed' >>"${BATS_TEST_TMPDIR}/fixtures/uv-installer.sh"
+	run install-uv
+	assert_failure
+	assert_output --partial 'is not the file just-runit expects'
+	refute [ -e "${HOME}/.local/bin/uv" ]
 }
 
 # `jbx --no-verify` documents covering the nested uv install; it reaches

@@ -212,11 +212,17 @@ _jbs_fixtures() {
 	cp "${PROJECT_ROOT}"/src/just_runit/*.sh "${fx}/"
 	printf '%s\n' "mkdir -p '${uvbin}'" \
 		"printf '#!/bin/sh\\necho \"uv stub: \$1\"\\n' >'${uvbin}/uv'" \
-		"chmod +x '${uvbin}/uv'" >"${fx}/install.sh"
+		"chmod +x '${uvbin}/uv'" >"${fx}/uv-installer.sh"
+	# A release whose install-uv expects this installer.
+	local sum
+	sum="$(sha256sum <"${fx}/uv-installer.sh" | cut -d' ' -f1)"
+	sed "s/^_UV_INSTALL_SHA256=.*/_UV_INSTALL_SHA256=${sum}/" \
+		"${PROJECT_ROOT}/src/just_runit/pkg.sh" >"${fx}/pkg.sh"
+	_fixture_runner "${fx}"
 	echo 'print("python ran")' >"${fx}/tool.py"
 	local farm
 	farm="$(_bin_without uv)"
-	PATH="${uvbin}:${PROJECT_ROOT}/src/just_runit:${farm}" \
+	PATH="${uvbin}:${BATS_TEST_TMPDIR}/fixture-runner:${farm}" \
 		_no_cache_run https://fixture.invalid/tool.py
 	assert_success
 	assert_output --partial 'uv stub:'

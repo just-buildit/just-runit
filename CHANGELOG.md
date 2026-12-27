@@ -23,6 +23,9 @@
 - **Without a hash, a redirect to another host is refused.** GitHub's own
     release downloads still work.
 
+- **uv is installed from one version of its installer, checked by SHA-256**,
+    not whatever astral.sh serves that day. `uv self update` still works.
+
 - **`just-runit install` says why a tool failed.**
 
 ### Fixed
