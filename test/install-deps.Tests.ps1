@@ -438,11 +438,9 @@ $pinLog = Join-Path $root 'winget-pin.log'
 @"
 @echo off
 echo %* >> "$pinLog"
-if "%1"=="install" (
-    if not "%STUB_RC%"=="0" exit /b %STUB_RC%
-    echo. > "$root\pinned"
-    exit /b 0
-)
+rem Labels, not a parenthesized block: an exit /b inside one can hand the
+rem caller 0.
+if "%1"=="install" goto install
 if not "%STUB_HAVE%"=="" goto have
 if exist "$root\pinned" exit /b 0
 exit /b -1978335212
@@ -450,6 +448,9 @@ exit /b -1978335212
 echo Name                Id           Version   Available  Source
 echo Nats.Server thing   Nats.Server  %STUB_HAVE%   9.9   winget
 exit /b 0
+:install
+if "%STUB_RC%"=="0" echo. > "$root\pinned"
+exit /b %STUB_RC%
 "@ | Set-Content -LiteralPath $pinStub -Encoding ascii
 $pin = Join-Path $root 'pin.toml'
 function Invoke-Pin {
@@ -487,6 +488,7 @@ foreach ($have in '2.12.3', '2.10.250') {
 $r = Invoke-Pin 'version = "9.9.9"' -Rc '-1978335209'
 Check 'version: one winget does not have fails, naming package and version' (
     $r.Code -eq 1 -and $r.Out -match 'Nats\.Server: winget has no version 9\.9\.9')
+if ($r.Out -notmatch 'has no version') { "    | exit $($r.Code): $($r.Out)" }
 foreach ($bad in '"1.0; calc"', '["1.0", "2.0"]', '[]', '""') {
     $r = Invoke-Pin "version = $bad" -DryRun
     Check "version = ${bad}: refused" ($r.Code -eq 1 -and $r.Out -match 'version: not one plain version')
