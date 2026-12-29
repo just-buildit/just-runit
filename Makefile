@@ -225,6 +225,19 @@ LOCAL_TARGETS += pipefail-readers-check
 pipefail-readers-check: ## Verify no pipefail pipe ends in grep -q, head or the like
 	@python3 scripts/pipefail-readers.py --pipefail-only $(PIPEFAIL_READERS_FILES)
 
+# ── undefined functions ───────────────────────────────────────────────────────
+# A call to a shell function nothing defines answers 127, which an `if` reads
+# as "no": setup-system's gh step asked _on_native_windows for months (#84).
+# shellcheck does not report it. The files are read together, since the
+# scripts source each other.
+UNDEFINED_FUNCTIONS_FILES = $(shell git ls-files 'src/just_runit/*.sh' \
+    src/just_runit/just-runit)
+
+LOCAL_TARGETS += undefined-functions-check
+
+undefined-functions-check: ## Verify every _function the shell calls is defined
+	@python3 scripts/undefined-functions.py $(UNDEFINED_FUNCTIONS_FILES)
+
 # The bats files tagged `lint` (see BATS_SUITE): the tests of gates that run
 # where python3 is, so they run where the gates do -- `make lint`, through
 # .pre-commit-config.yaml. A run that checked nothing has not passed: one

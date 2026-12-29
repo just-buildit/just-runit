@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+### Added
+
+- **`setup-system` installs `age` from its own release** on a `dnf` system
+    whose repositories have none, such as EL8, pinned and checked like `gh`
+    (#82).
+
+### Fixed
+
+- **One package `dnf` lacks no longer blocks the others.** `install-deps`
+    installs the rest, names the missing one and still fails. On EL8 the
+    compiler, `make` and `cmake` were left out because of `age` (#82).
+- **`setup-system` skips PowerShell on arm64 with a glibc older than 2.33**,
+    and says why. It installed one that aborts (#83). A `pwsh` that does not
+    start after its install is reported in one sentence.
+- **The `gh` step no longer prints "\_on_native_windows: command not found"**
+    (#84).
+
 ## [0.28.0] - 2026-12-29
 
 ### Added
