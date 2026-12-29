@@ -430,6 +430,81 @@ $r = Invoke-Installer -Arguments '-File', $other -Environment $envStub
 Check 'provided_by: with neither installed, the package itself is' (
     $r.Code -eq 0 -and @(Get-Content -LiteralPath $log | Where-Object { $_ -match '^install --id Has\.Other ' }).Count -eq 1)
 
+# version: one version of a package. $env:STUB_HAVE is the version `list`
+# prints for Nats.Server (unset: absent until installed), $env:STUB_RC what
+# `install` answers.
+$pinStub = Join-Path $root 'winget-pin.cmd'
+$pinLog = Join-Path $root 'winget-pin.log'
+@"
+@echo off
+echo %* >> "$pinLog"
+if "%1"=="install" (
+    if not "%STUB_RC%"=="0" exit /b %STUB_RC%
+    echo. > "$root\pinned"
+    exit /b 0
+)
+if not "%STUB_HAVE%"=="" goto have
+if exist "$root\pinned" exit /b 0
+exit /b -1978335212
+:have
+echo Name                Id           Version   Available  Source
+echo Nats.Server thing   Nats.Server  %STUB_HAVE%   9.9   winget
+exit /b 0
+"@ | Set-Content -LiteralPath $pinStub -Encoding ascii
+$pin = Join-Path $root 'pin.toml'
+function Invoke-Pin {
+    # install-deps over a table for Nats.Server whose lines are Body.
+    param([string]$Body, [string]$Have = '', [string]$Rc = '0', [switch]$DryRun)
+    Remove-Item -LiteralPath $pinLog, "$root\pinned" -ErrorAction SilentlyContinue
+    "[dev.winget]`npackages = [`"Nats.Server`"]`n[dev.winget.`"Nats.Server`"]`n$Body" | Set-Content -LiteralPath $pin
+    $a = @('-File', $pin) + @(if ($DryRun) { '-DryRun' })
+    $r = Invoke-Installer -Arguments $a -Environment @{ JRX_WINGET = $pinStub; JRX_VSWHERE = ''; STUB_HAVE = $Have; STUB_RC = $Rc }
+    $calls = @(if (Test-Path $pinLog) { Get-Content -LiteralPath $pinLog })
+    # One line: an error record is wrapped to the console's width.
+    [pscustomobject]@{
+        Code = $r.Code
+        Out = ($r.Out -replace '\x1b\[[0-9;]*m' -replace '\s+\|?\s*', ' ')
+        Installs = @($calls | Where-Object { $_ -match '^install ' })
+    }
+}
+$v = 'version = "2.10.25"'
+$r = Invoke-Pin $v
+Check 'version: absent, so that version is installed' (
+    $r.Code -eq 0 -and $r.Installs.Count -eq 1 -and $r.Installs[0] -match '^install --id Nats\.Server .*--version 2\.10\.25\s*$')
+$r = Invoke-Pin $v -DryRun
+Check 'version: the plan shows it' ($r.Code -eq 0 -and $r.Out -match '--version 2\.10\.25')
+foreach ($have in '2.10.25', '2.10.25.0') {
+    $r = Invoke-Pin $v -Have $have
+    Check "version: installed as $have is skipped" (
+        $r.Code -eq 0 -and $r.Installs.Count -eq 0 -and $r.Out -match 'Nats\.Server 2\.10\.25 already installed')
+}
+foreach ($have in '2.12.3', '2.10.250') {
+    $r = Invoke-Pin $v -Have $have
+    Check "version: installed as $have is named with the wanted one, left alone, exit 0" (
+        $r.Code -eq 0 -and $r.Installs.Count -eq 0 -and
+        $r.Out -match "Nats\.Server is installed as $([regex]::Escape($have)), not the 2\.10\.25 asked for; left as it is")
+}
+$r = Invoke-Pin 'version = "9.9.9"' -Rc '-1978335209'
+Check 'version: one winget does not have fails, naming package and version' (
+    $r.Code -eq 1 -and $r.Out -match 'Nats\.Server: winget has no version 9\.9\.9')
+foreach ($bad in '"1.0; calc"', '["1.0", "2.0"]', '[]', '""') {
+    $r = Invoke-Pin "version = $bad" -DryRun
+    Check "version = ${bad}: refused" ($r.Code -eq 1 -and $r.Out -match 'version: not one plain version')
+}
+foreach ($k in 'vs_requires', 'vs_requires_arm64', 'vs_requires_x64') {
+    $r = Invoke-Pin "$v`n$k = [`"A.B`"]" -DryRun
+    Check "version with ${k}: refused" ($r.Code -eq 1 -and $r.Out -match 'version: cannot be used with vs_requires')
+}
+$r = Invoke-Pin "verison = `"1`"`narch = [`"x64`", `"arm64`"]`nprovided_by = [`"No.Such`"]" -DryRun
+Check 'an unknown key is named, a known one is not, and the package is still planned' (
+    $r.Code -eq 0 -and $r.Out -match 'verison: unknown key, ignored' -and $r.Out -match 'install --id Nats\.Server' -and
+    [regex]::Matches($r.Out, 'unknown key').Count -eq 1)
+$shKeys = [regex]::Match((Get-Content -Raw (Join-Path $Src 'install-deps.sh')), '(?m)^_WINGET_KEYS=\((.*?)\)').Groups[1].Value
+$psKeys = [regex]::Matches(
+    [regex]::Match((Get-Content -Raw $Installer), '(?m)^\$WingetKey = @\((.*?)\)').Groups[1].Value,
+    "'([^']+)'") | ForEach-Object { $_.Groups[1].Value }
+Check 'known winget table keys equal install-deps.sh _WINGET_KEYS' ($shKeys -and ($psKeys -join ' ') -ceq $shKeys)
+
 # An install that "succeeds" but leaves the id unlisted is a failure: the
 # probe decides, not the exit code.
 $liar = Join-Path $root 'liar.cmd'

@@ -1016,6 +1016,109 @@ _winget_stub_listing() {
 	assert_output --partial "provided_by: not a winget id: bad; calc"
 }
 
+# A stub with one installed package: `list` for the id $1 prints winget's
+# table with version $2, redrawn progress and CRLF included, and any other id
+# is absent. `install` answers $3.
+_winget_stub_version() {
+	local path="${BATS_TEST_TMPDIR}/winget-stub"
+	cat >"${path}" <<-EOF
+		#!/usr/bin/env bash
+		printf '%s\n' "\$*" >>"${WINGET_LOG}"
+		[ "\$1" = list ] || exit ${3:-0}
+		[ "\$3" = "$1" ] || exit 20
+		printf '\r   - \r   \r'
+		printf 'Name        Id   Version\r\n-----\r\n'
+		printf '$1 thing    $1   $2\r\n'
+	EOF
+	chmod +x "${path}"
+	printf '%s\n' "${path}"
+}
+
+_winget_pin_toml() {
+	local f
+	f="$(_winget_toml '"Nats.Server"')"
+	printf '[runtime.winget."Nats.Server"]\n%s\n' "$1" >>"${f}"
+	printf '%s\n' "${f}"
+}
+
+@test 'version: an absent package is installed in that version, and the plan shows it' {
+	local f
+	f="$(_winget_pin_toml 'version = "2.10.25"')"
+	run env JB_WINGET="$(_winget_stub_version Other.One 1)" install-deps.sh -s winget "${f}"
+	assert_success
+	run grep -c '^install --id Nats.Server .*--version 2.10.25$' "${WINGET_LOG}"
+	assert_output 1
+	run env JB_WINGET="$(_winget_stub 20)" install-deps.sh -n -s winget "${f}"
+	assert_success
+	assert_output --partial "--version 2.10.25"
+}
+
+@test 'version: installed in that version is skipped, 2.10.25.0 included' {
+	local f v
+	f="$(_winget_pin_toml 'version = "2.10.25"')"
+	for v in 2.10.25 2.10.25.0; do
+		run env JB_WINGET="$(_winget_stub_version Nats.Server "${v}")" install-deps.sh -s winget "${f}"
+		assert_success
+		assert_output --partial "Nats.Server 2.10.25 already installed"
+	done
+	run grep -c '^install ' "${WINGET_LOG}"
+	assert_output 0
+}
+
+@test 'version: another installed version is named and left alone' {
+	local f v
+	f="$(_winget_pin_toml 'version = "2.10.25"')"
+	for v in 2.12.3 2.10.250 '< 2.10.25'; do
+		run env JB_WINGET="$(_winget_stub_version Nats.Server "${v}")" install-deps.sh -s winget "${f}"
+		assert_success
+		assert_output --partial "Nats.Server is installed as ${v}, not the 2.10.25 asked for; left as it is"
+	done
+	# listed, but with no row that can be read: still not "already installed"
+	run env JB_WINGET="$(_winget_stub 0)" install-deps.sh -s winget "${f}"
+	assert_success
+	assert_output --partial "installed as a version winget did not show, not the 2.10.25"
+	run grep -c '^install ' "${WINGET_LOG}"
+	assert_output 0
+}
+
+@test 'version: one winget does not have fails, naming package and version' {
+	local f
+	f="$(_winget_pin_toml 'version = "9.9.9"')"
+	run env JB_WINGET="$(_winget_stub_version Other.One 1 23)" install-deps.sh -s winget "${f}"
+	assert_failure
+	assert_output --partial "Nats.Server: winget has no version 9.9.9"
+	run env JB_WINGET="$(_winget_stub_version Other.One 1 5)" install-deps.sh -s winget "${f}"
+	assert_failure
+	assert_output --partial "Nats.Server 9.9.9: winget install failed, exit code 5"
+}
+
+@test 'version: anything but one plain version is refused, and so is vs_requires beside it' {
+	local v
+	for v in '"1.0; calc"' '["1.0"]' '[]' '""'; do
+		run env JB_WINGET="$(_winget_stub 20)" install-deps.sh -n -s winget "$(_winget_pin_toml "version = ${v}")"
+		assert_failure
+		assert_output --partial "version: not one plain version"
+	done
+	for v in vs_requires vs_requires_arm64 vs_requires_x64; do
+		run env JB_WINGET="$(_winget_stub 20)" install-deps.sh -n -s winget \
+			"$(_winget_pin_toml "version = \"1.0\"
+${v} = [\"A.B\"]")"
+		assert_failure
+		assert_output --partial "version: cannot be used with vs_requires"
+	done
+}
+
+@test 'an unknown key in a winget package table is named once, and the rest still applies' {
+	run env JB_WINGET="$(_winget_stub 20)" install-deps.sh -n -s winget \
+		"$(_winget_pin_toml 'verison = ["1", "2"]
+arch = ["x64", "arm64"]
+provided_by = ["No.Such"]')"
+	assert_success
+	assert_output --partial 'warning: [runtime.winget."Nats.Server"] verison: unknown key, ignored'
+	assert_output --partial "install --id Nats.Server"
+	assert [ "$(grep -c 'unknown key' <<<"${output}")" -eq 1 ]
+}
+
 @test 'winget install carries the non-interactive agreement flags' {
 	local stub f
 	stub="$(_winget_stub 20)"
