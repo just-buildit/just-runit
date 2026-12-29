@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-29
+
 ### Added
 
 - **`setup-system` installs `age` from its own release** on a `dnf` system
