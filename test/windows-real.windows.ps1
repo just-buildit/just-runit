@@ -359,6 +359,33 @@ if ($wg) {
     Check 'a Git installed by the runner image reads as already installed' ($out -match 'Git\.Git already installed')
     Check 'an age winget installed reads as already installed' ($out -match 'FiloSottile\.age already installed')
     Check 'nothing is installed or upgraded' (-not ($out -match 'installing '))
+
+    # A pinned version, against the real winget: what its table looks like
+    # and which code a missing version gives are facts no stub can settle.
+    $natsId = 'NATSAuthors.NATSServer'
+    function Invoke-NatsPin([string]$Version) {
+        "[dev.winget]`npackages = [`"$natsId`"]`n[dev.winget.`"$natsId`"]`nversion = `"$Version`"" |
+            Set-Content -LiteralPath $toml
+        $o = & $Pwsh -NoProfile -File (Join-Path $Src 'install-deps.ps1') -File $toml -Group dev -Yes 2>&1 |
+            ForEach-Object { "$_" }
+        $c = $LASTEXITCODE
+        $o | ForEach-Object { [Console]::Out.WriteLine("    | $_") }
+        [pscustomobject]@{ Code = $c; Out = (($o -join ' ') -replace '\x1b\[[0-9;]*m' -replace '\s+\|?\s*', ' ') }
+    }
+    try {
+        $r = Invoke-NatsPin '0.0.1'
+        Check 'pin: a version winget does not have fails, naming both' (
+            $r.Code -eq 1 -and $r.Out -match 'NATSServer: winget has no version 0\.0\.1')
+        $r = Invoke-NatsPin '2.10.25'
+        Check 'pin: the old version is installed' ($r.Code -eq 0 -and $r.Out -match 'installing NATSAuthors\.NATSServer 2\.10\.25')
+        $r = Invoke-NatsPin '2.10.25'
+        Check 'pin: a second run finds that version' ($r.Code -eq 0 -and $r.Out -match 'NATSServer 2\.10\.25 already installed')
+        $r = Invoke-NatsPin '2.10.24'
+        Check 'pin: another version is named and left alone' (
+            $r.Code -eq 0 -and $r.Out -match 'is installed as 2\.10\.25, not the 2\.10\.24 asked for')
+    } finally {
+        & $wg uninstall --id $natsId --exact --silent --disable-interactivity 2>&1 | Out-Null
+    }
 }
 
 # ===========================================================================

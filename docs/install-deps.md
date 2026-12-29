@@ -617,6 +617,34 @@ provided_by = ["Microsoft.Git"]
 `Git.Git`'s installer will not replace Microsoft's own build of Git
 unattended, so without this the install fails on every run.
 
+#### One version of a package
+
+`version` on a package's table installs that version, not the newest:
+
+```toml
+[nats.winget]
+packages = ["NATSAuthors.NATSServer"]
+
+[nats.winget."NATSAuthors.NATSServer"]
+version = "2.10.25"
+```
+
+| On the machine               | What happens                                      |
+| ---------------------------- | ------------------------------------------------- |
+| Not installed                | That version is installed                         |
+| Installed in that version    | Nothing                                           |
+| Installed in another version | A warning names both, and it is left as it is     |
+| winget has no such version   | The run fails, naming the package and the version |
+
+It does not upgrade or downgrade, because something else on the machine may
+want the version that is there. `version` cannot be used with `vs_requires`.
+
+#### A misspelled option
+
+A key that `install-deps` does not know in a package's table is named in a
+warning and ignored. Before 0.28.0 it was ignored silently, so check that the
+just-runit you use is new enough for the option you add.
+
 #### Per architecture
 
 `vs_requires` applies on every host. Beside it, `vs_requires_x64` and
