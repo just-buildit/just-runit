@@ -38,6 +38,9 @@ setup() {
 	mkdir -p "${BATS_TEST_TMPDIR}/noscutil"
 	printf '#!/bin/sh\nexit 1\n' >"${BATS_TEST_TMPDIR}/noscutil/scutil"
 	chmod +x "${BATS_TEST_TMPDIR}/noscutil/scutil"
+	# Nor this machine's own glibc (#83): the pwsh step skips an arm64 one
+	# older than 2.33, and tests that pin arm64 also run on old images.
+	_glibc 2.40
 	PATH="${BATS_TEST_TMPDIR}/noscutil:${PATH}"
 	# Nor Windows' own OpenSSH client (#190): on a native Windows runner the
 	# agent step would otherwise ask the machine's real ssh-agent service.
@@ -1678,6 +1681,101 @@ EOF
 	chmod +x "${stubs}/curl"
 }
 
+# _glibc VERSION -- what getconf says this machine's glibc is.
+_glibc() {
+	mkdir -p "${BATS_TEST_TMPDIR}/noscutil"
+	printf '#!/bin/sh\n[ "$1" = GNU_LIBC_VERSION ] && echo "glibc %s"\n' "$1" \
+		>"${BATS_TEST_TMPDIR}/noscutil/getconf"
+	chmod +x "${BATS_TEST_TMPDIR}/noscutil/getconf"
+}
+
+# _el8 [AGE] -- a dnf machine in ${EL8}, whose dnf knows every package but
+# age (AGE=1: age too) and, like the real one, installs nothing from a list
+# with a name it lacks. What it installed is in ${EL8}/installed. curl
+# answers with an archive shaped like age's release.
+_el8() {
+	EL8="${BATS_TEST_TMPDIR}/el8"
+	mkdir -p "${EL8}/stubs" "${EL8}/tree/age"
+	: >"${EL8}/installed"
+	printf 'ID="almalinux"\nID_LIKE="rhel centos fedora"\n' >"${EL8}/os-release"
+	cat >"${EL8}/stubs/dnf" <<-EOF
+		#!/bin/bash
+		lacks() { [[ \$1 == age && "${1:-0}" == 0 ]]; }
+		[[ \$1 == -q ]] && { lacks "\$3" && exit 1; exit 0; }
+		shift 2
+		for p in "\$@"; do
+			lacks "\$p" && { echo "Error: Unable to find a match: \$p" >&2; exit 1; }
+		done
+		printf '%s\n' "\$@" >>"${EL8}/installed"
+	EOF
+	printf '#!/bin/sh\nexit 1\n' >"${EL8}/stubs/rpm"
+	printf '#!/bin/bash\nexec "$@"\n' >"${EL8}/stubs/sudo"
+	printf '#!/bin/sh\necho "age fixture"\n' >"${EL8}/tree/age/age"
+	cp "${EL8}/tree/age/age" "${EL8}/tree/age/age-keygen"
+	tar czf "${EL8}/age.tar.gz" -C "${EL8}/tree" age
+	AGE_DIGEST="$(sha256sum "${EL8}/age.tar.gz" | cut -d' ' -f1)"
+	cat >"${EL8}/stubs/curl" <<-EOF
+		#!/bin/bash
+		echo "\$*" >>"${EL8}/fetched"
+		while [[ \$# -gt 0 ]]; do [[ \$1 == -o ]] && { cp "${EL8}/age.tar.gz" "\$2"; shift; }; shift; done
+	EOF
+	chmod +x "${EL8}/stubs"/* "${EL8}/tree/age"/*
+	export PATH="${EL8}/stubs:${PATH}" JRX_OS_RELEASE="${EL8}/os-release" \
+		JB_UNAME_S=Linux JB_UNAME_M=aarch64 JRX_AGE=jb-test-age \
+		JRX_AGE_DIR="${EL8}/bin" JRX_AGE_BASE=http://fixture.invalid/age
+}
+
+# #82: one name dnf lacks cost EL8 the compiler, make and cmake as well.
+@test 'deps step on EL8 installs the baseline, and age from its release' {
+	command -v sha256sum >/dev/null || skip "no sha256sum on this host"
+	_el8
+	JRX_AGE_SHA256="${AGE_DIGEST}" run setup-system.sh -s deps
+	assert_success
+	assert_output --partial "deps:    ok (baseline toolchain)"
+	refute_output --partial "Unable to find a match"
+	run cat "${EL8}/installed"
+	assert_line gcc
+	assert_line make
+	assert_line cmake
+	refute_line age
+	run "${EL8}/bin/age"
+	assert_output "age fixture"
+	assert [ -x "${EL8}/bin/age-keygen" ]
+	run cat "${EL8}/fetched"
+	assert_output --partial "/v1.4.0/age-v1.4.0-linux-arm64.tar.gz"
+}
+
+@test 'deps step refuses an age archive that does not match its pin' {
+	command -v sha256sum >/dev/null || skip "no sha256sum on this host"
+	_el8
+	run setup-system.sh -s deps
+	assert_success
+	assert_output --partial "want '2d6f8a8c3eb30f365103993601a71fce71e57eeccf6a4c43c42192f899eab436'"
+	assert_output --partial "deps:    failed"
+	assert [ ! -e "${EL8}/bin/age" ]
+}
+
+@test 'deps step leaves age to dnf where dnf has it' {
+	_el8 1
+	run setup-system.sh -s deps
+	assert_success
+	assert_output --partial "deps:    ok (baseline toolchain)"
+	assert [ ! -e "${EL8}/fetched" ]
+	run cat "${EL8}/installed"
+	assert_line age
+}
+
+# A second run, age being there from the first, neither fetches it again nor
+# asks dnf for a package it has not got.
+@test 'deps step on EL8 keeps the age an earlier run installed' {
+	_el8
+	JRX_AGE="sh" run setup-system.sh -s deps
+	assert_success
+	assert_output --partial "age already installed"
+	assert_output --partial "deps:    ok (baseline toolchain)"
+	assert [ ! -e "${EL8}/fetched" ]
+}
+
 @test 'gh step installs the pinned release once its digest matches the pin' {
 	local t="${BATS_TEST_TMPDIR}/gh"
 	_gh_fixture "${t}" ""
@@ -1842,6 +1940,68 @@ _pwsh_stub() {
 	assert_output --partial "pwsh:    failed (does not start)"
 	refute_output --partial "pwsh already installed"
 	refute_output --partial "pwsh:    ok"
+}
+
+# #83: PowerShell's arm64 build needs glibc 2.33, and EL8 has 2.28.
+@test 'pwsh step skips arm64 with a glibc too old, fetching nothing' {
+	_glibc 2.28
+	run env JB_PWSH=no-pwsh-here JB_UNAME_S=Linux JB_UNAME_M=aarch64 \
+		setup-system.sh -n -s pwsh
+	assert_success
+	assert_output --partial "pwsh:    skipped (PowerShell on arm64 needs glibc 2.33, this system has 2.28)"
+	refute_output --partial "releases/download"
+	refute_output --partial "ICU"
+}
+
+# The machine 0.28.0 left with a pwsh that aborts is told the same, and one
+# with a pwsh that does start keeps it.
+@test 'pwsh step on an old glibc asks whether an installed pwsh starts' {
+	local stub
+	_glibc 2.28
+	stub="$(_pwsh_stub 0 1)"
+	run env JB_PWSH="${stub}" JB_UNAME_S=Linux JB_UNAME_M=aarch64 \
+		setup-system.sh -n -s pwsh
+	assert_output --partial "pwsh:    skipped (PowerShell on arm64 needs glibc 2.33"
+	stub="$(_pwsh_stub 0)"
+	run env JB_PWSH="${stub}" JB_UNAME_S=Linux JB_UNAME_M=aarch64 \
+		setup-system.sh -n -s pwsh
+	assert_output --partial "pwsh:    ok"
+}
+
+@test 'pwsh step takes arm64 from glibc 2.33 on, and x64 on any' {
+	_glibc 2.33
+	run env JB_PWSH=no-pwsh-here JB_UNAME_S=Linux JB_UNAME_M=aarch64 \
+		setup-system.sh -n -s pwsh
+	assert_output --partial "linux-arm64.tar.gz"
+	_glibc 2.28
+	run env JB_PWSH=no-pwsh-here JB_UNAME_S=Linux JB_UNAME_M=x86_64 \
+		setup-system.sh -n -s pwsh
+	assert_output --partial "linux-x64.tar.gz"
+}
+
+# Installed and then aborting: one sentence, and no module install, which
+# printed a .NET stack trace. bash's own "Aborted" line stays out as well.
+@test 'pwsh step says so when the pwsh it installed does not start' {
+	local t="${BATS_TEST_TMPDIR}/pw3"
+	mkdir -p "${t}/tree" "${t}/stubs" "${t}/linkdir"
+	printf '#!/bin/bash\necho ran "$*" >>"%s/calls"\nkill -ABRT $$\n' "${t}" >"${t}/tree/pwsh"
+	chmod +x "${t}/tree/pwsh"
+	tar czf "${t}/pwsh.tar.gz" -C "${t}/tree" pwsh
+	cat >"${t}/stubs/curl" <<-EOF
+		#!/bin/bash
+		while [[ \$# -gt 0 ]]; do [[ \$1 == -o ]] && { cp "${t}/pwsh.tar.gz" "\$2"; shift; }; shift; done
+	EOF
+	printf '#!/bin/bash\nexec "$@"\n' >"${t}/stubs/sudo"
+	chmod +x "${t}/stubs"/*
+	PATH="${t}/stubs:${PATH}" JB_UNAME_S=Darwin JB_UNAME_M=arm64 \
+		JB_PWSH=jb-test-pwsh JB_PWSH_DIR="${t}/install" \
+		JB_PWSH_LINK_OSX="${t}/linkdir/jb-test-pwsh" \
+		run setup-system.sh -s pwsh
+	assert_success
+	assert_output --partial "pwsh:    failed (does not start)"
+	refute_output --partial "Aborted"
+	run cat "${t}/calls"
+	refute_output --partial "Install-Module"
 }
 
 @test 'pwsh step installs the ICU runtime on Linux' {

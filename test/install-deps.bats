@@ -1971,3 +1971,23 @@ _help_supported_block() {
 	assert_success
 	assert_output "${plain}"
 }
+
+# #82: dnf installs nothing from a list with one name it lacks.
+@test 'dnf: one missing package is named, and the others are installed' {
+	local d="${BATS_TEST_TMPDIR}/dnf"
+	mkdir -p "${d}"
+	cat >"${d}/dnf" <<-EOF
+		#!/bin/bash
+		shift 2
+		for p in "\$@"; do [[ \$p == nosuch ]] && { echo "Error: Unable to find a match: \$p" >&2; exit 1; }; done
+		printf '%s\n' "\$@" >>"${d}/installed"
+	EOF
+	printf '#!/bin/bash\nexec "$@"\n' >"${d}/sudo"
+	chmod +x "${d}"/*
+	printf '[build.dnf]\npackages = ["gcc", "nosuch", "make"]\n' >"${d}/deps.toml"
+	PATH="${d}:${PATH}" run install-deps.sh -s dnf "${d}/deps.toml"
+	assert_failure
+	assert_output --partial "error: dnf could not install: nosuch"
+	run cat "${d}/installed"
+	assert_output $'gcc\nmake'
+}

@@ -98,6 +98,13 @@ repos:
         pass_filenames: false
         always_run: true
 
+      - id: undefined-functions-check
+        name: undefined-functions-check
+        entry: make -s undefined-functions-check
+        language: system
+        pass_filenames: false
+        always_run: true
+
       # The bats tests of the gates above that need python3 (file_tags=lint):
       # the portability matrix's images have none, so they run here, in the
       # lint job, and nowhere else.
