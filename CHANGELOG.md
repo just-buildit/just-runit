@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-29
+
+### Added
+
+- **A winget package can be pinned to one version**, with `version = "2.10.25"`
+    on its table in `bootstrap.toml`. Another version that is already installed
+    is named and left alone (#79).
+
+### Changed
+
+- **`install-deps` warns about a key it does not know** in a winget package's
+    table. It used to ignore it silently (#79).
+
 ## [0.27.0] - 2026-12-27
 
 ### Added
